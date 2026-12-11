@@ -614,6 +614,16 @@ fn validate_hostname(hostname: &str) -> AppResult<()> {
             "target must be a fully qualified hostname".into(),
         ));
     }
+    // A name whose last label is a number is not a DNS name: system resolvers
+    // read it as a legacy IPv4 form, so `010.0.0.1` would reach 8.0.0.1 and
+    // `123.456` would reach 123.0.1.200. Refuse it instead of scanning an
+    // address the user never typed.
+    if hostname.rsplit('.').next().is_some_and(is_numeric_label) {
+        return Err(AppError::InvalidRequest(
+            "target looks like a numeric address; enter it as four decimal parts such as 10.0.0.1"
+                .into(),
+        ));
+    }
     for label in hostname.split('.') {
         if label.is_empty()
             || label.len() > 63
@@ -629,6 +639,18 @@ fn validate_hostname(hostname: &str) -> AppResult<()> {
         }
     }
     Ok(())
+}
+
+/// Mirrors the WHATWG URL "ends in a number" test: all decimal digits, or a
+/// `0x` prefix followed only by hexadecimal digits.
+fn is_numeric_label(label: &str) -> bool {
+    let hex = label
+        .strip_prefix("0x")
+        .or_else(|| label.strip_prefix("0X"));
+    match hex {
+        Some(digits) => digits.chars().all(|character| character.is_ascii_hexdigit()),
+        None => !label.is_empty() && label.chars().all(|character| character.is_ascii_digit()),
+    }
 }
 
 fn is_cloud_metadata(address: IpAddr) -> bool {
