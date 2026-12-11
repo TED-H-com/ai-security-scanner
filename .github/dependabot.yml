@@ -10,11 +10,11 @@ updates:
         update-types: ["version-update:semver-major"]
       # `tauri build` refuses an npm package whose minor differs from its Rust
       # crate, and Dependabot cannot move the two ecosystems in one PR. Move a
-      # minor of these by hand, together with the matching cargo entry below.
+      # minor or major of these by hand, together with the matching cargo entry below.
       - dependency-name: "@tauri-apps/api"
-        update-types: ["version-update:semver-minor"]
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
       - dependency-name: "@tauri-apps/plugin-dialog"
-        update-types: ["version-update:semver-minor"]
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
     groups:
       # Compatible updates arrive together. A major update, and any esbuild
       # minor (esbuild is 0.x, so a minor may break), arrives on its own.
@@ -41,11 +41,11 @@ updates:
     schedule:
       interval: weekly
     ignore:
-      # Paired with the npm entries above: these minors move by hand together.
+      # Paired with the npm entries above: these minors and majors move by hand together.
       - dependency-name: "tauri"
-        update-types: ["version-update:semver-minor"]
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
       - dependency-name: "tauri-plugin-dialog"
-        update-types: ["version-update:semver-minor"]
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
     groups:
       # Patch updates arrive together. Minor updates arrive one crate at a time:
       # for a 0.x crate a minor release is a breaking change.
