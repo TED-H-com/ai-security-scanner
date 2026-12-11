@@ -4,10 +4,12 @@ on:
   push:
     branches: [main]
   pull_request:
-  # A manual run carries no event ancestry, so the classifier's unavailable-base
-  # fallback schedules every lane. This is the only way to revalidate a commit
-  # whose original run was skipped or classified narrowly.
+  # Manual and nightly runs carry no event ancestry, so the classifier's
+  # unavailable-base fallback schedules every lane. Pushes to main run only the
+  # lanes their paths touch, so the nightly run is what revalidates main whole.
   workflow_dispatch:
+  schedule:
+    - cron: "17 6 * * *"
 
 permissions:
   contents: read
