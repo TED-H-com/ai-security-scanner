@@ -255,8 +255,8 @@ const canonicalHostname = (input: string): string | undefined => {
     // URL's host parser supplies the browser's IDNA conversion. The structural
     // checks below then mirror external_scope::validate_hostname rather than
     // treating a URL, port, path, or credentials as a target coordinate.
-    // A fixed alphabetic suffix prevents WHATWG's ends-in-a-number rule from
-    // treating an otherwise valid all-numeric final label as legacy IPv4.
+    // A fixed alphabetic suffix keeps WHATWG's ends-in-a-number rule from
+    // converting the input; numeric final labels are refused explicitly below.
     const idnaSuffix = ".canonical-target.invalid";
     const parsed = new URL(`http://${withoutTrailingDot}${idnaSuffix}/`);
     if (
@@ -275,6 +275,9 @@ const canonicalHostname = (input: string): string | undefined => {
   }
 
   if (ascii.length > 253 || !ascii.includes(".")) return undefined;
+  // System resolvers read a numeric final label as legacy IPv4 (010.0.0.1 is
+  // 8.0.0.1), so such a name would scan an address the user never typed.
+  if (/^(?:[0-9]+|0x[0-9a-f]*)$/u.test(ascii.slice(ascii.lastIndexOf(".") + 1))) return undefined;
   return ascii.split(".").every((label) =>
     label.length > 0
     && label.length <= 63

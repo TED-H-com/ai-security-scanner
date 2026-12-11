@@ -1,8 +1,6 @@
 {
   "accepted": [
     "scanner.example.test",
-    "scanner.123",
-    "123.456",
     "BÜCHER.Example.",
     "localhost",
     "203.0.113.10",
@@ -31,6 +29,12 @@
     "-bad.example.test",
     "bad_.example.test",
     "010.0.0.0/08",
-    "::ffff:192.000.002.001/128"
+    "::ffff:192.000.002.001/128",
+    "scanner.123",
+    "123.456",
+    "010.0.0.1",
+    "10.0.0.010",
+    "1.2.3.0x10",
+    "0x7f.1"
   ]
 }
