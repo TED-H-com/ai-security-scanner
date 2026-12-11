@@ -648,7 +648,9 @@ fn is_numeric_label(label: &str) -> bool {
         .strip_prefix("0x")
         .or_else(|| label.strip_prefix("0X"));
     match hex {
-        Some(digits) => digits.chars().all(|character| character.is_ascii_hexdigit()),
+        Some(digits) => digits
+            .chars()
+            .all(|character| character.is_ascii_hexdigit()),
         None => !label.is_empty() && label.chars().all(|character| character.is_ascii_digit()),
     }
 }
