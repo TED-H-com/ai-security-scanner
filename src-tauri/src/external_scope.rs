@@ -620,7 +620,7 @@ fn validate_hostname(hostname: &str) -> AppResult<()> {
     // address the user never typed.
     if hostname.rsplit('.').next().is_some_and(is_numeric_label) {
         return Err(AppError::InvalidRequest(
-            "target looks like a numeric address; enter it as four decimal parts such as 10.0.0.1"
+            "target looks like a numeric address; use a plain IPv4 address (four numbers from 0 to 255 with no leading zeros, such as 10.0.0.1) or a hostname that ends in letters"
                 .into(),
         ));
     }
