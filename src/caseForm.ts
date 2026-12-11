@@ -26,19 +26,6 @@ const parseIpv4 = (value: string): [number, number, number, number] | undefined 
   return octets as [number, number, number, number];
 };
 
-// ipnet accepts decimal IPv4 CIDR octets with leading zeroes (for example,
-// 010.0.0.0/08). Keep that compatibility scoped to CIDR parsing: accepting the
-// same spelling as a bare address would change how the native IpAddr/hostname
-// fallback classifies it.
-const parseIpv4CidrAddress = (value: string): [number, number, number, number] | undefined => {
-  const parts = value.split(".");
-  if (parts.length !== 4) return undefined;
-  if (parts.some((part) => !/^[0-9]{1,3}$/u.test(part))) return undefined;
-  const octets = parts.map(Number);
-  if (octets.some((octet) => !Number.isInteger(octet) || octet < 0 || octet > 255)) return undefined;
-  return octets as [number, number, number, number];
-};
-
 const sensitiveIpv4 = ([first, second]: [number, number, number, number]): boolean =>
   first === 10
   || first === 127
@@ -50,16 +37,14 @@ const sensitiveIpv4 = ([first, second]: [number, number, number, number]): boole
   || first === 0
   || first >= 224;
 
-const parseIpv6 = (input: string, allowIpv4CidrLeadingZeroes = false): number[] | undefined => {
+const parseIpv6 = (input: string): number[] | undefined => {
   let value = input.toLocaleLowerCase("en-US");
   if (value.startsWith("[") && value.endsWith("]")) value = value.slice(1, -1);
   if (!value.includes(":") || value.includes("%")) return undefined;
 
   if (value.includes(".")) {
     const separator = value.lastIndexOf(":");
-    const ipv4 = allowIpv4CidrLeadingZeroes
-      ? parseIpv4CidrAddress(value.slice(separator + 1))
-      : parseIpv4(value.slice(separator + 1));
+    const ipv4 = parseIpv4(value.slice(separator + 1));
     if (separator < 0 || !ipv4) return undefined;
     value = `${value.slice(0, separator)}:${((ipv4[0] << 8) | ipv4[1]).toString(16)}:${((ipv4[2] << 8) | ipv4[3]).toString(16)}`;
   }
@@ -116,13 +101,13 @@ export const explicitTargetRequiresSensitiveNetworkAllowance = (target: string):
     const prefix = Number(value.slice(cidrSeparator + 1));
     const maximumPrefix = address.includes(":") ? 128 : 32;
     if (!Number.isInteger(prefix) || prefix < 0 || prefix > maximumPrefix) return false;
-    ipv4Cidr = parseIpv4CidrAddress(address);
+    ipv4Cidr = parseIpv4(address);
     value = address;
   }
   if (value === "localhost" || value.endsWith(".localhost")) return true;
   const ipv4 = ipv4Cidr ?? parseIpv4(value);
   if (ipv4) return sensitiveIpv4(ipv4);
-  const ipv6 = parseIpv6(value, cidrSeparator >= 0);
+  const ipv6 = parseIpv6(value);
   return Boolean(ipv6 && sensitiveIpv6(ipv6));
 };
 
@@ -327,8 +312,8 @@ export const validateExternalTarget = (input: string): ValidateExternalTargetRes
     const separator = value.indexOf("/");
     const address = value.slice(0, separator);
     const prefixText = value.slice(separator + 1);
-    const ipv4 = parseIpv4CidrAddress(address);
-    const ipv6 = parseIpv6(address, true);
+    const ipv4 = parseIpv4(address);
+    const ipv6 = parseIpv6(address);
     const maximumPrefix = ipv4 ? 32 : ipv6 ? 128 : undefined;
     if (
       maximumPrefix === undefined
@@ -450,9 +435,9 @@ const externalComparisonKey = (value: string): string => {
   if (separator >= 0) {
     const address = trimmed.slice(0, separator);
     const prefix = Number(trimmed.slice(separator + 1));
-    const ipv4 = parseIpv4CidrAddress(address);
+    const ipv4 = parseIpv4(address);
     if (ipv4) return canonicalIpv4Network(ipv4, prefix);
-    const ipv6 = parseIpv6(address, true);
+    const ipv6 = parseIpv6(address);
     if (ipv6) return canonicalIpv6Comparison(ipv6, prefix);
   }
   const ipv4 = parseIpv4(trimmed);

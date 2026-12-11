@@ -57,10 +57,13 @@ test("external target acceptance stays aligned with the shared native corpus", (
   }
 });
 
-test("leading-zero IPv4 CIDRs retain native acceptance and sensitive-network classification", () => {
-  assert.deepEqual(validateExternalTarget("010.0.0.0/08"), { ok: true });
+test("leading-zero IPv4 octets are refused because scanners may read them as octal", () => {
+  for (const target of ["010.0.0.0/08", "10.0.0.010/32", "::ffff:192.000.002.001/128"]) {
+    assert.equal(validateExternalTarget(target).ok, false, target);
+  }
+  assert.deepEqual(validateExternalTarget("10.0.0.0/08"), { ok: true });
   assert.deepEqual(validateExternalTarget("2001:db8::/064"), { ok: true });
-  assert.equal(explicitTargetRequiresSensitiveNetworkAllowance("010.0.0.0/08"), true);
+  assert.equal(explicitTargetRequiresSensitiveNetworkAllowance("10.0.0.0/08"), true);
 });
 
 test("external target validation rejects service coordinates and malformed targets", () => {
@@ -648,7 +651,6 @@ test("exposure conflicts are detected after hostname case and IDNA normalization
 test("exposure conflicts are detected across every canonical target alias", () => {
   for (const [publicTarget, internalTarget, canonical] of [
     ["10.0.0.1/24", "10.0.0.0/24", "10.0.0.0/24"],
-    ["010.000.000.001/24", "10.0.0.0/24", "10.0.0.0/24"],
     ["2001:db8:0:0:0:0:0:1", "2001:db8::1", "2001:db8::1"],
     ["2001:db8::1234/64", "2001:db8:0:0::/064", "2001:db8::/64"],
     ["Example.COM...", "example.com", "example.com"],
