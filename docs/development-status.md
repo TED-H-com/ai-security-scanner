@@ -21,7 +21,7 @@ These capabilities are included in the v0.7.0 core. The complete skill-first ent
 
 **Not finished**
 
-- Real-host acceptance has covered one Linux host on a synthetic repository, from an empty pinned-bootstrap cache through restore; a second host, several assets and macOS/Windows hosts remain.
+- Real-host acceptance has covered one Linux host on a synthetic repository, from an empty pinned-bootstrap cache through restore. A second Linux host, GitHub's hosted runner, now repeats the real Gitleaks scan through report, archive and restore every week from a source-built core ([workflow](../.github/workflows/host-acceptance.yml)). Several assets and macOS/Windows hosts remain.
 - The default skill has not switched from the released desktop.
 - Full scanner-runtime preparation on macOS and Windows still needs host acceptance. Public core downloads, offline report replay and runtime-bundle verification have passed on all four native CI configurations.
 - On Linux x86_64 and macOS, the scan runtime downloads from the published desktop package when no other runtime is available; on one Linux host this started the managed runtime and prepared the Gitleaks image. Windows x64 now has a pinned standalone runtime archive. Starting from the macOS and Windows downloads still needs host acceptance. CI on macOS and Windows now also runs the library tests and the foreground-scan and engine-preparation fixture suites, but real scanner execution on those hosts has not yet been verified.
