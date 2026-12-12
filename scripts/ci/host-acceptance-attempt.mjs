@@ -92,6 +92,10 @@ for (const format of ['html', 'json']) {
 Object.assign(summary, {
   real_upstream_execution: true,
   engine_status: run?.engine_runs?.map(item => `${item.engine_id}:${item.status}`) ?? [],
+  engine_runs: run?.engine_runs?.map(item => ({ engine_id: item.engine_id, status: item.status, phase: item.phase,
+    exit_code: item.exit_code, error_code: item.error_code, error_message: item.error_message,
+    cleanup_removed: item.cleanup_removed, cleanup_detail: item.cleanup_detail, warnings: item.warnings,
+    unattributed: item.unattributed, runtime_provider: item.runtime_provider })) ?? [],
   finding_count: shown.findings.length,
   generic_api_key_found: findings.some(item => item.RuleID === 'generic-api-key'),
   raw_secrets_fully_redacted: findings.every(item => item.Secret === 'REDACTED'),
