@@ -67,3 +67,64 @@ jobs:
           path: ${{ runner.temp }}/evidence/*/receipt.json
           if-no-files-found: error
           retention-days: 30
+
+  scan-runtime-attempt:
+    # Records what happens when the skill prepares the real scan runtime on
+    # hosted macOS and Windows runners. The result is kept as evidence whether
+    # preparation succeeds or not; no scan target is contacted.
+    name: Scan runtime preparation on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15, windows-2025]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 75
+    continue-on-error: true
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24.15.0
+      - uses: dtolnay/rust-toolchain@4360b52568e2003a75bf9bc1d59f33a8e3fc893c # action commit, 2026-08-21
+        with:
+          toolchain: 1.98.0
+      - name: Initialize the native Windows compiler environment
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: ./scripts/ci/initialize-windows-toolchain.ps1
+      - name: Build the core from this exact source through the skill bootstrap
+        run: >-
+          node scripts/skill/bootstrap.mjs prepare
+          --revision "$(git rev-parse HEAD)" --cache-dir "$RUNNER_TEMP/core"
+          --profile release --build-from-source
+      - name: Record the scan-readiness report
+        if: ${{ !cancelled() }}
+        run: >-
+          mkdir -p "$RUNNER_TEMP/evidence" &&
+          node scripts/skill/bootstrap.mjs doctor --capability scan
+          --revision "$(git rev-parse HEAD)" --cache-dir "$RUNNER_TEMP/core" --profile release
+          > "$RUNNER_TEMP/evidence/doctor-scan.json"
+      - name: Prepare the Gitleaks scan runtime
+        if: ${{ !cancelled() }}
+        run: >-
+          node scripts/skill/bootstrap.mjs prepare --capability scan --engine gitleaks
+          --revision "$(git rev-parse HEAD)" --cache-dir "$RUNNER_TEMP/core" --profile release
+          --data-dir "$RUNNER_TEMP/cases"
+          > "$RUNNER_TEMP/evidence/prepare-scan.json"
+          2> "$RUNNER_TEMP/evidence/prepare-scan.stderr.txt"
+      - name: Show the preparation outcome
+        if: ${{ !cancelled() }}
+        run: cat "$RUNNER_TEMP/evidence/prepare-scan.json" "$RUNNER_TEMP/evidence/prepare-scan.stderr.txt" || true
+      - name: Retain the preparation evidence
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: host-acceptance-${{ matrix.os }}-scan-runtime
+          path: ${{ runner.temp }}/evidence/
+          if-no-files-found: error
+          retention-days: 30
