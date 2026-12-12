@@ -24,6 +24,8 @@ parser.add_argument('--revision')
 parser.add_argument('--profile', default='dev', choices=['dev', 'release'])
 parser.add_argument('--allow-dirty', action='store_true')
 parser.add_argument('--output-parent', default=tempfile.gettempdir())
+parser.add_argument('--clean-sibling', action='store_true',
+                    help='Also attach a second owned asset with no secrets and check both asset results.')
 args = parser.parse_args()
 if not __debug__:
     parser.error('Run without Python optimization so every verification remains enabled.')
@@ -73,6 +75,14 @@ fixture_files = fixture_manifest(fixture_source)
 shutil.copytree(fixture_source, selected, symlinks=True)
 selected.chmod(0o700)
 assert fixture_manifest(selected) == fixture_files
+sibling = root / 'owned-clean-sibling'
+sibling_files = []
+if args.clean_sibling:
+    # A second owned asset that holds no secret. The same scan must complete
+    # for both assets and attribute every finding to the first one only.
+    sibling.mkdir(mode=0o700)
+    (sibling / 'README.md').write_text('Synthetic clean asset for multi-asset acceptance.\n')
+    sibling_files = fixture_manifest(sibling)
 if args.cli:
     base = [str(Path(args.cli).resolve(strict=True))]
 else:
@@ -135,21 +145,37 @@ attached = invoke('attach-source', 'source', 'attach-workspace', '--case-id', ca
 invoke('approve-owned-scope', 'scope', 'approve', '--case-id', case_id,
        '--asset-id', attached['asset_id'], '--permission', 'local-artifact-read',
        '--confirmed-by', 'Owner of this isolated synthetic development fixture')
+asset_ids = [attached['asset_id']]
+if args.clean_sibling:
+    clean = invoke('attach-clean-sibling', 'source', 'attach-workspace', '--case-id', case_id,
+                   '--label', 'Owned clean sibling', '--path', sibling,
+                   '--profile', 'repository-working-tree')
+    invoke('approve-clean-sibling-scope', 'scope', 'approve', '--case-id', case_id,
+           '--asset-id', clean['asset_id'], '--permission', 'local-artifact-read',
+           '--confirmed-by', 'Owner of this isolated synthetic development fixture')
+    asset_ids.append(clean['asset_id'])
 terminal = invoke('scan-terminal', 'scan', 'run', '--case-id', case_id, '--engine', 'gitleaks', '--wait')
 run_id = terminal['run_id']
 case = invoke('scanned-case', 'case', 'show', case_id)
 run = next(item for item in case['scan_runs'] if item['id'] == run_id)
-assert len(run['engine_runs']) == 1 and run['engine_runs'][0]['engine_id'] == 'gitleaks'
-assert run['engine_runs'][0]['status'] == 'completed'
+assert run['engine_runs'] and all(item['engine_id'] == 'gitleaks' for item in run['engine_runs'])
+assert all(item['status'] == 'completed' for item in run['engine_runs'])
+assert sorted({asset for item in run['engine_runs'] for asset in item['asset_ids']}) == sorted(asset_ids)
 assert case['findings'], 'A meaningful synthetic secret finding is required.'
-raw = next(item for item in case['raw_artifacts'] if item['relative_path'].endswith('/gitleaks.json'))
-raw_path = data / 'artifacts' / raw['relative_path']
-raw_bytes = raw_path.read_bytes()
-assert hashlib.sha256(raw_bytes).hexdigest() == raw['sha256']
-findings = json.loads(raw_bytes)
-assert any(item['RuleID'] == 'generic-api-key' for item in findings)
-assert all(item['Secret'] == 'REDACTED' for item in findings)
-assert b'z9K4mP7qR2sT8vW3xY6a' not in raw_bytes
+assert all(finding['asset_ids'] == [attached['asset_id']] for finding in case['findings']), \
+    'Every finding must belong to the asset that holds the synthetic secret.'
+raws = [item for item in case['raw_artifacts'] if item['relative_path'].endswith('/gitleaks.json')]
+assert raws
+raw = None
+for candidate in raws:
+    raw_bytes = (data / 'artifacts' / candidate['relative_path']).read_bytes()
+    assert hashlib.sha256(raw_bytes).hexdigest() == candidate['sha256']
+    assert b'z9K4mP7qR2sT8vW3xY6a' not in raw_bytes
+    findings = json.loads(raw_bytes) or []
+    assert all(item['Secret'] == 'REDACTED' for item in findings)
+    if any(item['RuleID'] == 'generic-api-key' for item in findings):
+        raw = candidate
+assert raw, 'The synthetic generic API key must appear in a saved Gitleaks result.'
 status = invoke('saved-status', 'scan', 'status', '--case-id', case_id, '--run-id', run_id)
 assert status['command_receipts'], 'Foreground command receipt must survive reopen.'
 
@@ -166,6 +192,11 @@ for format_ in ['html', 'json']:
            '--format', format_, '--destination', replay)
     assert original.read_bytes() == replay.read_bytes()
     report_hashes[format_] = hashlib.sha256(original.read_bytes()).hexdigest()
+if args.clean_sibling:
+    html = (root / 'report.html').read_text()
+    rows = [html.count('<tr class="asset-result asset-result--' + state + '">')
+            for state in ['problems-found', 'no-problems-completed']]
+    assert rows == [1, 1], 'The report must show one asset with problems and one clean asset.'
 archive = root / 'case.scanner-archive.tar.gz'
 invoke('archive-create', 'archive', 'create', '--case-id', case_id, '--destination', archive,
        '--include-source-snapshots', '--report-snapshot', snapshot, '--acknowledge-sensitive-data')
@@ -175,6 +206,8 @@ assert verified['integrity_valid'] and verified['source_snapshots_included']
 # unavailable to restore and report replay.
 data.rename(root / 'retained-original-workspace')
 selected.rename(root / 'retained-original-source')
+if args.clean_sibling:
+    sibling.rename(root / 'retained-original-clean-sibling')
 snapshot.rename(root / 'retained-original.snapshot.json')
 restored = root / 'restored'
 invoke('restore-preview', 'archive', 'restore-preview', '--archive', archive, '--destination', restored)
@@ -197,7 +230,7 @@ for artifact in restored_case['raw_artifacts']:
 restored_status = invoke('restored-status', 'scan', 'status', '--case-id', case_id,
                          '--run-id', run_id, workspace=restored)
 assert restored_status['command_receipts'] == status['command_receipts']
-assert not data.exists() and not selected.exists()
+assert not data.exists() and not selected.exists() and not sibling.exists()
 restored_snapshots = list((restored / 'report-snapshots').rglob('*.json'))
 assert restored_snapshots, 'Restoration must retain usable report snapshots.'
 replayed_from_archive = False
@@ -226,6 +259,10 @@ summary = {
     'case_id': case_id, 'run_id': run_id, 'finding_count': len(case['findings']),
     'fixture': {'repository_path': 'engines/images/gitleaks/testdata',
                 'files': fixture_files, 'source_snapshot_sha256': attached['snapshot_sha256']},
+    'asset_count': len(asset_ids),
+    'clean_sibling': {'files': sibling_files, 'finding_count': 0,
+                      'report_states': ['problems_found', 'no_problems_in_completed_checks']}
+                     if args.clean_sibling else None,
     'raw_sha256': raw['sha256'], 'raw_secrets_fully_redacted': True,
     'report_sha256': report_hashes, 'restored_findings_and_evidence_equal': True,
     'restored_scope_disabled': True, 'foreground_receipt_preserved': True,
