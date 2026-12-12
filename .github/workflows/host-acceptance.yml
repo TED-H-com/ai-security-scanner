@@ -21,6 +21,7 @@ on:
     paths:
       - .github/workflows/host-acceptance.yml
       - scripts/ci/skill-runtime-smoke.py
+      - scripts/ci/host-acceptance-attempt.mjs
 
 permissions:
   contents: read
@@ -80,9 +81,6 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 75
     continue-on-error: true
-    defaults:
-      run:
-        shell: bash
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -97,42 +95,13 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./scripts/ci/initialize-windows-toolchain.ps1
-      # The bootstrap refuses a Windows cache whose ancestors other principals
-      # can modify, which includes the runner's work drive; use the user's
-      # own temporary directory as a person's computer would.
-      - name: Choose a private working root in the user's temporary directory
-        run: >-
-          node -e "const p=require('path').join(require('os').tmpdir(),'host-acceptance');
-          require('fs').mkdirSync(p,{recursive:true,mode:0o700});
-          require('fs').appendFileSync(process.env.GITHUB_ENV,'ACCEPTANCE_ROOT='+p+'\\n')"
-      - name: Build the core from this exact source through the skill bootstrap
-        run: >-
-          node scripts/skill/bootstrap.mjs prepare
-          --revision "$(git rev-parse HEAD)" --cache-dir "$ACCEPTANCE_ROOT/core"
-          --profile release --build-from-source
-      - name: Record the scan-readiness report
-        if: ${{ !cancelled() }}
-        run: >-
-          mkdir -p "$ACCEPTANCE_ROOT/evidence" &&
-          node scripts/skill/bootstrap.mjs doctor --capability scan --engine gitleaks
-          --data-dir "$ACCEPTANCE_ROOT/cases" --revision "$(git rev-parse HEAD)" --cache-dir "$ACCEPTANCE_ROOT/core" --profile release
-          > "$ACCEPTANCE_ROOT/evidence/doctor-scan.json"
-      - name: Prepare the Gitleaks scan runtime
-        if: ${{ !cancelled() }}
-        run: >-
-          node scripts/skill/bootstrap.mjs prepare --capability scan --engine gitleaks
-          --revision "$(git rev-parse HEAD)" --cache-dir "$ACCEPTANCE_ROOT/core" --profile release
-          --data-dir "$ACCEPTANCE_ROOT/cases"
-          > "$ACCEPTANCE_ROOT/evidence/prepare-scan.json"
-          2> "$ACCEPTANCE_ROOT/evidence/prepare-scan.stderr.txt"
-      - name: Show the preparation outcome
-        if: ${{ !cancelled() }}
-        run: cat "$ACCEPTANCE_ROOT/evidence/prepare-scan.json" "$ACCEPTANCE_ROOT/evidence/prepare-scan.stderr.txt" || true
+      - name: Build the core and prepare the Gitleaks scan runtime
+        run: node scripts/ci/host-acceptance-attempt.mjs "${{ runner.temp }}/evidence"
       - name: Retain the preparation evidence
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
           name: host-acceptance-${{ matrix.os }}-scan-runtime
-          path: ${{ env.ACCEPTANCE_ROOT }}/evidence/
+          path: ${{ runner.temp }}/evidence/
           if-no-files-found: error
           retention-days: 30
