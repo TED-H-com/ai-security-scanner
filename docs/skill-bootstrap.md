@@ -420,7 +420,10 @@ This validates one owned local-project path on Linux. It does not verify managed
 bundle cold installation, desktop parity, Windows/macOS execution, mixed assets
 or Cloudflare. The reproducible opt-in helper requires an already-running local
 Unix Docker socket and the exact local catalog Gitleaks image; it never pulls an
-image or runs from normal CI. After preparing the dev core, run:
+image itself. The hosted-runner acceptance workflow
+(`.github/workflows/host-acceptance.yml`) pulls that pinned image and runs this
+helper on GitHub's Linux runner weekly, on demand and on changes to it. After
+preparing the dev core, run:
 
 ```sh
 python3 scripts/ci/skill-runtime-smoke.py \
