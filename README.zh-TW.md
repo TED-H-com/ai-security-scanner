@@ -36,7 +36,7 @@ v0.7.0 安裝版包含日文介面，可在 **設定 → 日本語** 選擇，�
 
 **尚未完成**
 
-- 真實宿主驗收已在一個 Linux 宿主以合成專案完成，從空的固定版本 bootstrap 快取一路到還原；第二個宿主、多資產與 macOS／Windows 宿主仍待完成。
+- 真實宿主驗收已在一個 Linux 宿主以合成專案完成，從空的固定版本 bootstrap 快取一路到還原。第二個 Linux 宿主（GitHub 代管的執行機）現在每週以從原始碼建置的核心，重跑實際的 Gitleaks 掃描、報告、封存與還原（[工作流程](.github/workflows/host-acceptance.yml)）。多資產與 macOS／Windows 宿主仍待完成。
 - 預設 skill 仍使用已發布桌面版，尚未切換。
 - Linux x86_64、macOS 與 Windows x64 已有執行環境下載來源；從下載套件啟動執行環境已在一台 Linux 主機驗證，macOS 與 Windows 實機驗收仍待完成。macOS 與 Windows 的 CI 現在也會執行程式庫測試，以及使用測試替身的前景掃描與引擎準備測試；在這兩種系統上執行實際掃描工具仍未驗證。
 
