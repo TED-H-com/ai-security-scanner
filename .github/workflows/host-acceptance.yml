@@ -71,9 +71,10 @@ jobs:
 
   scan-runtime-attempt:
     # Records what happens when the skill prepares the real scan runtime on
-    # hosted macOS and Windows runners. The result is kept as evidence whether
-    # preparation succeeds or not; no scan target is contacted.
-    name: Scan runtime preparation on ${{ matrix.os }}
+    # hosted macOS and Windows runners and, where that works, scans the same
+    # owned fixture and saves a report. Evidence is kept whether it succeeds or
+    # not; nothing outside the fixture is scanned.
+    name: Real Gitleaks scan attempt on ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
@@ -95,9 +96,9 @@ jobs:
         if: runner.os == 'Windows'
         shell: pwsh
         run: ./scripts/ci/initialize-windows-toolchain.ps1
-      - name: Build the core and prepare the Gitleaks scan runtime
+      - name: Build the core, prepare the runtime, scan the owned fixture and save a report
         run: node scripts/ci/host-acceptance-attempt.mjs "${{ runner.temp }}/evidence"
-      - name: Retain the preparation evidence
+      - name: Retain the attempt evidence
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
