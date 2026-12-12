@@ -104,7 +104,8 @@ try {
     hashes[format] = { retrieved: digest(original), replayed: digest(replay) };
   }
   Object.assign(summary, {
-    generic_api_key_found: findings.some(item => item.RuleID === 'generic-api-key'),
+    // The fixture's synthetic key must be reported under Gitleaks' generic rule.
+    expected_rule_matched: findings.some(item => item.RuleID === 'generic-api-key'),
     raw_secrets_fully_redacted: findings.every(item => item.Secret === 'REDACTED'),
     raw_sha256: createHash('sha256').update(rawBytes).digest('hex'),
     raw_sha256_matches_record: Boolean(raw) && createHash('sha256').update(rawBytes).digest('hex') === raw.sha256,
@@ -113,7 +114,7 @@ try {
     report_replay_equal: Object.values(hashes).every(item => item.retrieved === item.replayed),
   });
   const passed = summary.engine_status.join() === 'gitleaks:completed' && summary.finding_count > 0
-    && summary.generic_api_key_found && summary.raw_secrets_fully_redacted && summary.raw_sha256_matches_record && summary.raw_secret_absent
+    && summary.expected_rule_matched && summary.raw_secrets_fully_redacted && summary.raw_sha256_matches_record && summary.raw_secret_absent
     && summary.report_replay_equal;
   finish(passed ? 0 : 1);
 } catch (error) {
