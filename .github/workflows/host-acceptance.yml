@@ -1,15 +1,17 @@
 name: Hosted runner acceptance
 
 # A second, independent host for the real-scanner journey: GitHub's hosted
-# Linux runner builds the core from this exact source and runs the owned,
+# Linux runner builds the core from the checked-out source and runs the owned,
 # synthetic Gitleaks fixture through scan, report, archive and restore.
 # Only the repository's own inert testdata is scanned; no external target,
 # credential or network destination is involved.
 #
-# macOS and Windows hosted runners cannot start the managed Podman or WSL
-# runtime (no nested virtualization), so real scanner execution there is not
-# claimed here. Native bootstrap and fixture-runtime foreground flows for
-# those systems run in ci.yml ("Skill native core").
+# The smoke needs a Unix Docker socket, so this workflow covers Linux only.
+# macOS hosted runners cannot start the managed AppleHV runtime (no nested
+# virtualization). Windows hosted runners do start the managed WSL runtime,
+# but that is exercised by release qualification (release.yml), not here.
+# Native bootstrap and fixture-runtime foreground flows for macOS and Windows
+# run in ci.yml ("Skill native core").
 
 on:
   workflow_dispatch:
