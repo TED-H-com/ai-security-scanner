@@ -1023,10 +1023,16 @@ impl ContainerIdFileGuard {
     fn prepare(control_dir: &Path) -> AppResult<Self> {
         validate_mount_directory(control_dir, "container ID control")?;
         for _ in 0..4 {
-            let mut nonce = [0_u8; 16];
+            // Keep the name short. The control directory already sits below
+            // the case, scan-run and engine-run IDs, and Podman's Windows
+            // client fails to remove its `--cidfile` once the whole path
+            // nears 255 characters, which marks the scan partial and drops
+            // its findings. The directory is private to one attempt and an
+            // existing name is retried, so 64 random bits stay unique.
+            let mut nonce = [0_u8; 8];
             getrandom::fill(&mut nonce)
                 .map_err(|_| AppError::Internal("operating system random source failed".into()))?;
-            let path = control_dir.join(format!("container-{}.cid", hex::encode(nonce)));
+            let path = control_dir.join(format!("c{}.cid", hex::encode(nonce)));
             match fs::symlink_metadata(&path) {
                 Err(error) if error.kind() == io::ErrorKind::NotFound => {
                     return Ok(Self { path });
@@ -7395,6 +7401,24 @@ esac\n",
         assert!(!docker.iter().any(|argument| {
             argument.as_str() == "--userns" || argument.starts_with("--userns=")
         }));
+    }
+
+    #[test]
+    fn container_id_file_name_stays_short_for_windows_paths() {
+        let temporary = tempfile::tempdir().unwrap();
+        let control = temporary.path().join("control");
+        fs::create_dir(&control).unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            fs::set_permissions(&control, fs::Permissions::from_mode(0o700)).unwrap();
+        }
+        let guard = ContainerIdFileGuard::prepare(&control).unwrap();
+        let name = guard.path.file_name().unwrap().to_str().unwrap();
+        assert_eq!(guard.path.parent(), Some(control.as_path()));
+        assert!(name.starts_with('c') && name.ends_with(".cid"), "{name}");
+        assert_eq!(name.len(), 21, "{name}");
+        assert!(name[1..17].bytes().all(|byte| byte.is_ascii_hexdigit()));
     }
 
     #[test]

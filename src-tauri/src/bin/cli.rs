@@ -8276,7 +8276,7 @@ mod tests {
             .path()
             .join("attempt-1")
             .join("control")
-            .join("container-00000000000000000000000000000000.cid");
+            .join("c0000000000000000.cid");
         let relative_cid_file = projected_cid_file
             .strip_prefix(&evidence_root)
             .expect("qualification CID file remains below evidence root");
