@@ -6,12 +6,13 @@ name: Hosted runner acceptance
 # Only the repository's own inert testdata is scanned; no external target,
 # credential or network destination is involved.
 #
-# The smoke needs a Unix Docker socket, so this workflow covers Linux only.
-# macOS hosted runners cannot start the managed AppleHV runtime (no nested
-# virtualization). Windows hosted runners do start the managed WSL runtime,
-# but that is exercised by release qualification (release.yml), not here.
-# Native bootstrap and fixture-runtime foreground flows for macOS and Windows
-# run in ci.yml ("Skill native core").
+# linux-real-scan drives the Docker compatibility runtime through the full
+# smoke. native-real-scan builds the core on hosted Windows and macOS runners
+# and scans the same fixture through the managed runtime: Windows starts the
+# managed WSL machine and must pass; macOS hosted runners cannot start the
+# managed AppleHV machine (no nested virtualization), so that job only records
+# the exact failure. Native bootstrap and fixture-runtime foreground flows for
+# macOS and Windows also run in ci.yml ("Skill native core").
 
 on:
   workflow_dispatch:
@@ -69,19 +70,24 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-  scan-runtime-attempt:
-    # Records what happens when the skill prepares the real scan runtime on
-    # hosted macOS and Windows runners and, where that works, scans the same
-    # owned fixture and saves a report. Evidence is kept whether it succeeds or
-    # not; nothing outside the fixture is scanned.
-    name: Real Gitleaks scan attempt on ${{ matrix.os }}
+  native-real-scan:
+    # Builds the core on hosted macOS and Windows runners, prepares the real
+    # scan runtime, scans the same owned fixture and saves a report. Windows
+    # starts the managed WSL runtime and must pass. Hosted macOS cannot start
+    # the managed AppleHV machine (no nested virtualization), so that job
+    # records the exact failure as evidence without failing the workflow.
+    name: Real Gitleaks scan on ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [macos-15, windows-2025]
+        include:
+          - os: windows-2025
+            record_only: false
+          - os: macos-15
+            record_only: true
     runs-on: ${{ matrix.os }}
     timeout-minutes: 75
-    continue-on-error: true
+    continue-on-error: ${{ matrix.record_only }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -98,11 +104,11 @@ jobs:
         run: ./scripts/ci/initialize-windows-toolchain.ps1
       - name: Build the core, prepare the runtime, scan the owned fixture and save a report
         run: node scripts/ci/host-acceptance-attempt.mjs "${{ runner.temp }}/evidence"
-      - name: Retain the attempt evidence
+      - name: Retain the scan evidence
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
         with:
-          name: host-acceptance-${{ matrix.os }}-scan-runtime
+          name: host-acceptance-${{ matrix.os }}-gitleaks
           path: ${{ runner.temp }}/evidence/
           if-no-files-found: error
           retention-days: 30
