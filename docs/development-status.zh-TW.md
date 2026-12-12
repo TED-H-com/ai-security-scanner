@@ -21,10 +21,10 @@
 
 **尚未完成**
 
-- 真實宿主驗收已在一個 Linux 宿主以合成專案完成，從空的固定版本 bootstrap 快取一路到還原；第二個宿主、多資產與 macOS／Windows 宿主仍待完成。
+- 真實宿主驗收已在一個 Linux 宿主以合成專案完成，從空的固定版本 bootstrap 快取一路到還原。GitHub 代管的執行機現在每週以從原始碼建置的核心重跑實際掃描（[工作流程](../.github/workflows/host-acceptance.yml)）。在 Linux 上，同一案件含兩個自有資產（一個放有測試用秘密、一個乾淨），完成 Gitleaks 掃描、報告、封存與還原，報告顯示一個資產有問題、一個資產乾淨。在 Windows 上，從固定封存下載的執行環境可以啟動、完成 Gitleaks 掃描，並保存可一致重播的報告。GitHub 的 macOS 執行機無法啟動受管理執行環境（`vfkit exited unexpectedly`，缺少巢狀虛擬化），因此實體 Mac、其他資產類型與其他掃描工具仍待驗證。
 - 預設 skill 仍使用已發布桌面版，尚未切換。
-- macOS 與 Windows 的完整掃描執行環境準備仍需實機驗收；公開核心下載、離線報告重播與 runtime 套件驗證已在四種原生 CI 配置通過。
-- 在 Linux x86_64 與 macOS 上，沒有其他執行環境時會從已發布的桌面套件下載掃描執行環境；已在一台 Linux 主機上用它啟動受管理環境並備妥 Gitleaks 映像。Windows x64 現在已固定獨立執行環境封存的下載來源；macOS 與 Windows 下載後的實際啟動仍待實機驗收。macOS 與 Windows 的 CI 現在也會執行程式庫測試，以及使用測試替身的前景掃描與引擎準備測試；在這兩種系統上執行實際掃描工具仍未驗證。
+- macOS 的完整掃描執行環境準備仍需實機驗收，Windows 已在 GitHub 代管執行機上通過；公開核心下載、離線報告重播與 runtime 套件驗證已在四種原生 CI 配置通過。
+- 在 Linux x86_64 與 macOS 上，沒有其他執行環境時會從已發布的桌面套件下載掃描執行環境；已在一台 Linux 主機上用它啟動受管理環境並備妥 Gitleaks 映像。Windows x64 現在已固定獨立執行環境封存的下載來源；在 GitHub 的 Windows 執行機上，Windows 封存已啟動受管理環境並完成 Gitleaks 掃描；macOS 下載後的實際啟動仍待實機驗收。macOS 與 Windows 的 CI 現在也會執行程式庫測試，以及使用測試替身的前景掃描與引擎準備測試。實際掃描工具已在 GitHub 的 Windows 執行機上驗證，Mac 上仍未驗證。
 
 以下日期章節保留各階段當時的觀察。[產品規格](product-spec.md)定義產品行為；[遷移計畫](plans/skill-first-cloudflare-migration.md)與[報告及封存契約](specs/report-fidelity-and-archive.md)說明已採納的工作。可用內容請見[發布狀態](release-model.zh-TW.md)。
 

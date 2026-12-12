@@ -36,9 +36,9 @@ The following capabilities are included in the v0.7.0 core. The complete skill-f
 
 **Not finished**
 
-- Real-host acceptance has covered one Linux host on a synthetic repository, from an empty pinned-bootstrap cache through restore. A second Linux host, GitHub's hosted runner, now repeats the real Gitleaks scan through report, archive and restore every week from a source-built core ([workflow](.github/workflows/host-acceptance.yml)). Several assets and macOS/Windows hosts remain.
+- Real-host acceptance has covered one Linux host on a synthetic repository, from an empty pinned-bootstrap cache through restore. GitHub's hosted runners now repeat real scans every week from a source-built core ([workflow](.github/workflows/host-acceptance.yml)). On Linux, one case with two owned assets, one holding a test secret and one clean, goes through the Gitleaks scan, report, archive and restore, and the report shows one asset with problems and one clean. On Windows, the runtime downloaded from the pinned archive starts, runs the Gitleaks scan and saves a report that replays identically. GitHub's macOS runners cannot start the managed runtime (`vfkit exited unexpectedly`; they lack nested virtualization), so a real Mac remains untested, as do other asset kinds and other scanners.
 - The default skill has not switched from the released desktop.
-- Runtime downloads are available for Linux x86_64, macOS and Windows x64. Starting the downloaded runtime has been verified on one Linux host; macOS and Windows host acceptance remains. CI on macOS and Windows now also runs the library tests and the foreground-scan and engine-preparation fixture suites, but real scanner execution on those hosts has not yet been verified.
+- Runtime downloads are available for Linux x86_64, macOS and Windows x64. Starting the downloaded runtime has been verified on one Linux host and on GitHub's Windows runner; macOS host acceptance remains. CI on macOS and Windows now also runs the library tests and the foreground-scan and engine-preparation fixture suites. Real scanner execution has been verified on GitHub's Windows runner, not yet on a Mac.
 
 [Development status](docs/development-status.md)
 
