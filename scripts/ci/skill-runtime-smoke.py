@@ -194,8 +194,9 @@ for format_ in ['html', 'json']:
     report_hashes[format_] = hashlib.sha256(original.read_bytes()).hexdigest()
 if args.clean_sibling:
     html = (root / 'report.html').read_text()
-    assert 'Problems found' in html and 'No problems in completed checks' in html, \
-        'The report must show one asset with problems and one clean asset.'
+    rows = [html.count('<tr class="asset-result asset-result--' + state + '">')
+            for state in ['problems-found', 'no-problems-completed']]
+    assert rows == [1, 1], 'The report must show one asset with problems and one clean asset.'
 archive = root / 'case.scanner-archive.tar.gz'
 invoke('archive-create', 'archive', 'create', '--case-id', case_id, '--destination', archive,
        '--include-source-snapshots', '--report-snapshot', snapshot, '--acknowledge-sensitive-data')
