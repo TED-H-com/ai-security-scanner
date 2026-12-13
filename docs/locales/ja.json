@@ -765,5 +765,9 @@
   "tools in v0.7.0": "v0.7.0 のツール",
   "Saved report snapshots, offline original files and complete private case archives. The core also supports foreground scans and source audits.": "レポートのスナップショット、元ファイルのオフライン取得、完全な非公開案件アーカイブに対応しました。コアはフォアグラウンドスキャンとソース監査もサポートします。",
   "The v0.7.0 core includes foreground scans, the shared report and portable case restore. The complete skill-first entry is still in development.": "v0.7.0 のコアにはフォアグラウンドスキャン、共通レポート、別の環境での案件復元が含まれています。スキル主体の完全な利用フローは引き続き開発中です。",
-  "The v0.7.0 core includes Cloudflare source audit execution and case/report integration; failed and not-started audit checks appear in the case, desktop Results and shared report.": "v0.7.0 のコアには Cloudflare ソース監査の実行と案件・レポートへの統合が含まれます。失敗・未開始の監査チェックは案件、デスクトップの結果画面、共通レポートに表示されます。"
+  "The v0.7.0 core includes Cloudflare source audit execution and case/report integration; failed and not-started audit checks appear in the case, desktop Results and shared report.": "v0.7.0 のコアには Cloudflare ソース監査の実行と案件・レポートへの統合が含まれます。失敗・未開始の監査チェックは案件、デスクトップの結果画面、共通レポートに表示されます。",
+  "Prepared for v0.7.1, which has not been released yet. These examples were generated from that version’s source with the same simulated inputs; earlier examples remain available below.": "まだリリースされていない v0.7.1 向けに準備したサンプルです。同じ模擬入力を使い、そのバージョンのソースから生成しました。以前のサンプルは下に残しています。",
+  "Earlier snapshot": "以前のスナップショット",
+  "The v0.4.0 examples remain available unchanged, with their own source manifest and file hashes. They show 62 findings and 42 inventory observations from the scanner versions recorded for that release.": "v0.4.0 のサンプルは変更せずに残しており、出典一覧とファイルハッシュもそのまま確認できます。そのリリースで記録したスキャナーのバージョンによる 62 件の検出結果と 42 件の資産情報です。",
+  "prepared, not yet released": "準備中・未リリース"
 }
