@@ -3,8 +3,9 @@ name: Hosted runner acceptance
 # A second, independent host for the real-scanner journey: GitHub's hosted
 # Linux runner builds the core from the checked-out source and runs the owned,
 # synthetic Gitleaks fixture, plus a second owned asset with no secrets,
-# through one scan, report, archive and restore. Only the repository's own
-# inert testdata and that generated clean file are scanned; no external target,
+# through one scan and report, then adds Semgrep's owned testdata as a third
+# asset and scans the case with Semgrep before archive and restore. Only the
+# repository's own inert testdata and that generated clean file are scanned; no external target,
 # credential or network destination is involved.
 #
 # linux-real-scan drives the Docker compatibility runtime through the full
@@ -52,16 +53,18 @@ jobs:
           node scripts/skill/bootstrap.mjs prepare
           --revision "$(git rev-parse HEAD)" --cache-dir "$RUNNER_TEMP/core"
           --profile release --build-from-source
-      - name: Pull the catalog-pinned Gitleaks image by digest
-        run: >-
-          docker pull "$(node -e "const e=require('./engines/catalog.json').find(i=>i.id==='gitleaks');
-          process.stdout.write(e.image.repository+'@'+e.image.digest)")"
-      - name: Scan two owned assets, then report, archive, restore and replay
+      - name: Pull the catalog-pinned Gitleaks and Semgrep images by digest
+        run: |
+          for engine in gitleaks semgrep; do
+            docker pull "$(node -e "const e=require('./engines/catalog.json').find(i=>i.id===process.argv[1]);
+            process.stdout.write(e.image.repository+'@'+e.image.digest)" "$engine")"
+          done
+      - name: Scan owned assets with Gitleaks and Semgrep, then report, archive, restore and replay
         run: >-
           mkdir -m 700 "$RUNNER_TEMP/evidence" &&
           python3 scripts/ci/skill-runtime-smoke.py
           --cache-dir "$RUNNER_TEMP/core" --revision "$(git rev-parse HEAD)"
-          --profile release --output-parent "$RUNNER_TEMP/evidence" --clean-sibling
+          --profile release --output-parent "$RUNNER_TEMP/evidence" --clean-sibling --extra-engine semgrep
       - name: Retain the acceptance receipt
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
