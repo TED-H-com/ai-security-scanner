@@ -30,7 +30,7 @@ These features are implemented in source on this branch and are not in any relea
 
 **Not finished**
 
-- Real-host acceptance has covered one Linux host on a synthetic repository, from an empty pinned-bootstrap cache through restore. GitHub's hosted runners now run weekly acceptance: a two-asset case through restore on Linux, and a real Gitleaks scan with report replay on Windows. A real Mac, other asset kinds and other scanners remain.
+- Real-host acceptance has covered one Linux host on a synthetic repository, from an empty pinned-bootstrap cache through restore. GitHub's hosted runners now run weekly acceptance: a two-asset case through restore on Linux, and a real Gitleaks scan with report replay on Windows. Linux also runs a real Semgrep scan on a third asset. A real Mac, other asset kinds and the remaining scanners remain.
 - The default skill has not switched from the released desktop.
 - Automatic managed-bundle acquisition and verification across the declared platforms remain unfinished. On macOS and Windows, CI covers the bootstrap, Cloudflare audits, saved reports and archives; foreground scans and engine preparation are not yet fully covered there.
 
