@@ -24,6 +24,8 @@ parser.add_argument('--revision')
 parser.add_argument('--profile', default='dev', choices=['dev', 'release'])
 parser.add_argument('--allow-dirty', action='store_true')
 parser.add_argument('--output-parent', default=tempfile.gettempdir())
+parser.add_argument('--extra-engine', choices=['semgrep'],
+                    help='After the Gitleaks scan, attach that engine\'s owned testdata and scan the case with it too.')
 parser.add_argument('--clean-sibling', action='store_true',
                     help='Also attach a second owned asset with no secrets and check both asset results.')
 args = parser.parse_args()
@@ -49,6 +51,14 @@ pin = engine['image']['repository'] + '@' + engine['image']['digest']
 assert not engine.get('network_destinations'), 'The selected owned Gitleaks fixture must not need target networking.'
 subprocess.run(['docker', '--host', endpoint, 'image', 'inspect', pin],
                check=True, stdout=subprocess.DEVNULL, timeout=15)
+extra_pin = None
+if args.extra_engine:
+    extra = next(item for item in catalog if item['id'] == args.extra_engine)
+    assert not extra.get('network_destinations'), 'The extra engine must not need target networking.'
+    assert extra['required_permissions'] == ['local_artifact_read']
+    extra_pin = extra['image']['repository'] + '@' + extra['image']['digest']
+    subprocess.run(['docker', '--host', endpoint, 'image', 'inspect', extra_pin],
+                   check=True, stdout=subprocess.DEVNULL, timeout=15)
 
 root = Path(tempfile.mkdtemp(prefix='scanner-owned-gitleaks-', dir=args.output_parent)).resolve()
 root.chmod(0o700)
@@ -178,7 +188,6 @@ for candidate in raws:
 assert raw, 'The synthetic generic API key must appear in a saved Gitleaks result.'
 status = invoke('saved-status', 'scan', 'status', '--case-id', case_id, '--run-id', run_id)
 assert status['command_receipts'], 'Foreground command receipt must survive reopen.'
-
 snapshot = root / 'gitleaks.snapshot.json'
 invoke('snapshot', 'report', 'snapshot', '--case-id', case_id, '--run-id', run_id,
        '--destination', snapshot, '--acknowledge-private-context')
@@ -197,6 +206,48 @@ if args.clean_sibling:
     rows = [html.count('<tr class="asset-result asset-result--' + state + '">')
             for state in ['problems-found', 'no-problems-completed']]
     assert rows == [1, 1], 'The report must show one asset with problems and one clean asset.'
+extra_fixture = root / 'owned-extra-fixture'
+extra_summary = None
+if args.extra_engine:
+    # A second real scanner on the same case: its own owned testdata becomes
+    # one more asset, and the new scan must cover every approved asset and
+    # attribute its findings to that asset.
+    extra_fixture.mkdir(mode=0o700)
+    shutil.copyfile(repository / 'engines/images/semgrep/testdata/insecure.py', extra_fixture / 'insecure.py')
+    extra_files = fixture_manifest(extra_fixture)
+    if args.cli:
+        extra_prepared = invoke('extra-runtime-prepare', 'runtime', 'prepare', '--engine', args.extra_engine, '--offline')
+    else:
+        extra_prepared = execute('extra-bootstrap-prepare', bootstrap + ['prepare', *bootstrap_options,
+                                 '--capability', 'scan', '--engine', args.extra_engine,
+                                 '--data-dir', str(data)])['runtime_preparation']
+    assert extra_prepared['ready'] and extra_prepared['engines'] == [args.extra_engine]
+    assert [item['image'] for item in extra_prepared['images']] == [extra_pin]
+    assert extra_prepared['images'][0]['status'] == 'ready'
+    extra_asset = invoke('attach-extra', 'source', 'attach-workspace', '--case-id', case_id,
+                         '--label', 'Owned inert ' + args.extra_engine + ' testdata', '--path', extra_fixture,
+                         '--profile', 'repository-working-tree')
+    invoke('approve-extra-scope', 'scope', 'approve', '--case-id', case_id,
+           '--asset-id', extra_asset['asset_id'], '--permission', 'local-artifact-read',
+           '--confirmed-by', 'Owner of this isolated synthetic development fixture')
+    asset_ids.append(extra_asset['asset_id'])
+    extra_terminal = invoke('extra-scan-terminal', 'scan', 'run', '--case-id', case_id,
+                            '--engine', args.extra_engine, '--wait')
+    case = invoke('extra-scanned-case', 'case', 'show', case_id)
+    extra_run = next(item for item in case['scan_runs'] if item['id'] == extra_terminal['run_id'])
+    assert extra_run['engine_runs'] and all(item['engine_id'] == args.extra_engine for item in extra_run['engine_runs'])
+    assert all(item['status'] == 'completed' for item in extra_run['engine_runs'])
+    assert sorted({asset for item in extra_run['engine_runs'] for asset in item['asset_ids']}) == sorted(asset_ids)
+    extra_findings = [item for item in case['findings'] if item['first_seen_run_id'] == extra_terminal['run_id']]
+    assert extra_findings, 'The extra engine must report its owned testdata.'
+    assert all(item['asset_ids'] == [extra_asset['asset_id']] for item in extra_findings)
+    extra_summary = {'engine': args.extra_engine, 'image': extra_pin, 'run_id': extra_terminal['run_id'],
+                     'files': extra_files, 'finding_count': len(extra_findings),
+                     'engine_runs': len(extra_run['engine_runs'])}
+
+# The archive also captures fresh snapshots of every run, so the replay check
+# below looks for the very snapshot that was passed in.
+report_snapshot_id = json.loads(snapshot.read_text())['snapshot_id']
 archive = root / 'case.scanner-archive.tar.gz'
 invoke('archive-create', 'archive', 'create', '--case-id', case_id, '--destination', archive,
        '--include-source-snapshots', '--report-snapshot', snapshot, '--acknowledge-sensitive-data')
@@ -208,6 +259,8 @@ data.rename(root / 'retained-original-workspace')
 selected.rename(root / 'retained-original-source')
 if args.clean_sibling:
     sibling.rename(root / 'retained-original-clean-sibling')
+if args.extra_engine:
+    extra_fixture.rename(root / 'retained-original-extra-fixture')
 snapshot.rename(root / 'retained-original.snapshot.json')
 restored = root / 'restored'
 invoke('restore-preview', 'archive', 'restore-preview', '--archive', archive, '--destination', restored)
@@ -230,7 +283,7 @@ for artifact in restored_case['raw_artifacts']:
 restored_status = invoke('restored-status', 'scan', 'status', '--case-id', case_id,
                          '--run-id', run_id, workspace=restored)
 assert restored_status['command_receipts'] == status['command_receipts']
-assert not data.exists() and not selected.exists() and not sibling.exists()
+assert not data.exists() and not selected.exists() and not sibling.exists() and not extra_fixture.exists()
 restored_snapshots = list((restored / 'report-snapshots').rglob('*.json'))
 assert restored_snapshots, 'Restoration must retain usable report snapshots.'
 replayed_from_archive = False
@@ -239,6 +292,8 @@ for snapshot_path in restored_snapshots:
     if not isinstance(candidate, dict) or 'schema_version' not in candidate:
         continue
     if not str(candidate['schema_version']).startswith('ai-security-scanner.report-snapshot/'):
+        continue
+    if candidate.get('snapshot_id') != report_snapshot_id:
         continue
     for format_ in ['html', 'json']:
         original = root / ('restored-report.' + format_)
@@ -251,7 +306,7 @@ for snapshot_path in restored_snapshots:
         assert hashlib.sha256(original.read_bytes()).hexdigest() == report_hashes[format_]
     replayed_from_archive = True
     break
-assert replayed_from_archive
+assert replayed_from_archive, 'The archive must keep the report snapshot that was passed in.'
 summary = {
     'schema_version': 'ai-security-scanner.owned-gitleaks-smoke/v1',
     'real_upstream_execution': True, 'target': 'owned synthetic fixture only',
@@ -260,6 +315,7 @@ summary = {
     'fixture': {'repository_path': 'engines/images/gitleaks/testdata',
                 'files': fixture_files, 'source_snapshot_sha256': attached['snapshot_sha256']},
     'asset_count': len(asset_ids),
+    'extra_engine': extra_summary,
     'clean_sibling': {'files': sibling_files, 'finding_count': 0,
                       'report_states': ['problems_found', 'no_problems_in_completed_checks']}
                      if args.clean_sibling else None,
