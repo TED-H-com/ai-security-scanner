@@ -245,6 +245,9 @@ if args.extra_engine:
                      'files': extra_files, 'finding_count': len(extra_findings),
                      'engine_runs': len(extra_run['engine_runs'])}
 
+# The archive also captures fresh snapshots of every run, so the replay check
+# below looks for the very snapshot that was passed in.
+report_snapshot_id = json.loads(snapshot.read_text())['snapshot_id']
 archive = root / 'case.scanner-archive.tar.gz'
 invoke('archive-create', 'archive', 'create', '--case-id', case_id, '--destination', archive,
        '--include-source-snapshots', '--report-snapshot', snapshot, '--acknowledge-sensitive-data')
@@ -290,6 +293,8 @@ for snapshot_path in restored_snapshots:
         continue
     if not str(candidate['schema_version']).startswith('ai-security-scanner.report-snapshot/'):
         continue
+    if candidate.get('snapshot_id') != report_snapshot_id:
+        continue
     for format_ in ['html', 'json']:
         original = root / ('restored-report.' + format_)
         replay = root / ('restored-report-replay.' + format_)
@@ -301,7 +306,7 @@ for snapshot_path in restored_snapshots:
         assert hashlib.sha256(original.read_bytes()).hexdigest() == report_hashes[format_]
     replayed_from_archive = True
     break
-assert replayed_from_archive
+assert replayed_from_archive, 'The archive must keep the report snapshot that was passed in.'
 summary = {
     'schema_version': 'ai-security-scanner.owned-gitleaks-smoke/v1',
     'real_upstream_execution': True, 'target': 'owned synthetic fixture only',
