@@ -1,4 +1,4 @@
-6770d258f6d4f4fd19aa40d82c604383c12784caf37d88cc34fd9b4991f16b74  sample-report-redacted-en.html
-76fd1f12d2ce2ef35f27b5e664f3581027ec8e8b52d43c7a8ad2d178ef3d38a6  sample-report-redacted-zh-TW.html
-1bc59308af5c64ad8717cd9eaa9f33fae3a97a31b55013048d7ae5b4128c3ee6  sample-report-full-en.html
-388303a228f73720355eb74bc65a4b3c6d7e5f98a51c3de544a8ac30d37bf09d  sample-report-full-zh-TW.html
+87c3033e1df8f938144ea0276f20fe8f0c380aca716123184b93010a09a174ba  sample-report-redacted-en.html
+3484b5e849c90bcd0717a1b774f13486ca62f69d21e3a4eef70f560668e2fc10  sample-report-redacted-zh-TW.html
+9f9847751c78290dda9888e4919cc309b27fb1354f05e032bf389f68b7da0ede  sample-report-full-en.html
+464c3f493082e8a22103ae4aa552e5e3686e420d8373727ee9d73c19e2aad6e8  sample-report-full-zh-TW.html

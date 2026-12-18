@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "productVersion": "0.7.1",
-  "releaseSourceCommit": "e3c1c03f741d2ad06d8650ca49d98cb10d2d5e2a",
+  "releaseSourceCommit": "3046dec1d408d82025bf3c9271e529be40c33037",
   "reviewedAt": "2026-12-13",
   "scanners": [
     {

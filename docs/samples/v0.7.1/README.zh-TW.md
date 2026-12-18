@@ -1,8 +1,8 @@
-# 標準報告範例 · v0.7.1（預備版本，尚未發布）
+# 標準報告範例 · v0.7.1
 
 [English](README.md) · [在網站閱讀](https://ted-h-com.github.io/ai-security-scanner/sample-reports.html?lang=zh-TW)
 
-預備快照：**2026 年 12 月 13 日**，對應產品 **v0.7.1**。**v0.7.1 尚未發布。** 這些範例由 v0.7.1 發布準備原始碼產生，與維持原樣的 [v0.4.0 範例](../v0.4.0/README.zh-TW.md) 並存。提供兩種揭露程度，各有英文與繁體中文。皆為獨立 HTML，可在瀏覽器閱讀、儲存或列印。以下網站與下載連結需在此快照合併並部署網站後才能開啟。
+快照：**2026 年 12 月 13 日**，對應產品 **v0.7.1**，該版本已於 2026 年 12 月 18 日發布。這些範例由 v0.7.1 發布準備原始碼產生；正式發布原始碼的報告實作、adapter、輸入範例與引擎目錄均相同。與維持原樣的 [v0.4.0 範例](../v0.4.0/README.zh-TW.md) 並存。提供兩種揭露程度，各有英文與繁體中文。皆為獨立 HTML，可在瀏覽器閱讀、儲存或列印。
 
 | 版本 | 繁體中文 | English |
 | --- | --- | --- |
@@ -28,9 +28,9 @@
 1. [全引擎驗證](../../../src-tauri/tests/all_engine_report_audit.rs) 透過模擬執行層提供上游格式輸入，實際使用正式 adapter、範圍規劃、協調、儲存與結束狀態報告模型。合成資產／授權 ID 及保留範例主機名稱，將輸入資料綁定到範例情境。
 2. [公開範例產生器](../../../src-tauri/tests/support/public_sample_reports.rs) 將儲存案件標記為 demo、設定虛構組織，並呼叫 `CaseService.export_case` 產生兩種遮蔽設定與兩種語言。每個可派送 adapter 都必須有發現或盤點觀察，也檢查識別欄位遮蔽與機密值隱藏。
 3. [網站產製程式](../../../scripts/build-public-showcase.mjs) 加入可見的範例標記及掃描器來源／用途附錄。**標準報告本文維持逐位元組相同。** `standardExportSha256` 是原始匯出雜湊，`sha256` 是下載版雜湊。移除三個 `public-sample` 註解界定的附加區塊，即可還原原始雜湊。範例專用附錄不宣稱是 v0.7.1 匯出器的功能。
-4. [manifest.json](manifest.json) 記錄各掃描器結果數、輸入範例路徑與雜湊、版本及各檔案雜湊，並標示產品尚未發布（`productReleased: false`）。[SHA256SUMS.txt](SHA256SUMS.txt) 用於驗證四份下載。輸入範例雜湊對應情境替換前的範本，報告內證據雜湊對應替換後的實際輸入位元組。範例中的執行時間與環境紀錄為模擬（記錄的是產生時間），不是即時掃描證據。
+4. [manifest.json](manifest.json) 記錄各掃描器結果數、輸入範例路徑與雜湊、版本及各檔案雜湊，及發布原始碼提交。[SHA256SUMS.txt](SHA256SUMS.txt) 用於驗證四份下載。輸入範例雜湊對應情境替換前的範本，報告內證據雜湊對應替換後的實際輸入位元組。範例中的執行時間與環境紀錄為模擬（記錄的是產生時間），不是即時掃描證據。
 
-報告實作與引擎目錄來自 [v0.7.1 發布準備原始碼](https://github.com/TED-H-com/ai-security-scanner/tree/e3c1c03f741d2ad06d8650ca49d98cb10d2d5e2a)。此快照的各掃描器來源紀錄為 [`docs/samples/v0.7.1.sources.json`](../v0.7.1.sources.json)：版本、映像、規則、資料與目錄日期取自該原始碼的 `engines/catalog.json`；來源日期是固定上游提交的 committer 日期；README 雜湊是該提交中 `README.md` 的雜湊。同樣的推導方式能逐位元組重現 `docs/scanner-guide.sources.json` 中的 v0.4.0 紀錄。附錄連到現有的[掃描器指南](../../scanner-guide.zh-TW.md)，該指南仍描述 v0.4.0；此處沿用其用途說明，但啟用功能與 SWOT 內容尚未針對 v0.7.1 重新檢視。
+報告實作與引擎目錄來自 [v0.7.1 發布原始碼](https://github.com/TED-H-com/ai-security-scanner/tree/3046dec1d408d82025bf3c9271e529be40c33037)。此快照的各掃描器來源紀錄為 [`docs/samples/v0.7.1.sources.json`](../v0.7.1.sources.json)：版本、映像、規則、資料與目錄日期取自該原始碼的 `engines/catalog.json`；來源日期是固定上游提交的 committer 日期；README 雜湊是該提交中 `README.md` 的雜湊。同樣的推導方式能逐位元組重現 `docs/scanner-guide.sources.json` 中的 v0.4.0 紀錄。附錄連到現有的[掃描器指南](../../scanner-guide.zh-TW.md)，該指南仍描述 v0.4.0；此處沿用其用途說明，但啟用功能與 SWOT 內容尚未針對 v0.7.1 重新檢視。
 
 ## 重現及更新
 
@@ -48,4 +48,4 @@ node --experimental-strip-types --test tests/frontend/publicShowcase.test.ts
 
 `--samples` 會取代版本與產生的 `sample-generation.json` 相符的快照輸入，其他快照則從已提交檔案重建。新案件會有新的 ID 及時間，因此重新產生可重現相同語意，但不保證位元組相同。要從已提交輸入重建所有快照及指南，可執行不帶 `--samples` 的 `node scripts/build-public-showcase.mjs`；它會先驗證保留的標準匯出雜湊，再重新加入範例附加內容。
 
-v0.7.1 發布前，若發布原始碼的目錄、adapter、輸入範例或報告層有變更，請重新產生此快照，並以相同推導方式更新 `v0.7.1.sources.json`。正式發布時，更新「尚未發布」字樣、來源提交與日期。v0.4.0 目錄維持不變。更新公開範例不代表核准發布新引擎映像或安裝程式。
+v0.4.0 目錄維持不變。更新公開範例不代表核准發布新引擎映像或安裝程式。

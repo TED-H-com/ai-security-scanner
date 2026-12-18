@@ -5,32 +5,32 @@
       "locale": "en",
       "redaction": "standard",
       "standardExportSha256": "4e7d98ebf648a2807d0301dd0ada2e2ee7a5763cf61270cbe3b48cbc2e071219",
-      "sha256": "6770d258f6d4f4fd19aa40d82c604383c12784caf37d88cc34fd9b4991f16b74",
-      "bytes": 398471
+      "sha256": "87c3033e1df8f938144ea0276f20fe8f0c380aca716123184b93010a09a174ba",
+      "bytes": 398441
     },
     {
       "file": "sample-report-redacted-zh-TW.html",
       "locale": "zh-TW",
       "redaction": "standard",
       "standardExportSha256": "e8a43be3a8d7c8d744edbe14c6b91d89c41378682d4754f788a482553df5ac77",
-      "sha256": "76fd1f12d2ce2ef35f27b5e664f3581027ec8e8b52d43c7a8ad2d178ef3d38a6",
-      "bytes": 386170
+      "sha256": "3484b5e849c90bcd0717a1b774f13486ca62f69d21e3a4eef70f560668e2fc10",
+      "bytes": 386139
     },
     {
       "file": "sample-report-full-en.html",
       "locale": "en",
       "redaction": "none",
       "standardExportSha256": "449cd9e273660d322c0b82b2e659e4bb3542c45664e618759eb8ae1b63ab9f84",
-      "sha256": "1bc59308af5c64ad8717cd9eaa9f33fae3a97a31b55013048d7ae5b4128c3ee6",
-      "bytes": 417623
+      "sha256": "9f9847751c78290dda9888e4919cc309b27fb1354f05e032bf389f68b7da0ede",
+      "bytes": 417593
     },
     {
       "file": "sample-report-full-zh-TW.html",
       "locale": "zh-TW",
       "redaction": "none",
       "standardExportSha256": "6649ae2e46f225186def82f20bb480de6d6f49464181862a7900e763cf1e7026",
-      "sha256": "388303a228f73720355eb74bc65a4b3c6d7e5f98a51c3de544a8ac30d37bf09d",
-      "bytes": 408199
+      "sha256": "464c3f493082e8a22103ae4aa552e5e3686e420d8373727ee9d73c19e2aad6e8",
+      "bytes": 408168
     }
   ],
   "findings": 62,
@@ -369,8 +369,7 @@
     }
   ],
   "reviewedAt": "2026-12-13",
-  "releaseSourceCommit": "e3c1c03f741d2ad06d8650ca49d98cb10d2d5e2a",
-  "productReleased": false,
+  "releaseSourceCommit": "3046dec1d408d82025bf3c9271e529be40c33037",
   "standardReportBodyUnchanged": true,
   "additions": [
     "sample label",

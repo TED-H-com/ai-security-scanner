@@ -14,8 +14,8 @@ const repo = `https://github.com/${CURRENT_PUBLICATION_ORIGIN.repository}`;
 const originLinks = origin => ({ sampleRepo: `https://github.com/${origin.repository}`, sampleSite: `https://${origin.repository.replace("/", ".github.io/")}/` });
 export const SNAPSHOTS = Object.freeze([
   { version: '0.4.0', sources: 'docs/scanner-guide.sources.json', ...originLinks(PUBLICATION_ORIGINS[0]) },
-  // Prepared from the v0.7.1 release-prep source; that version is not released.
-  { version: '0.7.1', sources: 'docs/samples/v0.7.1.sources.json', unreleased: true, ...originLinks(CURRENT_PUBLICATION_ORIGIN) },
+  // Generated with the v0.7.1 release source; v0.7.1 was published on 2026-12-18.
+  { version: '0.7.1', sources: 'docs/samples/v0.7.1.sources.json', ...originLinks(CURRENT_PUBLICATION_ORIGIN) },
 ]);
 const guideVersion = SNAPSHOTS[0].version;
 const site = 'https://ted-h-com.github.io/ai-security-scanner/';

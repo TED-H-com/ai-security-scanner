@@ -10,7 +10,7 @@ RUN test "$TARGETPLATFORM" = "linux/amd64" \
       build-base=0.5-r3 \
       glib-dev=2.86.5-r0 \
       glib-static=2.86.5-r0 \
-      libffi-dev=3.5.2-r0 \
+      libffi-dev=3.8.3-r0 \
       linux-headers=6.16.12-r0 \
       meson=1.9.1-r0 \
       pcre2-dev=10.49-r0 \
@@ -18,7 +18,7 @@ RUN test "$TARGETPLATFORM" = "linux/amd64" \
       pixman-dev=0.46.4-r0 \
       pixman-static=0.46.4-r0 \
       pkgconf=2.5.1-r0 \
-      py3-pip=25.1.1-r1 \
+      py3-pip=25.1.1-r2 \
       py3-setuptools=80.9.0-r2 \
       py3-wheel=0.46.3-r0 \
       python3=3.12.16-r0 \
@@ -64,7 +64,7 @@ RUN test "$TARGETPLATFORM" = "linux/amd64" \
     && apk add --no-cache \
       build-base=0.5-r3 \
       libcap-ng-static=0.8.5-r0 \
-      libseccomp-static=2.6.1-r0 \
+      libseccomp-static=2.6.2-r0 \
       musl-dev=1.2.5-r24
 
 COPY --from=virtiofsd . /src/
