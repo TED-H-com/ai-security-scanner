@@ -6,13 +6,13 @@
 
 Find security problems in your code, websites and company systems. Get one report that explains what needs attention, why it matters and what to do next.
 
-The current v0.7.0 desktop app selects suitable security tools and brings their results together. You can start with one folder or website, or check several parts of your IT environment at once.
+The current v0.7.1 desktop app selects suitable security tools and brings their results together. You can start with one folder or website, or check several parts of your IT environment at once.
 
-**The latest release is desktop v0.7.0 for Linux, macOS and Windows.** It remains the default for beginners. Its public operator skill helps install the app, check readiness, guide scans in the app window and save reports.
+**The latest release is desktop v0.7.1 for Linux, macOS and Windows.** It remains the default for beginners. Its public operator skill helps install the app, check readiness, guide scans in the app window and save reports.
 
 ## Run your first scan
 
-1. [Download v0.7.0](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.7.0) for Windows, macOS or Linux and [follow the install steps](docs/getting-started.md#install). The app prepares its scanning tools; you do not need to install Docker.
+1. [Download v0.7.1](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.7.1) for Windows, macOS or Linux and [follow the install steps](docs/getting-started.md#install). The app prepares its scanning tools; you do not need to install Docker.
 2. Open the app and choose **Scan my environment**, **Check a website**, or **Check code or an AI project**. Add the folders, URLs or internal systems you want to check.
 3. Review the listed targets and checks. Confirm that you may scan any network targets, then start the scan in the app window.
 4. When the scan ends, open **Results**. Choose **Save or share report**, then **Save HTML report** to save a report you can open in a browser.
@@ -21,11 +21,11 @@ The first scan may take longer while tools download. Later scans can use those t
 
 ## Languages
 
-Japanese UI support is included in v0.7.0. Choose **Settings → 日本語**; the choice is saved across restarts. Untranslated explanations fall back to English; HTML exports from the Japanese UI are in English. See the [Japanese README](README.ja.md) and [Japanese website](https://ted-h-com.github.io/ai-security-scanner/?lang=ja).
+Japanese UI support is included in the desktop app. Choose **Settings → 日本語**; the choice is saved across restarts. Untranslated explanations fall back to English; HTML exports from the Japanese UI are in English. See the [Japanese README](README.ja.md) and [Japanese website](https://ted-h-com.github.io/ai-security-scanner/?lang=ja).
 
 ## New in development
 
-The following capabilities are included in the v0.7.0 core. The complete skill-first entry is still in development:
+The following capabilities are included in the v0.7.1 core. The complete skill-first entry is still in development:
 
 - [Skill-first execution](docs/skill-bootstrap.md): pinned source bootstrap and preparation of selected scanner engines.
 - [Foreground scans and recovery](docs/foreground-scans.md): run approved checks, read saved status and recover captured results.
@@ -41,6 +41,10 @@ The following capabilities are included in the v0.7.0 core. The complete skill-f
 - Runtime downloads are available for Linux x86_64, macOS and Windows x64. Starting the downloaded runtime has been verified on one Linux host and on GitHub's Windows runner; macOS host acceptance remains. CI on macOS and Windows now also runs the library tests and the foreground-scan and engine-preparation fixture suites. Real scanner execution has been verified on GitHub's Windows runner, not yet on a Mac.
 
 [Development status](docs/development-status.md)
+
+## New in v0.7.1
+
+Scan targets that system resolvers would read as a different address are now refused: hostnames ending in a number, and IPv4 addresses or networks with leading-zero octets. Windows scans no longer end as partial and lose their findings when the app's data folder path is long. Dependencies are updated. See the [v0.7.1 release record](docs/release/v0.7.1.md).
 
 ## New in v0.7.0
 
