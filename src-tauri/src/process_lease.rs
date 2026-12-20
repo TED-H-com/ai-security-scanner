@@ -783,7 +783,7 @@ impl DataDirectoryExclusiveLease {
             *sentinel = Some(sentinel_file);
             return Err(error.into());
         }
-        let disposition = FILE_DISPOSITION_INFO { DeleteFile: true };
+        let disposition = FILE_DISPOSITION_INFO { DeleteFile: 1 };
         if unsafe {
             SetFileInformationByHandle(
                 sentinel_file.as_raw_handle(),
