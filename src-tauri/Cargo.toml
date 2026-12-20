@@ -114,6 +114,11 @@ zip = { version = "=9.5.1", default-features = false, features = ["deflate-flate
 [dev-dependencies]
 tokio = { version = "1.53.1", features = ["test-util"] }
 
+# Test helpers create console process groups; windows-sys 0.101 no longer gets
+# this feature from other crates in the dependency tree.
+[target.'cfg(windows)'.dev-dependencies]
+windows-sys = { version = "0.101.0", features = ["Win32_System_Console"] }
+
 [target.'cfg(target_os = "linux")'.dependencies]
 # Keep getifaddrs ownership and pointer traversal behind a maintained safe API.
 nix = { version = "0.31.3", features = ["net"] }
