@@ -1,10 +1,10 @@
 {
   "name": "ai-security-scanner",
   "private": true,
-  "version": "0.7.0",
+  "version": "0.7.1",
   "release": {
     "channel": "stable",
-    "target": "0.7.0"
+    "target": "0.7.1"
   },
   "description": "One guided desktop app for security checks across websites, networks, code, IaC, cloud, containers, and Kubernetes.",
   "license": "Apache-2.0",
@@ -45,7 +45,7 @@
   "dependencies": {
     "@tauri-apps/api": "^2.12.5",
     "@tauri-apps/plugin-dialog": "2.8.4",
-    "@tauri-apps/plugin-opener": "2.7.2",
+    "@tauri-apps/plugin-opener": "2.7.3",
     "@tauri-apps/plugin-process": "2.4.0",
     "@tauri-apps/plugin-updater": "2.14.1",
     "react": "^19.3.1",

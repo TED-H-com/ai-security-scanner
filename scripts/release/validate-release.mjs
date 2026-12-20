@@ -996,7 +996,7 @@ function validatePromotionPublication(publish) {
     },
     {
       name: "Set up Node.js",
-      uses: "actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1",
+      uses: "actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce",
       with: { "node-version": "24.15.0" },
     },
     {
@@ -1761,13 +1761,13 @@ async function main() {
   assert(
     packageJson.dependencies?.["@tauri-apps/plugin-updater"] === "2.14.1" &&
       packageJson.dependencies?.["@tauri-apps/plugin-process"] === "2.4.0" &&
-      packageJson.dependencies?.["@tauri-apps/plugin-opener"] === "2.7.2",
+      packageJson.dependencies?.["@tauri-apps/plugin-opener"] === "2.7.3",
     "frontend desktop plugin dependencies must be exactly pinned",
   );
   assert(
     cargoToml.includes('tauri-plugin-updater = { version = "=2.14.1"') &&
       cargoToml.includes('tauri-plugin-process = { version = "=2.4.0"') &&
-      cargoToml.includes('tauri-plugin-opener = { version = "=2.7.2"'),
+      cargoToml.includes('tauri-plugin-opener = { version = "=2.7.3"'),
     "Rust desktop plugin dependencies must be exactly pinned",
   );
 
