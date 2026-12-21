@@ -2,17 +2,17 @@
 
 [繁體中文](development-status.zh-TW.md) · [Documentation](README.md)
 
-_Updated 2026-11-21._
+_Updated 2026-12-21._
 
-**The latest release is desktop v0.7.0 for Linux, macOS and Windows.** It remains the default for beginners. Its public operator skill helps install the app, check readiness, guide scans in the app window and save reports.
+**The latest release is desktop v0.7.1 for Linux, macOS and Windows.** It remains the default for beginners. Its public operator skill helps install the app, check readiness, guide scans in the app window and save reports.
 
 ## New in development
 
-These capabilities are included in the v0.7.0 core. The complete skill-first entry remains in development:
+These capabilities are included in the v0.7.1 core. The complete skill-first entry remains in development:
 
 - [Skill-first execution](skill-bootstrap.md): pinned source bootstrap and preparation of selected scanner engines.
 - [Installed desktop runtime reuse](skill-bootstrap.md): prepare scans without Docker or Podman using a recognized desktop runtime on Linux x86_64, macOS and Windows x64.
-- [Prebuilt core](skill-bootstrap.md#prebuilt-core-from-a-pinned-release): `prepare` downloads and verifies the pinned v0.7.0 CLI on Linux x86_64, macOS and Windows x64 when the clean checkout has matching build inputs.
+- [Prebuilt core](skill-bootstrap.md#prebuilt-core-from-a-pinned-release): `prepare` downloads and verifies the pinned v0.7.1 CLI on Linux x86_64, macOS and Windows x64 when the clean checkout has matching build inputs.
 - [Foreground scans and recovery](foreground-scans.md): run approved checks, read saved status and recover captured results.
 - [Cloudflare source audits](cloudflare-provider.md): host-led preparation, recorded assignments and outputs, checkpoints, validation, sealing, case admission and shared reporting, with explicit termination when an audit will not continue.
 - [Unfinished audit checks](results-and-exports.md#source-audits-that-did-not-finish): blocked preparation and terminated audits appear as not-started or failed check rows in the case, desktop Results and shared report.
@@ -29,6 +29,10 @@ These capabilities are included in the v0.7.0 core. The complete skill-first ent
 The dated sections below preserve observations at each milestone. [The product specification](product-spec.md) defines product behavior; [the migration plan](plans/skill-first-cloudflare-migration.md) and [report and archive contract](specs/report-fidelity-and-archive.md) describe the accepted work. See [publication status](release-model.md) for availability.
 
 CI document and contract tests: 132 tests cover the current source boundaries.
+
+## December 19 published v0.7.1 prebuilt core
+
+The v0.7.1 public CLI files are pinned for Linux x86_64, macOS and Windows x64, with the rebuilt Linux scan runtime from the v0.7.1 desktop package and the unchanged Windows runtime archive. The public download workflow passed on Linux, Apple silicon Mac, Intel Mac and Windows; see the [release record](release/v0.7.1.md).
 
 ## November 21 native public downloads
 
@@ -1099,7 +1103,9 @@ cargo test --locked -p ai-security-scanner --no-default-features --features cli 
 
 ## At a glance
 
-- [v0.7.0 saved reports and portable cases](release/v0.7.0.md) is the current stable/latest desktop release for Windows, macOS and Linux. It includes report snapshots, complete case archives, foreground execution and Cloudflare source-audit support. The complete skill-first entry remains in development.
+- [v0.7.1 safer scan targets and a Windows scan fix](release/v0.7.1.md) is the current stable/latest desktop release for Windows, macOS and Linux. It refuses scan targets that resolvers would read as another address and keeps Windows findings when the data folder path is long. The complete skill-first entry remains in development.
+
+- [v0.7.0 saved reports and portable cases](release/v0.7.0.md) is an earlier stable release. It added report snapshots, complete case archives, foreground execution and Cloudflare source-audit support.
 
 - [v0.6.2 Windows website scan fix](release/v0.6.2.md) is an earlier stable release for Windows, macOS and Linux. It fixes starting Page response checks (ZAP) on Windows and includes the v0.6.1 security update; the release record lists the observed verification.
 
