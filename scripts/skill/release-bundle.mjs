@@ -330,10 +330,13 @@ export async function verifyReleaseBundle(dir, manifestSha256, signal) {
     const manifest = JSON.parse(manifestFile.bytes.toString('utf8'));
     if (!Array.isArray(manifest.files) || manifest.files.length > MAX_ENTRIES) reject('bundle', 'invalid manifest files');
     const expected = new Map();
+    let bundleSize = manifestFile.size;
     for (const item of manifest.files) {
       if (typeof item?.path !== 'string' || safePath(item.path, false, 'bundle') !== item.path || item.path === 'manifest.json'
         || Buffer.byteLength(item.path) > 255 || item.path.split('/').length > 16 || expected.has(item.path)
         || !SHA256.test(item.sha256 ?? '') || !Number.isSafeInteger(item.size_bytes) || item.size_bytes < 0 || typeof item.executable !== 'boolean') reject('bundle', 'invalid manifest entry');
+      bundleSize += item.size_bytes;
+      if (bundleSize > MAX_BUNDLE_BYTES) reject('bundle', 'runtime data too large');
       expected.set(item.path, item);
     }
     let count = 0;

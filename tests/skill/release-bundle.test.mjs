@@ -390,3 +390,13 @@ test('bundle validation refuses both linked manifests and payloads even when the
     assert.deepEqual(await readFile(file), await readFile(outside));
   }
 });
+
+test('cached verification applies the aggregate extraction limit before opening any payload', async t => {
+  const f = await fixture(t);
+  const files = ['first', 'second'].map(path => ({
+    path, size_bytes: 1024 ** 3, executable: false, sha256: '0'.repeat(64),
+  }));
+  const p = packageFixture({ manifestOverride: { files } });
+  await extract(f, p.bytes);
+  await assert.rejects(verifyReleaseBundle(f.bundle, p.manifestSha), { code: 'bundle', message: 'runtime data too large' });
+});
