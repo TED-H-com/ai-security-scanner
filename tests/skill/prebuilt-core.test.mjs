@@ -670,3 +670,25 @@ test('editing prebuilt-cores.mjs invalidates the recipe and fails clean pin vali
   const second = await prepareBootstrap({ ...f.options, profile: 'release' }, f.deps);
   assert.notEqual(second.cache_key, first.cache_key);
 });
+
+test('prebuilt publication verifies one private staged copy before the first identity probe', async t => {
+  const f = await prebuiltFixture(t);
+  let observed = false;
+  const result = await prepareBootstrap(f.releaseOptions, {
+    ...f.noToolchainDeps,
+    readIdentity: async executable => {
+      if (!observed) {
+        const root = join(f.releaseOptions.cacheDir, 'staging');
+        const [name] = await readdir(root);
+        assert.deepEqual(await readdir(join(root, name)), ['entry']);
+        const stat = await lstat(executable);
+        assert.equal(stat.nlink, 1);
+        if (process.platform !== 'win32') assert.equal(stat.mode & 0o777, 0o700);
+        observed = true;
+      }
+      return f.noToolchainDeps.readIdentity(executable);
+    },
+  });
+  assert.equal(observed, true);
+  assert.deepEqual(await readFile(result.executable), f.bytes);
+});

@@ -1105,15 +1105,14 @@ export async function loadPreparedBootstrap(options, overrides = {}) {
     executable: verified.executable, receipt: verified.receipt };
 }
 
-async function downloadPrebuiltCore(entry, staging, signal, deps) {
+async function downloadPrebuiltCore(entry, downloaded, signal, deps) {
   const source = entry.release_source;
-  const downloaded = join(staging, 'download');
   const sizeLabel = source.bytes >= 1_000_000
     ? `${Math.round(source.bytes / 1e6)} MB (${source.bytes} bytes)`
     : `${source.bytes} bytes`;
   deps.stderr.write(`Downloading prebuilt scanner core for release ${entry.product_version} (${sizeLabel})...\n`);
   try {
-    await downloadReleaseBundle(source, downloaded, { fetch: deps.fetch, signal });
+    await downloadReleaseBundle(source, downloaded, { fetch: deps.fetch, signal, executable: true });
   } catch (error) {
     if (signal.aborted) throw new BootstrapError('interrupted', 'Core preparation was interrupted.', signal.reason.exitCode);
     if (error.code === 'size') fail('prebuilt_core_size_mismatch', `The downloaded prebuilt scanner core did not match its pinned size (${source.bytes} bytes) and was discarded. ${buildFromSourceHint()}`);
@@ -1121,11 +1120,10 @@ async function downloadPrebuiltCore(entry, staging, signal, deps) {
     fail('prebuilt_core_download_failed', `Could not download the prebuilt scanner core (${error.message || 'download failed'}). Check the network connection and run prepare again, ${buildFromSourceHint('or pass')}`);
   }
   if (signal.aborted) throw new BootstrapError('interrupted', 'Core preparation was interrupted.', signal.reason.exitCode);
-  const bytes = await readRegular(downloaded, 1024 * 1024 * 1024);
-  if (bytes.length !== source.bytes || hash(bytes) !== source.sha256) {
+  const { size, sha256 } = await readRegular(downloaded, 1024 * 1024 * 1024, { digestOnly: true });
+  if (size !== source.bytes || sha256 !== source.sha256) {
     fail('prebuilt_core_digest_mismatch', `The downloaded prebuilt scanner core did not match its pinned size and checksum. ${buildFromSourceHint()}`);
   }
-  return bytes;
 }
 
 export async function prepareBootstrap(options, overrides = {}) {
@@ -1213,9 +1211,8 @@ export async function prepareBootstrap(options, overrides = {}) {
       if (usePrebuilt) {
         // The cache entry could have disappeared while acquiring the lock.
         if (options.offline) prebuiltUnavailable(true);
-        const bytes = await downloadPrebuiltCore(prebuiltCandidate, staging, controller.signal, deps);
         const name = `${CORE_BIN}${deps.platform === 'win32' ? '.exe' : ''}`;
-        await writeFile(join(complete, 'bin', name), bytes, { flag: 'wx', mode: 0o700 });
+        await downloadPrebuiltCore(prebuiltCandidate, join(complete, 'bin', name), controller.signal, deps);
       } else {
         const snapshot = join(staging, 'source');
         await privateDirectory(snapshot, true);

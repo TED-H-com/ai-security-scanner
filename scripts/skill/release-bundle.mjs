@@ -41,7 +41,7 @@ async function waitForData(start, signal, controller, stallMs, deadline) {
   }
 }
 
-export async function downloadReleaseBundle(source, file, { fetch, signal, stallMs = 30_000, timeoutMs = 30 * 60 * 1000 }) {
+export async function downloadReleaseBundle(source, file, { fetch, signal, stallMs = 30_000, timeoutMs = 30 * 60 * 1000, executable = false }) {
   const deadline = performance.now() + timeoutMs;
   let handle; let created = false; let reader; let response;
   const controller = new AbortController();
@@ -95,6 +95,7 @@ export async function downloadReleaseBundle(source, file, { fetch, signal, stall
     if (size !== source.bytes) reject('size', 'download size mismatch');
     if (hasher.digest('hex') !== source.sha256) reject('digest', 'download checksum mismatch');
     checkAbort(signal);
+    if (executable && process.platform !== 'win32') await handle.chmod(0o700);
     await handle.close();
     handle = undefined;
   } catch (error) {
