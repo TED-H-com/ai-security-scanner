@@ -183,6 +183,49 @@ export function windowsExternalEvidenceImporterIdentity(inputs) {
   return producerIdentity(inputs);
 }
 
+function expectedExternalEvidenceImporter(args) {
+  const workflowRef = requireString(args, "external-evidence-workflow-ref");
+  const separator = workflowRef.lastIndexOf("@");
+  assert(separator > 0, "external-evidence workflow ref must end in its full workflow SHA");
+  const workflowSha = workflowRef.slice(separator + 1);
+  const importer = windowsExternalEvidenceImporterIdentity({
+    repository: requireString(args, "external-evidence-repository"),
+    workflow: requireString(args, "external-evidence-workflow"),
+    workflowSha,
+    runId: requireString(args, "external-evidence-run-id"),
+    runAttempt: requireString(args, "external-evidence-run-attempt"),
+    job: requireString(args, "external-evidence-job"),
+    environment: requireString(args, "external-evidence-environment"),
+  });
+  assert(importer.workflowRef === workflowRef, "external-evidence workflow ref is inconsistent");
+  return importer;
+}
+
+const EXTERNAL_EVIDENCE_IMPORTER_ARGUMENTS = Object.freeze([
+  "external-evidence-repository",
+  "external-evidence-workflow",
+  "external-evidence-workflow-ref",
+  "external-evidence-run-id",
+  "external-evidence-run-attempt",
+  "external-evidence-job",
+  "external-evidence-environment",
+]);
+
+export function externalEvidenceImporterFromArgs(args, hasReceipt) {
+  const supplied = EXTERNAL_EVIDENCE_IMPORTER_ARGUMENTS.filter((key) => args.has(key));
+  assert(
+    supplied.length === 0 || supplied.length === EXTERNAL_EVIDENCE_IMPORTER_ARGUMENTS.length,
+    "external-evidence importer arguments must be supplied as one complete set",
+  );
+  assert(
+    hasReceipt === (supplied.length === EXTERNAL_EVIDENCE_IMPORTER_ARGUMENTS.length),
+    hasReceipt
+      ? "protected external-evidence receipt requires its exact importer arguments"
+      : "external-evidence importer arguments were supplied without a protected receipt",
+  );
+  return hasReceipt ? expectedExternalEvidenceImporter(args) : null;
+}
+
 async function regularFiles(directory, root = directory, output = [], maximum = 1024) {
   for (const entry of await readdir(directory, { withFileTypes: true })) {
     const absolute = path.join(directory, entry.name);

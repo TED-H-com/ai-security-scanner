@@ -20,7 +20,7 @@ import {
   WINDOWS_EXTERNAL_EVIDENCE_RECEIPT_FILE,
   verifyFinalizedWindowsExternalEvidenceOutcomes,
   verifyFinalizedWindowsExternalEvidence,
-  windowsExternalEvidenceImporterIdentity,
+  externalEvidenceImporterFromArgs,
 } from "./windows-external-evidence.mjs";
 import { publishedReleaseAssetName } from "./release-asset-name.mjs";
 import { runtimeArchiveName, verifyRuntimeArchive } from "./runtime-archive.mjs";
@@ -30,48 +30,6 @@ function assert(condition, message) {
   if (!condition) {
     throw new Error(message);
   }
-}
-
-function expectedExternalEvidenceImporter(args) {
-  const workflowRef = requireString(args, "external-evidence-workflow-ref");
-  const separator = workflowRef.lastIndexOf("@");
-  assert(separator > 0, "external-evidence workflow ref must end in its full workflow SHA");
-  const importer = windowsExternalEvidenceImporterIdentity({
-    repository: requireString(args, "external-evidence-repository"),
-    workflow: requireString(args, "external-evidence-workflow"),
-    workflowSha: workflowRef.slice(separator + 1),
-    runId: requireString(args, "external-evidence-run-id"),
-    runAttempt: requireString(args, "external-evidence-run-attempt"),
-    job: requireString(args, "external-evidence-job"),
-    environment: requireString(args, "external-evidence-environment"),
-  });
-  assert(importer.workflowRef === workflowRef, "external-evidence workflow ref is inconsistent");
-  return importer;
-}
-
-const EXTERNAL_EVIDENCE_IMPORTER_ARGUMENTS = Object.freeze([
-  "external-evidence-repository",
-  "external-evidence-workflow",
-  "external-evidence-workflow-ref",
-  "external-evidence-run-id",
-  "external-evidence-run-attempt",
-  "external-evidence-job",
-  "external-evidence-environment",
-]);
-
-function externalEvidenceImporterForRelease(args, hasReceipt) {
-  const supplied = EXTERNAL_EVIDENCE_IMPORTER_ARGUMENTS.filter((key) => args.has(key));
-  assert(
-    supplied.length === 0 || supplied.length === EXTERNAL_EVIDENCE_IMPORTER_ARGUMENTS.length,
-    "external-evidence importer arguments must be supplied as one complete set",
-  );
-  assert(
-    hasReceipt === (supplied.length === EXTERNAL_EVIDENCE_IMPORTER_ARGUMENTS.length),
-    hasReceipt
-      ? "protected external-evidence receipt requires its exact importer arguments"
-      : "external-evidence importer arguments were supplied without a protected receipt",
-  );
-  return hasReceipt ? expectedExternalEvidenceImporter(args) : null;
 }
 
 const PUBLICATION_MODES = new Set(["commit-bound-qc", "public-github-release"]);
@@ -262,7 +220,7 @@ async function main() {
   const updaterTargets = new Set();
   const updaterTargetRecords = new Map();
   const hasExternalEvidenceReceipt = actualByPath.has(WINDOWS_EXTERNAL_EVIDENCE_RECEIPT_FILE);
-  const externalEvidenceImporter = externalEvidenceImporterForRelease(args, hasExternalEvidenceReceipt);
+  const externalEvidenceImporter = externalEvidenceImporterFromArgs(args, hasExternalEvidenceReceipt);
   let verifiedExternalEvidence = null;
   let offeredArtifacts = 0;
   for (const platform of releaseMetadata.distribution.platforms) {
