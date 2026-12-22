@@ -699,3 +699,11 @@ test("opt-in page diagnostics are bounded and redact common credential shapes", 
   assert.match(detail, /\[REDACTED\]/u);
   assert.ok(Array.from(detail).length <= 4_097);
 });
+
+test("diagnostic limits count Unicode code points without splitting an astral character", () => {
+  const glyph = "📄";
+  assert.equal(displayTechnicalDetail(glyph.repeat(4096)), glyph.repeat(4096));
+  assert.equal(displayTechnicalDetail(glyph.repeat(100_000)), glyph.repeat(4096) + "…");
+  assert.equal(displayTechnicalDetail(" ".repeat(16_383) + glyph + "tail"), glyph);
+  assert.equal(displayTechnicalDetail(" ".repeat(16_384) + "tail"), undefined);
+});

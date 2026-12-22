@@ -20,7 +20,10 @@ export const displaySafeTechnicalDetail = (value: unknown): string | undefined =
       : undefined;
   if (!raw) return undefined;
 
-  const boundedInput = Array.from(raw).slice(0, maximumInputCharacters).join("");
+  // A Unicode code point occupies at most two UTF-16 code units.
+  const boundedInput = raw.length <= maximumInputCharacters
+    ? raw
+    : Array.from(raw.slice(0, maximumInputCharacters * 2)).slice(0, maximumInputCharacters).join("");
   const normalized = boundedInput
     .replaceAll("\r\n", "\n")
     .replaceAll("\r", "\n")
