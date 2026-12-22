@@ -1694,3 +1694,17 @@ test('partial marker failure leaves a fresh cache path available for retry', asy
   await assert.rejects(lstat(f.options.cacheDir), { code: 'ENOENT' });
   assert.equal((await prepareBootstrap(f.options, f.deps)).cache_hit, false);
 });
+
+test('doctor refuses a corrupt cached payload even when the manifest is intact, without starting repair', async t => {
+  const f = await releaseFixture(t);
+  const prepared = await prepareBootstrap(f.options, f.deps);
+  const file = join(prepared.runtime_bundle.path, 'bin', 'tool');
+  const bytes = await readFile(file);
+  bytes[0] ^= 1;
+  await writeFile(file, bytes);
+  const before = [f.fetches(), f.calls.length];
+  const doctor = await doctorBootstrap(f.options, f.deps);
+  assert.equal(doctor.runtime_sources.release_bundle, 'downloadable');
+  assert.deepEqual([f.fetches(), f.calls.length], before);
+  assert.deepEqual(await readFile(file), bytes);
+});

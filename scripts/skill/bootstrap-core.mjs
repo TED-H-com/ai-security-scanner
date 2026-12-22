@@ -535,9 +535,12 @@ async function releaseBundleState(cacheDir, entry, sourceRoot) {
     const bundles = join(root, 'managed-bundles');
     const final = join(bundles, entry.manifest_sha256);
     if (!(await privateDirectory(bundles)) || !(await privateDirectory(final))) return 'downloadable';
-    if (hash(await readRegular(join(final, 'manifest.json'), 262144)) === entry.manifest_sha256) return 'cached';
-  } catch { /* Doctor only reports a safe, readable cache hit. */ }
-  return 'downloadable';
+    await verifyReleaseBundle(final, entry.manifest_sha256);
+    return 'cached';
+  } catch {
+    // Preparation can replace a damaged entry. Doctor must leave it untouched.
+    return 'downloadable';
+  }
 }
 
 async function obtainReleaseBundle(root, entry, deps) {
