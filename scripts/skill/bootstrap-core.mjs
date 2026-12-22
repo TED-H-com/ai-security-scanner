@@ -422,8 +422,13 @@ async function readRegular(path, limit = MAX_RECEIPT_BYTES, { digestOnly = false
 }
 
 async function readJson(path) {
-  try { return JSON.parse((await readRegular(path)).toString('utf8')); }
-  catch (error) {
+  try {
+    const record = JSON.parse((await readRegular(path)).toString('utf8'));
+    if (record === null || typeof record !== 'object' || Array.isArray(record)) {
+      fail('invalid_cache_metadata', `Expected a cache metadata object: ${path}`);
+    }
+    return record;
+  } catch (error) {
     if (error instanceof BootstrapError || error.code === 'ENOENT') throw error;
     fail('invalid_cache_metadata', `Invalid cache metadata: ${path}`);
   }

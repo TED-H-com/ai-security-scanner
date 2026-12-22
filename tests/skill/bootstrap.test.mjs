@@ -1591,3 +1591,24 @@ test('immediate run validates the cached core once and refuses a change during i
     },
   }), { code: 'cache_file_changed' });
 });
+
+test('malformed cache objects produce classified errors before probing executable identity', async t => {
+  const f = await fixture(t);
+  const prepared = await prepareBootstrap(f.options, f.deps);
+  const count = f.state.identities;
+  const ready = join(f.options.cacheDir, 'ready');
+  const files = [
+    join(f.options.cacheDir, '.ai-security-scanner-bootstrap.json'),
+    join(ready, (await readdir(ready))[0]),
+    prepared.receipt_path,
+  ];
+  for (const file of files) {
+    const original = await readFile(file);
+    for (const invalid of ['null', '[]', 'true', '"text"']) {
+      await writeFile(file, invalid);
+      await assert.rejects(bootstrapCore.loadPreparedBootstrap(f.options, f.deps), { code: 'invalid_cache_metadata' });
+    }
+    await writeFile(file, original);
+  }
+  assert.equal(f.state.identities, count);
+});
