@@ -26,6 +26,16 @@ export default defineConfig({
     // Vite 8's separate esbuild transform no longer lowers destructuring for Safari 13.
     // Tauri ships on maintained system webviews, so keep the client bundle at ES2022.
     target: "es2022",
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            { name: "translations", test: /[/\\]i18n[/\\]locales[/\\]/ },
+            { name: "react", test: /[/\\]node_modules[/\\](react|react-dom|scheduler)[/\\]/ },
+          ],
+        },
+      },
+    },
     minify: process.env.TAURI_ENV_DEBUG ? false : "esbuild",
     sourcemap: Boolean(process.env.TAURI_ENV_DEBUG),
   },
