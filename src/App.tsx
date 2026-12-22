@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Component, lazy, type ReactNode, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { AppShell } from "./components/AppShell";
 import { modelEndpointScope } from "./garakProfile";
@@ -349,6 +349,18 @@ const FindingsPage = lazy(() => import("./pages/FindingsPage").then(module => ({
 const ProgressPage = lazy(() => import("./pages/ProgressPage").then(module => ({ default: module.ProgressPage })));
 const SettingsPage = lazy(() => import("./pages/SettingsPage").then(module => ({ default: module.SettingsPage })));
 const VerificationPage = lazy(() => import("./pages/VerificationPage").then(module => ({ default: module.VerificationPage })));
+
+class PageBoundary extends Component<{ children: ReactNode; fallback: ReactNode }> {
+  state = { failed: false };
+
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
 
 export default function App() {
   const { locale, setLocale, t, text, formatNumber } = useI18n();
@@ -2834,14 +2846,23 @@ export default function App() {
         onSetupRuntime={() => void setupManagedRuntime()}
         onCancelRuntime={() => void cancelManagedRuntimeSetup()}
       >
-        <Suspense fallback={
-          <div className="loading-state" role="status">
-            <span className="loading-spinner" aria-hidden="true" />
-            <strong>{t("shell.data.loadingTitle")}</strong>
-          </div>
+        <PageBoundary key={displayedPage} fallback={
+          <InlineNotice tone="danger" title={t("shell.page.unavailable")}>
+            <p>{t("shell.page.recovery")}</p>
+            <button type="button" className="button button--primary" onClick={() => window.location.reload()}>
+              {t("shell.page.reload")}
+            </button>
+          </InlineNotice>
         }>
-          {content}
-        </Suspense>
+          <Suspense fallback={
+            <div className="loading-state" role="status">
+              <span className="loading-spinner" aria-hidden="true" />
+              <strong>{t("shell.data.loadingTitle")}</strong>
+            </div>
+          }>
+            {content}
+          </Suspense>
+        </PageBoundary>
       </AppShell>
 
       <div
