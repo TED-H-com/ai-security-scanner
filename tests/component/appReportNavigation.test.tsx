@@ -38,6 +38,7 @@ afterEach(() => {
 
 const openApp = async () => {
   const view = render(<I18nProvider><App /></I18nProvider>);
+  await act(async () => { await vi.dynamicImportSettled(); });
   await view.findByRole("heading", { name: "Follow your scan" });
   return view;
 };
