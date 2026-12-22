@@ -400,3 +400,27 @@ test('cached verification applies the aggregate extraction limit before opening 
   await extract(f, p.bytes);
   await assert.rejects(verifyReleaseBundle(f.bundle, p.manifestSha), { code: 'bundle', message: 'runtime data too large' });
 });
+
+test('cancelling a cache walk closes its directory without materializing the listing', async t => {
+  const f = await fixture(t);
+  const p = packageFixture();
+  await extract(f, p.bytes);
+  const fs = (await import('node:fs/promises')).default;
+  const { syncBuiltinESMExports } = await import('node:module');
+  const controller = new AbortController();
+  let directory;
+  const { opendir } = fs;
+  t.mock.method(fs, 'opendir', async (...args) => {
+    directory = await opendir(...args);
+    controller.abort(new Error('stop walking'));
+    return directory;
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(verifyReleaseBundle(f.bundle, p.manifestSha, controller.signal), /stop walking/);
+    await assert.rejects(async () => directory.read(), { code: 'ERR_DIR_CLOSED' });
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+});

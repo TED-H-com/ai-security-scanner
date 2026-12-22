@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { constants, createReadStream } from 'node:fs';
-import { chmod, lstat, mkdir, open, readdir, unlink } from 'node:fs/promises';
+import { chmod, lstat, mkdir, open, opendir, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createGunzip } from 'node:zlib';
 
@@ -342,7 +342,8 @@ export async function verifyReleaseBundle(dir, manifestSha256, signal) {
     let count = 0;
     async function walk(current, prefix = '') {
       checkAbort(signal);
-      for (const name of await readdir(current)) {
+      for await (const { name } of await opendir(current)) {
+        checkAbort(signal);
         const path = prefix ? `${prefix}/${name}` : name;
         safePath(path, false, 'bundle');
         const full = join(current, name);
