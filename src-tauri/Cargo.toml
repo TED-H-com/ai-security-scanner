@@ -109,17 +109,22 @@ url = { version = "2.5.8", features = ["serde"] }
 uuid = { version = "1.25.0", features = ["v4", "serde"] }
 zeroize = { version = "1.9.0", features = ["derive"] }
 # Reuse the ZIP version already used by the desktop dependency tree.
-zip = { version = "=9.5.1", default-features = false, features = ["deflate-flate2"] }
+zip = { version = "=9.9.0", default-features = false, features = ["deflate-flate2"] }
 
 [dev-dependencies]
 tokio = { version = "1.53.1", features = ["test-util"] }
 
+# Test helpers create console process groups; windows-sys 0.101 no longer gets
+# this feature from other crates in the dependency tree.
+[target.'cfg(windows)'.dev-dependencies]
+windows-sys = { version = "0.101.0", features = ["Win32_System_Console"] }
+
 [target.'cfg(target_os = "linux")'.dependencies]
 # Keep getifaddrs ownership and pointer traversal behind a maintained safe API.
-nix = { version = "0.31.3", features = ["net"] }
+nix = { version = "0.32.0", features = ["net"] }
 
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61.2", features = [
+windows-sys = { version = "0.101.0", features = [
     "Win32_Foundation",
     "Win32_Security",
     "Win32_Security_Authorization",

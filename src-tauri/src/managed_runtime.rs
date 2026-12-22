@@ -8579,7 +8579,7 @@ fn mark_windows_file_handle_for_deletion(file: &File) -> io::Result<()> {
         FILE_DISPOSITION_INFO, FileDispositionInfo, SetFileInformationByHandle,
     };
 
-    let disposition = FILE_DISPOSITION_INFO { DeleteFile: true };
+    let disposition = FILE_DISPOSITION_INFO { DeleteFile: 1 };
     // SAFETY: file was opened through the exact staging name with DELETE
     // access; disposition is a fully initialized input buffer of the declared
     // size. Deletion is applied to that opened link when the handle closes.
