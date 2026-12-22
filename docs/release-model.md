@@ -2,18 +2,18 @@
 
 [繁體中文](release-model.zh-TW.md) · [Documentation](README.md)
 
-Publication status checked: 2026-11-16. Desktop v0.7.0 is published; the complete skill-first entry remains in development.
+Publication status checked: 2026-12-21. Desktop v0.7.1 is published; the complete skill-first entry remains in development.
 
 ## Available today
 
 | Delivery | Verified state | What users get |
 | --- | --- | --- |
-| Desktop | [v0.7.0 stable](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.7.0), published November 16, 2026 | Windows, macOS and Linux installers; the existing desktop scan and report path. |
+| Desktop | [v0.7.1 stable](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.7.1), published December 18, 2026 | Windows, macOS and Linux installers; the existing desktop scan and report path. |
 | Repository operator skill | [Instructions are public](https://github.com/TED-H-com/ai-security-scanner/blob/main/.codex/skills/ai-security-scanner/SKILL.md), with a matching Claude Code copy | Helps install and operate the desktop, inspect results and export reports. This is a published repository skill. |
-| New skill-first core and bootstrap | Core included in v0.7.0; complete skill-first entry not yet released | Foreground scans, selected-engine preparation, saved reports, case archive/restore and Cloudflare validation/retention. Use a deliberately selected development checkout. |
+| New skill-first core and bootstrap | Core included in v0.7.1; complete skill-first entry not yet released | Foreground scans, selected-engine preparation, saved reports, case archive/restore and Cloudflare validation/retention. Use a deliberately selected development checkout. |
 | Plugin directory listing | Not established by the repository publication | A separate distribution channel; do not describe the repository skill as a listed or reviewed plugin without a listing. |
 
-The [v0.7.0 delivery record](release/v0.7.0.md) identifies the exact released source, files and verification. Source publication and a downloadable core do not by themselves establish a supported skill-first beginner journey.
+The [v0.7.1 delivery record](release/v0.7.1.md) identifies the exact released source, files and verification. Source publication and a downloadable core do not by themselves establish a supported skill-first beginner journey.
 
 ## Recommended terminology
 
@@ -66,7 +66,7 @@ Before calling the complete new skill path stable:
 
 These are the accepted product outcomes, not a requirement to maximize test
 counts or ship every platform before a deliberately narrower preview. The owner
-selects the release scope, version and date. **Desktop v0.7.0 is stable**; **the complete skill-first entry remains in development**. Older release tags and updater files retain their original identities.
+selects the release scope, version and date. **Desktop v0.7.1 is stable**; **the complete skill-first entry remains in development**. Older release tags and updater files retain their original identities.
 
 ## Recording the next delivery
 

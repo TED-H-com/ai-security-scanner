@@ -19,7 +19,7 @@ audit or import findings into a case.
 
 ## Delivery status
 
-This is a development entry, not a newly published skill release. The public desktop operator skill and the new core path have [different publication states](release-model.md). A dirty checkout receipt records actual input hashes but is not a retrievable release revision. Use a committed, accessible, verified pin for a future preview; keep `--allow-dirty` for explicitly selected development work. The [prebuilt core](#prebuilt-core-from-a-pinned-release) pins the verified v0.7.0 CLI for Linux x86_64, macOS and Windows x64; a clean checkout with matching build inputs can prepare the core without a Rust or C toolchain.
+This is a development entry, not a newly published skill release. The public desktop operator skill and the new core path have [different publication states](release-model.md). A dirty checkout receipt records actual input hashes but is not a retrievable release revision. Use a committed, accessible, verified pin for a future preview; keep `--allow-dirty` for explicitly selected development work. The [prebuilt core](#prebuilt-core-from-a-pinned-release) pins the verified v0.7.1 CLI for Linux x86_64, macOS and Windows x64; a clean checkout with matching build inputs can prepare the core without a Rust or C toolchain.
 
 ## Check and prepare
 
@@ -80,9 +80,9 @@ explicit development mode to test its source.
 ## Prebuilt core from a pinned release
 
 `prepare` can use the CLI executable of a published release as the core, so a
-computer without Rust or a C compiler can prepare the core. The verified v0.7.0
+computer without Rust or a C compiler can prepare the core. The verified v0.7.1
 CLI files are pinned in `scripts/skill/prebuilt-cores.mjs` for Linux x86_64,
-macOS (Intel and Apple silicon) and Windows x64. See the [publication record](release/v0.7.0-publication.json)
+macOS (Intel and Apple silicon) and Windows x64. See the [publication record](release/v0.7.1-publication.json)
 for exact public bytes and provenance. The Linux binary requires glibc 2.39 or
 newer; use `--build-from-source` on a host where the binary cannot run.
 
@@ -121,11 +121,23 @@ never downloads over an existing entry, so choose a new `--cache-dir`. `doctor`
 never downloads. The `prepare` result and receipt name the source in
 `core_source` as `prebuilt_release` or `local_build`.
 
-### Verified v0.7.0 pin
+### Verified v0.7.1 pin
 
-Use revision `2c63df35f056337451b952f16d864c7e51dd557c`, or a later clean revision
-that retains the same build inputs, recipe and Rust version. This pin uses the
-[verified public v0.7.0 files](release/v0.7.0-publication.json).
+Use the revision that adds this pin, or a later clean revision that retains the
+same build inputs, recipe and Rust version. This pin uses the
+[verified public v0.7.1 files](release/v0.7.1-publication.json).
+
+On December 18, the public download check (`scripts/ci/skill-prebuilt-smoke.mjs`)
+passed from a clean checkout on a Linux x86_64 host with glibc 2.39, with Rust,
+native compilers, Docker and Podman absent from the bootstrap child PATH. It
+downloaded and verified the public v0.7.1 CLI, `build-identity` matched the
+release version, input digest, recipe and target, the core was reused online
+and offline, and synthetic HTML/JSON reports replayed identically. The v0.7.1
+Linux desktop package then downloaded, its scan runtime was extracted and its
+manifest verified. macOS and Windows downloads of the v0.7.1 pins are checked
+by the [public download workflow](../.github/workflows/skill-prebuilt.yml).
+
+### Earlier v0.7.0 pin acceptance
 
 On November 16, a Linux x86_64 host with glibc 2.43 started from an empty private
 cache with only Node and Git on `PATH`. `doctor` reported the prebuilt core as
@@ -282,10 +294,11 @@ On Linux x86_64 and macOS, if no recognized desktop runtime is present, it
 downloads the published desktop package once over HTTPS, checks its pinned
 checksum before reading it, and keeps only the scan runtime under the cache's
 `managed-bundles/` directory; nothing is installed system-wide. `--offline` never
-downloads. Windows x64 downloads the pinned v0.7.0 standalone runtime archive
-and applies the same checks before keeping it in the private cache. Linux and
-macOS retain their verified v0.6.2 runtime-package pins; their manifest digests
-also match the v0.7.0 runtime manifests. Starting a downloaded bundle has been
+downloads. Windows x64 downloads the pinned v0.7.1 standalone runtime archive
+and applies the same checks before keeping it in the private cache. Linux uses
+the v0.7.1 desktop package, whose runtime was rebuilt for this release. macOS
+retains its verified v0.6.2 runtime-package pin; its manifest digest also
+matches the v0.7.1 runtime manifest. Starting a downloaded bundle has been
 verified on one Linux host; macOS and Windows host acceptance remains.
 Development bundles are produced by the existing versioned
 [`runtime/vendor-managed-runtime.mjs`](../runtime/vendor-managed-runtime.mjs)
