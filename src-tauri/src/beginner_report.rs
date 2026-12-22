@@ -7828,6 +7828,69 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn terminal_policy_preserves_mixed_and_historical_run_outcomes() {
+        use EngineRunStatus::*;
+        for completed_at in [false, true] {
+            for (status, terminal) in [
+                (NotExecuted, true),
+                (Queued, false),
+                (Preparing, false),
+                (Running, false),
+                (Paused, false),
+                (Completed, true),
+                (PartiallyCompleted, true),
+                (Failed, true),
+                (Cancelled, true),
+            ] {
+                let case = case_with_catalog_tasks(
+                    vec![
+                        catalog_task("done", Completed),
+                        catalog_task("other", status.clone()),
+                    ],
+                    completed_at,
+                );
+                let results = [
+                    crate::case_service::terminal_export_run(&case, "run-1").is_ok(),
+                    crate::exporters::terminal_run(&case, "run-1").is_ok(),
+                    build_beginner_master_report(&case, "run-1").is_ok(),
+                ];
+                assert_eq!(
+                    results, [terminal; 3],
+                    "{status:?}, completed_at={completed_at}"
+                );
+            }
+            let case = case_with_catalog_tasks(vec![], completed_at);
+            assert!(crate::case_service::terminal_export_run(&case, "run-1").is_err());
+            assert_eq!(
+                crate::exporters::terminal_run(&case, "run-1").is_ok(),
+                completed_at
+            );
+            assert_eq!(
+                build_beginner_master_report(&case, "run-1").is_ok(),
+                completed_at
+            );
+        }
+    }
+
+    #[test]
+    fn terminal_exports_reject_missing_and_foreign_runs() {
+        let mut case =
+            case_with_catalog_tasks(vec![catalog_task("done", EngineRunStatus::Completed)], true);
+        case.scan_runs[0].case_id = "other-case".into();
+        for id in ["run-1", "missing"] {
+            for result in [
+                crate::case_service::terminal_export_run(&case, id),
+                crate::exporters::terminal_run(&case, id),
+            ] {
+                assert!(matches!(
+                    result,
+                    Err(crate::error::AppError::InvalidRequest(_))
+                ));
+            }
+        }
+    }
+
+    #[test]
     fn active_run_has_no_beginner_report() {
         let mut task = catalog_task("active", EngineRunStatus::Running);
         task.finished_at = None;
