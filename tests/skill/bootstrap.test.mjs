@@ -1461,3 +1461,37 @@ test('a linked cached bundle is replaced without following the link', { skip: pr
   assert.equal(await readFile(join(outside, 'keep'), 'utf8'), 'safe');
   assert.ok((await lstat(second.runtime_bundle.path)).isDirectory());
 });
+
+test('doctor, prepare and run reject the same invalid source before touching a cache', async t => {
+  const { options, deps, state } = await fixture(t);
+  for (const [code, request, overrides] of [
+    ['revision_mismatch', { ...options, revision: 'b'.repeat(40) }, {}],
+    ['invalid_input_manifest', options, { collectInputManifest: async () => ({ inputDigest: 'bad' }) }],
+    ['dirty_source', options, { validatePinnedInputs: async () => true }],
+  ]) {
+    const inputs = { ...deps, ...overrides };
+    const report = await doctorBootstrap(request, inputs);
+    assert.equal(report.ready, false);
+    assert.equal(report.checks.find(check => check.name === 'source').error, code);
+    for (const operation of [prepareBootstrap, bootstrapCore.loadPreparedBootstrap]) {
+      await assert.rejects(operation(request, inputs), { code });
+    }
+    await assert.rejects(lstat(options.cacheDir), { code: 'ENOENT' });
+  }
+  assert.equal(state.builds, 0);
+});
+
+test('a changed controlled input is recorded even when Git status is clean in development', async t => {
+  const f = await fixture(t);
+  const options = { ...f.options, allowDirty: true };
+  const inputs = { ...f.deps, validatePinnedInputs: async () => true };
+  const report = await doctorBootstrap(options, inputs);
+  const source = report.checks.find(check => check.name === 'source').detail;
+  assert.equal(source.dirty, true);
+  assert.equal(source.input_dirty, true);
+  const prepared = await prepareBootstrap(options, inputs);
+  const loaded = await bootstrapCore.loadPreparedBootstrap(options, inputs);
+  assert.deepEqual(prepared.requested_source, source);
+  assert.deepEqual(loaded.requested_source, source);
+  assert.equal(loaded.cache_key, prepared.cache_key);
+});
