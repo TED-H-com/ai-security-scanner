@@ -51,11 +51,21 @@ The following capabilities are included in the v0.7.1 core. The complete skill-f
 - [Saved reports and offline replay](docs/report-snapshots.md): preserve reports, retrieve their original files and replay them with an exactly compatible renderer.
 - [Complete private case archives](docs/case-archives.md): create, verify and restore cases, evidence, saved reports and recorded audit history into a new workspace; restored audits remain read-only.
 
-**Not finished**
+### What the development build verifies
 
-- Real-host acceptance has covered one Linux host on a synthetic repository, from an empty pinned-bootstrap cache through restore. GitHub's hosted runners now repeat real scans every week from a source-built core ([workflow](.github/workflows/host-acceptance.yml)). On Linux, one case with two owned assets, one holding a test secret and one clean, goes through the Gitleaks scan, report, archive and restore, and the report shows one asset with problems and one clean. The same case then adds a third asset with known-insecure Python and runs a real Semgrep scan, whose findings land only on that asset. On Windows, the runtime downloaded from the pinned archive starts, runs the Gitleaks scan and saves a report that replays identically. GitHub's macOS runners cannot start the managed runtime (`vfkit exited unexpectedly`; they lack nested virtualization), so a real Mac remains untested, as do other asset kinds and the remaining scanners.
-- The default skill has not switched from the released desktop.
-- Runtime downloads are available for Linux x86_64, macOS and Windows x64. Starting the downloaded runtime has been verified on one Linux host and on GitHub's Windows runner; macOS host acceptance remains. CI on macOS and Windows now also runs the library tests and the foreground-scan and engine-preparation fixture suites. Real scanner execution has been verified on GitHub's Windows runner, not yet on a Mac.
+The desktop remains the default. The tagged preview above uses a matching published core. For a development checkout with different native inputs, use a separate private cache, the [build prerequisites](docs/skill-bootstrap.md) and the full commit you verified as `DEV_REV`. Check the core identity offline before preparing any engines.
+
+```sh
+node scripts/skill/bootstrap.mjs prepare --revision DEV_REV --cache-dir DEV_CACHE --profile dev --build-from-source
+node scripts/skill/bootstrap.mjs run --revision DEV_REV --cache-dir DEV_CACHE --profile dev --offline -- --json build-identity
+```
+
+The bootstrap checks the source snapshot and cached files before use. A failed download or partial cache write can be retried. The desktop loads secondary pages on demand and offers a reload if one fails. Progress, reports and exports share the same check states. Saved historical reports remain readable.
+
+- In one Linux case, Gitleaks found one synthetic secret in the first folder and none in the second. Semgrep found three issues on the third asset only. Restoring the archive reproduced the findings, evidence and report without restoring permission to scan.
+- The [hosted checks](.github/workflows/host-acceptance.yml) also ran Gitleaks on Windows. All three platform bundles passed download and integrity checks. GitHub’s Mac lacks the virtualization needed to start the managed runtime. Its fixture tests passed. A real Mac scan remains unverified.
+
+On Linux x64, Chromium loaded 1,014,369 bytes of JavaScript on the first page, down from 1,793,191 bytes (43.4% less). Extracting a synthetic 32 MiB runtime payload took 76.42 ms, down from 126.65 ms. Peak process memory fell from 87,924 to 69,620 KiB. These extraction figures are medians of seven runs per version on a memory-backed filesystem, excluding network and scan time.
 
 [Development status](docs/development-status.md)
 

@@ -770,14 +770,17 @@
   "Earlier snapshot": "以前のスナップショット",
   "The v0.4.0 examples remain available unchanged, with their own source manifest and file hashes. They show 62 findings and 42 inventory observations from the scanner versions recorded for that release.": "v0.4.0 のサンプルは変更せずに残しており、出典一覧とファイルハッシュもそのまま確認できます。そのリリースで記録したスキャナーのバージョンによる 62 件の検出結果と 42 件の資産情報です。",
   "prepared, not yet released": "準備中・未リリース",
-  "Try a local Gitleaks scan with Codex or Claude Code on Linux or Windows.": "Linux または Windows で Codex や Claude Code からローカルの Gitleaks 検査を試せます。",
   "See the preview": "プレビューを見る",
   "Try the agent preview": "エージェント版を試す",
   "Check a folder for secrets.": "フォルダーのシークレットを確認する。",
   "Select a folder and approve read access yourself. Your assistant runs Gitleaks and saves a redacted HTML report.": "フォルダーを選んで自分で読み取りを承認すると、アシスタントが Gitleaks を実行し、機密情報を隠した HTML レポートを保存します。",
   "Skill v0.8.0 preview 1": "スキル v0.8.0 プレビュー 1",
-  "With Node.js 24 and Git, open the tagged scanner checkout separately from the target. Check readiness before you prepare Gitleaks.": "Node.js 24 と Git を用意し、検査対象とは別の場所に指定タグのスキャナーを取得します。Gitleaks の準備前に環境を確認してください。",
-  "The bootstrap verifies the v0.7.1 core. After approval, the foreground scan feeds the shared report. One Linux test found a synthetic secret in one folder and none in a second. Restoring the archive reproduced the report.": "起動時に v0.7.1 コアを検証し、承認後に検査結果を共通レポートにまとめます。Linux の試験では一方のフォルダーでテスト用のシークレットを 1 件検出し、もう一方は 0 件でした。復元後のレポートも一致しました。",
   "Checking 287 build inputs took 2.23 seconds, down from 2.85 seconds. These are medians of seven Linux runs per version.": "287 件のビルド入力の検証時間は 2.85 秒から 2.23 秒に短縮されました。Linux で各版を 7 回計測した中央値です。",
-  "Get the pinned preview": "指定バージョンを入手"
+  "Get the pinned preview": "指定バージョンを入手",
+  "Check a local folder with Codex or Claude Code and get a redacted report on Linux or Windows.": "Linux または Windows で Codex や Claude Code からローカルフォルダーを検査し、機密情報を隠したレポートを作成できます。",
+  "Use Node.js 24 and Git. Open the verified preview outside your target folder. Set REV to the full release commit and CACHE to a private directory.": "Node.js 24 と Git を使い、検査対象とは別の場所で確認済みのプレビューを開きます。REV はリリースの完全なコミット ID、CACHE は非公開ディレクトリに置き換えます。",
+  "The preview verifies the v0.7.1 core. After you approve the folder, Gitleaks runs in the foreground. Save the report with the case to replay it offline.": "プレビューは v0.7.1 コアを検証します。フォルダーを承認すると Gitleaks がフォアグラウンドで実行されます。レポートを案件と一緒に保存すると、オフラインで再生成できます。",
+  "In a Linux development build, Gitleaks found one test secret in one folder and none in another. Semgrep found three issues on a third asset. The restored report matched the original.": "Linux 開発版の検証では、Gitleaks が 2 つのフォルダーでそれぞれ 1 件と 0 件、Semgrep が 3 番目の資産で 3 件検出しました。復元後のレポートは元の内容と一致しました。",
+  "The development desktop loads secondary pages on demand. Chromium loaded 43.4% less JavaScript on the first page. If a page fails to load, you can still navigate and retry.": "開発中のデスクトップ版では各画面を必要に応じて読み込みます。Chromium の初期画面で JavaScript が 43.4% 減りました。読み込みに失敗しても画面を切り替えて再試行できます。",
+  "On Linux, extracting a 32 MiB test payload took 76.42 ms, down from 126.65 ms. Median of seven runs per version on a memory-backed filesystem, excluding download time.": "Linux での 32 MiB のテストデータ展開が 126.65 ms から 76.42 ms に短縮されました。メモリ上のファイルシステムで各版 7 回の中央値です。ダウンロード時間は含みません。"
 }

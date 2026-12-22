@@ -51,11 +51,21 @@ node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMI
 - [報告保存與離線重播](docs/report-snapshots.md)：保存報告、取回原始檔案，並使用完全相容的報告產生器重播。
 - [完整私密案件封存](docs/case-archives.md)：建立、驗證並將案件、證據、保存報告與已記錄稽核歷史還原至新工作區；還原的稽核維持唯讀。
 
-**尚未完成**
+### 開發版的驗證範圍
 
-- 真實宿主驗收已在一個 Linux 宿主以合成專案完成，從空的固定版本 bootstrap 快取一路到還原。GitHub 代管的執行機現在每週以從原始碼建置的核心重跑實際掃描（[工作流程](.github/workflows/host-acceptance.yml)）。在 Linux 上，同一案件含兩個自有資產（一個放有測試用秘密、一個乾淨），完成 Gitleaks 掃描、報告、封存與還原，報告顯示一個資產有問題、一個資產乾淨。同一案件接著加入第三個含已知不安全 Python 程式碼的資產並執行實際 Semgrep 掃描，結果只落在該資產。在 Windows 上，從固定封存下載的執行環境可以啟動、完成 Gitleaks 掃描，並保存可一致重播的報告。GitHub 的 macOS 執行機無法啟動受管理執行環境（`vfkit exited unexpectedly`，缺少巢狀虛擬化），因此實體 Mac、其他資產類型與其餘掃描工具仍待驗證。
-- 預設 skill 仍使用已發布桌面版，尚未切換。
-- Linux x86_64、macOS 與 Windows x64 已有執行環境下載來源；從下載套件啟動執行環境已在一台 Linux 主機與 GitHub 的 Windows 執行機驗證，macOS 實機驗收仍待完成。macOS 與 Windows 的 CI 現在也會執行程式庫測試，以及使用測試替身的前景掃描與引擎準備測試。實際掃描工具已在 GitHub 的 Windows 執行機上驗證，Mac 上仍未驗證。
+預設入口仍是桌面版。上方標籤版預覽會使用相符的已發布核心。若開發分支的原生程式碼有變更，請依[建置需求](docs/skill-bootstrap.md)準備環境，使用獨立的私有快取，將 `DEV_REV` 換成已核對的完整提交雜湊。準備引擎前，可先離線核對核心身分。
+
+```sh
+node scripts/skill/bootstrap.mjs prepare --revision DEV_REV --cache-dir DEV_CACHE --profile dev --build-from-source
+node scripts/skill/bootstrap.mjs run --revision DEV_REV --cache-dir DEV_CACHE --profile dev --offline -- --json build-identity
+```
+
+啟動程式會核對來源快照和快取檔案。下載或寫入快取中斷後可以重試。桌面版按需載入其他頁面，頁面載入失敗時可以重新載入。進度、報告和匯出共用檢查狀態，既有的歷史報告仍可讀取。
+
+- Linux 的三資產測試中，Gitleaks 在第一個資料夾找到一筆模擬密鑰，第二個資料夾為零。Semgrep 的三筆發現只出現在第三個資產。還原後的發現、證據和報告一致，掃描授權維持停用。
+- [代管主機驗收](.github/workflows/host-acceptance.yml)也在 Windows 實際執行了 Gitleaks。三個平台的套件均通過下載和完整性檢查。GitHub 的 Mac 缺少啟動受管執行環境所需的虛擬化能力。模擬測試已通過，Mac 真機掃描仍待驗證。
+
+Linux x64 上，Chromium 首頁載入的 JavaScript 從 1,793,191 降到 1,014,369 位元組，減少 43.4%。解壓 32 MiB 的模擬執行環境檔案從 126.65 降到 76.42 毫秒，程序峰值記憶體從 87,924 降到 69,620 KiB。解壓數據取自記憶體檔案系統，兩版各執行七次取中位數，不含網路和掃描時間。
 
 [開發狀態](docs/development-status.zh-TW.md)
 
