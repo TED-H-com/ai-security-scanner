@@ -692,3 +692,30 @@ test('prebuilt publication verifies one private staged copy before the first ide
   assert.equal(observed, true);
   assert.deepEqual(await readFile(result.executable), f.bytes);
 });
+
+test('doctor refuses an unreadable entry instead of treating it as a download opportunity', async t => {
+  const f = await prebuiltFixture(t);
+  const prepared = await prepareBootstrap(f.releaseOptions, f.noToolchainDeps);
+  const fs = (await import('node:fs/promises')).default;
+  const { syncBuiltinESMExports } = await import('node:module');
+  const original = fs.lstat;
+  const { fetches, readIdentities } = f.prebuiltState;
+  t.mock.method(fs, 'lstat', async (path, ...args) => {
+    if (path === prepared.entry_directory) throw Object.assign(new Error('entry inaccessible'), { code: 'EACCES' });
+    return original(path, ...args);
+  });
+  syncBuiltinESMExports();
+  try {
+    for (const offline of [false, true]) {
+      const result = await doctorBootstrap({ ...f.releaseOptions, offline }, f.noToolchainDeps);
+      assert.equal(result.core_sources.prebuilt_release, 'cache_entry_refused');
+      assert.equal(result.ready, false);
+      assert.match(result.checks.find(item => item.name === 'prebuilt_core').reason, /entry inaccessible/);
+    }
+    assert.equal(f.prebuiltState.fetches, fetches);
+    assert.equal(f.prebuiltState.readIdentities, readIdentities);
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+});

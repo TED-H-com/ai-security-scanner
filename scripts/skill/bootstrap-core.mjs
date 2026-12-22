@@ -1395,22 +1395,16 @@ export async function prepareBootstrap(options, overrides = {}) {
   return result;
 }
 
-// Read-only. A cache that is missing or unusable is reported by the doctor's
-// cache check; this only says whether this pin's entry is absent, usable, or
-// present but refused. `prepare` never downloads over an existing entry.
+// Only a missing cache or entry permits a download. Preparation will not
+// replace an entry that failed inspection.
 async function prebuiltCoreCacheState(cacheDir, sourceRoot, entry, manifest, configuration, deps) {
-  let root;
-  let spec;
   try {
-    root = validateCacheLocation(cacheDir, sourceRoot);
+    const root = validateCacheLocation(cacheDir, sourceRoot);
     if (!(await existingCache(root))) return { state: 'absent' };
-    spec = prebuiltCoreBuildSpec(entry, manifest, await recipeDigest(sourceRoot), configuration, deps);
-    if (!(await safeStat(join(root, 'entries', spec.key)))) return { state: 'absent' };
-  } catch {
-    return { state: 'absent' };
-  }
-  try {
-    await verifyEntryFiles(join(root, 'entries', spec.key), spec.expected, deps);
+    const spec = prebuiltCoreBuildSpec(entry, manifest, await recipeDigest(sourceRoot), configuration, deps);
+    const directory = join(root, 'entries', spec.key);
+    if (!(await safeStat(directory))) return { state: 'absent' };
+    await verifyEntryFiles(directory, spec.expected, deps);
     return { state: 'usable' };
   } catch (error) {
     return { state: 'refused', error };
