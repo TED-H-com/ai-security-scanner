@@ -2,18 +2,18 @@
 
 [English](release-model.md) · [文件](README.zh-TW.md)
 
-發布狀態查核日期：2026-11-16。桌面 v0.7.0 已發布，完整 skill 主入口仍在開發中。
+發布狀態查核日期：2026-12-21。桌面 v0.7.1 已發布，完整 skill 主入口仍在開發中。
 
 ## 目前可取得的內容
 
 | 交付項目 | 已查證狀態 | 使用者得到什麼 |
 | --- | --- | --- |
-| 桌面版 | [v0.7.0 正式版](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.7.0)，2026 年 11 月 16 日發布 | Windows、macOS、Linux 安裝檔，以及既有桌面掃描與報告流程。 |
+| 桌面版 | [v0.7.1 正式版](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.7.1)，2026 年 12 月 18 日發布 | Windows、macOS、Linux 安裝檔，以及既有桌面掃描與報告流程。 |
 | 儲存庫操作 skill | [指引已公開](https://github.com/TED-H-com/ai-security-scanner/blob/main/.codex/skills/ai-security-scanner/SKILL.md)，另有相同的 Claude Code 版本 | 協助安裝及操作桌面版、解讀結果、匯出報告。可以稱為「已公開的儲存庫 skill」。 |
-| 新的 skill 主流程與 bootstrap | 核心已包含於 v0.7.0；完整 skill 主入口尚未發布 | 前景掃描、所選引擎準備、報告保存、案件封存還原，以及 Cloudflare 資料驗證與保存。須明確選擇開發 checkout。 |
+| 新的 skill 主流程與 bootstrap | 核心已包含於 v0.7.1；完整 skill 主入口尚未發布 | 前景掃描、所選引擎準備、報告保存、案件封存還原，以及 Cloudflare 資料驗證與保存。須明確選擇開發 checkout。 |
 | Plugin 目錄上架 | 儲存庫公開並不能證明已上架 | 屬於另一個分發管道；沒有實際 listing，就不能宣稱已上架或通過平台審核。 |
 
-[v0.7.0 交付紀錄](release/v0.7.0.md#繁體中文)記錄精確來源、公開檔案與驗證。原始碼公開及核心可下載，本身不代表完整 skill 新手流程已受支援。
+[v0.7.1 交付紀錄](release/v0.7.1.md#繁體中文)記錄精確來源、公開檔案與驗證。原始碼公開及核心可下載，本身不代表完整 skill 新手流程已受支援。
 
 ## 建議用「交付內容＋成熟度」命名
 
@@ -43,7 +43,7 @@ OpenAI 官方文件將本機／儲存庫 skill 與透過 plugin 的廣泛分發�
 3. 跑通宣稱支援的混合資產掃描、部分失敗、共用報告、離線取回與新 workspace 還原，並保留桌面資料相容性。
 4. 公開實測的來源身分、入口、支援範圍及變更說明；同步 canonical skill、兩份宿主 skill、文件與網站後，再切換預設入口。
 
-這些是既定產品成果，不是追求測試數量，也不要求較窄範圍的預覽先具備所有平台。版本範圍、號碼與日期由產品負責人決定。目前 **桌面 v0.7.0 為正式版**，**完整 skill 主入口仍在開發中**。舊版本的 tag 與 updater 檔案保留原本身分。
+這些是既定產品成果，不是追求測試數量，也不要求較窄範圍的預覽先具備所有平台。版本範圍、號碼與日期由產品負責人決定。目前 **桌面 v0.7.1 為正式版**，**完整 skill 主入口仍在開發中**。舊版本的 tag 與 updater 檔案保留原本身分。
 
 ## 下次交付記錄什麼
 
