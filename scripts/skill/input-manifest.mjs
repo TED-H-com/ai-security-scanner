@@ -118,18 +118,18 @@ async function rejectSourceConfiguration(root) {
 // fake macro calls or braces. Unsupported embed expressions are rejected below.
 function rustTokens(source) {
   const tokens = [];
+  // Match at the cursor only. Consume runs of whitespace and common tokens
+  // without slicing the entire remaining source for each character.
+  const token = /(\s+|\/\/[^\n]*)|(\/\*)|(?:b|c)?r(#{0,255})"|((?:b|c)?")|(b?'(?:\\(?:u\{[0-9a-fA-F_]+\}|x[0-9a-fA-F]{2}|.)|[^'\\\r\n])')|([A-Za-z_][A-Za-z_0-9]*)|[\s\S]/uy;
   let offset = 0;
   while (offset < source.length) {
-    const rest = source.slice(offset);
-    if (/^\s/.test(rest)) { offset += 1; continue; }
-    if (rest.startsWith("//")) {
-      const end = source.indexOf("\n", offset);
-      offset = end < 0 ? source.length : end + 1;
-      continue;
-    }
-    if (rest.startsWith("/*")) {
+    token.lastIndex = offset;
+    const match = token.exec(source);
+    const start = offset;
+    offset = token.lastIndex;
+    if (match[1] || match[5]) continue;
+    if (match[2]) {
       let depth = 1;
-      offset += 2;
       while (depth && offset < source.length) {
         if (source.startsWith("/*", offset)) { depth += 1; offset += 2; }
         else if (source.startsWith("*/", offset)) { depth -= 1; offset += 2; }
@@ -138,36 +138,22 @@ function rustTokens(source) {
       if (depth) throw new Error("unterminated Rust comment in build input");
       continue;
     }
-    const raw = /^(?:b|c)?r(#{0,255})"/.exec(rest);
-    if (raw) {
-      const ending = `"${raw[1]}`;
-      const end = source.indexOf(ending, offset + raw[0].length);
+    if (match[3] !== undefined) {
+      const ending = `"${match[3]}`;
+      const end = source.indexOf(ending, offset);
       if (end < 0) throw new Error("unterminated Rust raw string in build input");
-      tokens.push({ value: source.slice(offset, end + ending.length), kind: "string" });
       offset = end + ending.length;
-      continue;
-    }
-    const quoted = /^(?:b|c)?"/.exec(rest);
-    if (quoted) {
-      let end = offset + quoted[0].length;
-      while (end < source.length && source[end] !== '"') {
-        if (source[end] === "\\") end += 1;
-        end += 1;
+      tokens.push({ value: source.slice(start, offset), kind: "string" });
+    } else if (match[4]) {
+      while (offset < source.length && source[offset] !== '"') {
+        if (source[offset] === "\\") offset += 1;
+        offset += 1;
       }
-      if (end === source.length) throw new Error("unterminated Rust string in build input");
-      tokens.push({ value: source.slice(offset, end + 1), kind: "string" });
-      offset = end + 1;
-      continue;
-    }
-    const character = /^(?:b)?'(?:\\(?:u\{[0-9a-fA-F_]+\}|x[0-9a-fA-F]{2}|.)|[^'\\\r\n])'/u.exec(rest);
-    if (character) { offset += character[0].length; continue; }
-    const identifier = /^[A-Za-z_][A-Za-z_0-9]*/.exec(rest);
-    if (identifier) {
-      tokens.push({ value: identifier[0], kind: "identifier" });
-      offset += identifier[0].length;
-    } else {
-      tokens.push({ value: source[offset], kind: "punctuation" });
+      if (offset >= source.length) throw new Error("unterminated Rust string in build input");
       offset += 1;
+      tokens.push({ value: source.slice(start, offset), kind: "string" });
+    } else {
+      tokens.push({ value: match[0], kind: match[6] ? "identifier" : "punctuation" });
     }
   }
   return tokens;
