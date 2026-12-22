@@ -986,17 +986,22 @@ async function publishReady(root, expected, receipt) {
   try { await rename(temporary, destination); } finally { await rm(temporary, { force: true }); }
 }
 
+async function inspectCheckout(options, deps) {
+  const sourceRoot = await realpath(deps.sourceRoot);
+  const status = await deps.inspectSource(sourceRoot, options.revision);
+  const manifest = await deps.collectInputManifest(sourceRoot);
+  if (!SHA256.test(manifest.inputDigest ?? '')) fail('invalid_input_manifest', 'The controlled source input manifest has no valid digest.');
+  const inputDirty = await deps.validatePinnedInputs(sourceRoot, options.revision, manifest);
+  const source = { ...status, input_dirty: inputDirty, dirty: status.dirty || inputDirty };
+  if (source.dirty && !options.allowDirty) fail('dirty_source', 'The source checkout differs from the pinned Git tree; use a clean checkout or explicitly choose --allow-dirty for development.', 2);
+  return { sourceRoot, source, manifest };
+}
+
 export async function loadPreparedBootstrap(options, overrides = {}) {
   validateOptions(options);
   const deps = dependencies(overrides);
-  const sourceRoot = await realpath(deps.sourceRoot);
+  const { sourceRoot, source, manifest } = await inspectCheckout(options, deps);
   const configuration = buildConfiguration(options);
-  const source = await deps.inspectSource(sourceRoot, options.revision);
-  const manifest = await deps.collectInputManifest(sourceRoot);
-  if (!SHA256.test(manifest.inputDigest ?? '')) fail('invalid_input_manifest', 'The controlled source input manifest has no valid digest.');
-  source.input_dirty = await deps.validatePinnedInputs(sourceRoot, options.revision, manifest);
-  source.dirty ||= source.input_dirty;
-  if (source.dirty && !options.allowDirty) fail('dirty_source', 'The source checkout differs from the pinned Git tree; use a clean checkout or explicitly choose --allow-dirty for development.', 2);
   const notPrepared = () => fail('core_not_prepared', 'No prepared scanner core matches this checkout. Run prepare with the same --revision, --cache-dir and --profile first.', 2);
   // Looking for a prepared core never creates a cache.
   if (!(await safeStat(validateCacheLocation(options.cacheDir, sourceRoot)))) notPrepared();
@@ -1066,14 +1071,8 @@ async function downloadPrebuiltCore(entry, staging, signal, deps) {
 export async function prepareBootstrap(options, overrides = {}) {
   validateOptions(options);
   const deps = dependencies(overrides);
-  const sourceRoot = await realpath(deps.sourceRoot);
+  const { sourceRoot, source, manifest } = await inspectCheckout(options, deps);
   const configuration = buildConfiguration(options);
-  const source = await deps.inspectSource(sourceRoot, options.revision);
-  const manifest = await deps.collectInputManifest(sourceRoot);
-  if (!SHA256.test(manifest.inputDigest ?? '')) fail('invalid_input_manifest', 'The controlled source input manifest has no valid digest.');
-  source.input_dirty = await deps.validatePinnedInputs(sourceRoot, options.revision, manifest);
-  source.dirty ||= source.input_dirty;
-  if (source.dirty && !options.allowDirty) fail('dirty_source', 'The source checkout differs from the pinned Git tree; use a clean checkout or explicitly choose --allow-dirty for development.', 2);
   const recipeSha256 = await recipeDigest(sourceRoot);
   const prebuiltEligible = configuration.profile === 'release' && !source.dirty && options.buildFromSource !== true;
   const prebuiltCandidate = prebuiltEligible
@@ -1321,25 +1320,16 @@ export async function doctorBootstrap(options, overrides = {}) {
     if (Number(deps.nodeVersion.split('.')[0]) < 24) fail('node_version', 'Node.js 24 or newer is required.');
     return `v${deps.nodeVersion}`;
   });
-  let sourceRoot;
-  let source;
-  let manifest;
-  let sourceChecked = false;
+  let checkout;
   await check('source', async () => {
-    sourceRoot = await realpath(deps.sourceRoot);
-    source = await deps.inspectSource(sourceRoot, options.revision);
-    manifest = await deps.collectInputManifest(sourceRoot);
-    if (!SHA256.test(manifest.inputDigest ?? '')) fail('invalid_input_manifest', 'The controlled source input manifest has no valid digest.');
-    source.input_dirty = await deps.validatePinnedInputs(sourceRoot, options.revision, manifest);
-    source.dirty ||= source.input_dirty;
-    sourceChecked = true;
-    if (source.dirty && !options.allowDirty) fail('dirty_source', 'The pinned source has changes; --allow-dirty is development-only.');
-    return source;
+    checkout = await inspectCheckout(options, deps);
+    return checkout.source;
   });
   let prebuiltApplies = false;
   let prebuiltNeedsOnlinePrepare = false;
   let prebuiltSourceState = 'not_selected';
-  if (sourceChecked && !source.dirty && (options.profile ?? 'release') === 'release' && options.buildFromSource !== true) {
+  if (checkout && !checkout.source.dirty && (options.profile ?? 'release') === 'release' && options.buildFromSource !== true) {
+    const { sourceRoot, manifest } = checkout;
     try {
       const entry = selectPrebuiltCore(deps.prebuiltCores, manifest.inputDigest, deps.platform, deps.arch);
       const cached = entry
