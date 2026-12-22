@@ -168,3 +168,31 @@ test("source Cargo configuration and toolchain overrides require explicit recipe
     await rm(path.join(source, cleanup), { recursive: true });
   }
 });
+
+test("manifest reads stop at the observed size and reject premature EOF", async (t) => {
+  const { source } = await fixture(t);
+  const fs = (await import("node:fs/promises")).default;
+  const { syncBuiltinESMExports } = await import("node:module");
+  const original = fs.open;
+  let read = 0;
+  t.mock.method(fs, "open", async (name, ...args) => {
+    const file = await original(name, ...args);
+    if (name === path.join(source, "Cargo.lock")) {
+      file.readFile = () => assert.fail("unbounded read");
+      file.read = async (_bytes, _offset, length) => {
+        read += 1;
+        assert.equal(length, Buffer.byteLength("fixture\n"));
+        return { bytesRead: 0 };
+      };
+    }
+    return file;
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(collectInputManifest(source), /build input changed while reading/);
+    assert.equal(read, 1);
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+});

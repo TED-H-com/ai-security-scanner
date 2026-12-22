@@ -68,7 +68,13 @@ async function readInput(root, relative) {
     if (!before.isFile() || before.size > 64 * 1024 * 1024) {
       throw new Error(`build input must be a bounded regular file: ${relative}`);
     }
-    const bytes = await handle.readFile();
+    const bytes = Buffer.allocUnsafe(before.size);
+    let offset = 0;
+    while (offset < bytes.length) {
+      const { bytesRead } = await handle.read(bytes, offset, bytes.length - offset, offset);
+      if (!bytesRead) throw new Error(`build input changed while reading: ${relative}`);
+      offset += bytesRead;
+    }
     const after = await handle.stat();
     const pathname = await lstat(file);
     if (before.dev !== after.dev || before.ino !== after.ino || before.size !== after.size
