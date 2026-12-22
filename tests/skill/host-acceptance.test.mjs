@@ -16,15 +16,15 @@ function receipt(overrides = {}) {
 }
 
 test('only a hosted Mac without hypervisor support can record the known AppleHV startup failure', () => {
-  assert.equal(isAppleHvUnavailable(receipt(), '0'), true);
-  for (const value of ['1', '', undefined]) assert.equal(isAppleHvUnavailable(receipt(), value), false);
+  assert.equal(isAppleHvUnavailable(receipt(), 'false'), true);
+  for (const value of ['true', '0', '', undefined]) assert.equal(isAppleHvUnavailable(receipt(), value), false);
   for (const change of [
     { exit_code: 1 }, { error: 'tool_timeout' }, { name: 'scan' }, { ready: true },
     { images: [] }, { images: [{ status: 'failed', error: 'image checksum mismatch' }] },
     { images: [...preparation.images, { status: 'failed', error: 'unrelated failure' }] },
-  ]) assert.equal(isAppleHvUnavailable(receipt(change), '0'), false);
+  ]) assert.equal(isAppleHvUnavailable(receipt(change), 'false'), false);
   for (const change of [
     { platform: 'win32' }, { completed: true }, { steps: [] },
     { steps: [preparation] }, { steps: [...receipt().steps, { name: 'snapshot', exit_code: 1 }] },
-  ]) assert.equal(isAppleHvUnavailable({ ...receipt(), ...change }, '0'), false);
+  ]) assert.equal(isAppleHvUnavailable({ ...receipt(), ...change }, 'false'), false);
 });

@@ -2,7 +2,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 export function isAppleHvUnavailable(receipt, hvSupport) {
-  if (hvSupport !== '0' || receipt?.platform !== 'darwin' || receipt.arch !== 'arm64'
+  if (hvSupport !== 'false' || receipt?.platform !== 'darwin' || receipt.arch !== 'arm64'
       || receipt.completed !== false || receipt.steps?.length !== 2) return false;
   const [build, preparation] = receipt.steps;
   const image = preparation.images?.[0];
@@ -16,7 +16,9 @@ export function isAppleHvUnavailable(receipt, hvSupport) {
 
 if (import.meta.main) {
   const receipt = JSON.parse(readFileSync(process.argv[2], 'utf8'));
-  const hvSupport = execFileSync('/usr/sbin/sysctl', ['-n', 'kern.hv_support'], { encoding: 'utf8' }).trim();
+  const hvSupport = execFileSync('/usr/bin/swift', [
+    '-e', 'import Virtualization; print(VZVirtualMachine.isSupported)',
+  ], { encoding: 'utf8', timeout: 60_000 }).trim();
   if (process.platform !== 'darwin' || process.env.RUNNER_ENVIRONMENT !== 'github-hosted'
       || receipt.revision !== process.env.GITHUB_SHA || !isAppleHvUnavailable(receipt, hvSupport)) {
     throw new Error('Native acceptance failed outside the known hosted AppleHV limitation. See the retained evidence.');
