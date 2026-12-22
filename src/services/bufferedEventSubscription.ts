@@ -10,6 +10,7 @@ async function releaseListener(unlisten: UnlistenFn) {
 }
 
 interface BufferedEventSubscriptionOptions<EventName extends string, Payload, Context, Value> {
+  signal?: AbortSignal;
   eventNames: readonly EventName[];
   loadContext: () => Promise<Context>;
   listen: (eventName: EventName, handler: (payload: Payload) => void) => Promise<UnlistenFn>;
@@ -18,7 +19,7 @@ interface BufferedEventSubscriptionOptions<EventName extends string, Payload, Co
 }
 
 interface SubscriptionReconciliationOptions {
-  subscriptions: readonly (() => Promise<UnlistenFn>)[];
+  subscriptions: readonly ((signal: AbortSignal) => Promise<UnlistenFn>)[];
   reconcile: () => Promise<void>;
 }
 
@@ -28,20 +29,20 @@ export interface SubscriptionReconciliation {
 }
 
 function registerListeners(subscriptions: SubscriptionReconciliationOptions["subscriptions"]) {
-  let closed = false;
+  const controller = new AbortController();
   const unlisteners: UnlistenFn[] = [];
   const close = () => {
-    if (closed) return;
-    closed = true;
+    if (controller.signal.aborted) return;
+    controller.abort();
     unlisteners.splice(0).forEach(releaseListener);
   };
 
   const registrations = subscriptions.map(async (subscribe) => {
-    const unlisten = await subscribe();
-    if (closed) void releaseListener(unlisten);
+    const unlisten = await subscribe(controller.signal);
+    if (controller.signal.aborted) void releaseListener(unlisten);
     else unlisteners.push(unlisten);
   });
-  return { close, ready: Promise.all(registrations), get closed() { return closed; } };
+  return { close, ready: Promise.all(registrations), signal: controller.signal };
 }
 
 /**
@@ -56,7 +57,7 @@ export function subscribeAllThenReconcile(
   const listeners = registerListeners(options.subscriptions);
   const ready = listeners.ready
     .then(async () => {
-      if (!listeners.closed) await options.reconcile();
+      if (!listeners.signal.aborted) await options.reconcile();
     })
     .catch((error: unknown) => {
       listeners.close();
@@ -75,6 +76,8 @@ export function subscribeAllThenReconcile(
 export async function subscribeBufferedEvents<EventName extends string, Payload, Context, Value>(
   options: BufferedEventSubscriptionOptions<EventName, Payload, Context, Value>,
 ): Promise<UnlistenFn> {
+  const { signal } = options;
+  if (signal?.aborted) return () => undefined;
   let closed = false;
   let contextReady = false;
   let context: Context;
@@ -95,9 +98,20 @@ export async function subscribeBufferedEvents<EventName extends string, Payload,
     listeners.close();
   };
 
+  let cancel: () => void;
+  const cancelled = new Promise<undefined>((resolve) => {
+    cancel = () => {
+      close();
+      resolve(undefined);
+    };
+    if (signal?.aborted) cancel();
+    else signal?.addEventListener("abort", cancel, { once: true });
+  });
   try {
-    const [, loaded] = await Promise.all([listeners.ready, Promise.resolve().then(options.loadContext)]);
-    context = loaded;
+    const startup = Promise.all([listeners.ready, Promise.resolve().then(options.loadContext)]);
+    const result = await Promise.race([startup, cancelled]);
+    if (!result || closed) return close;
+    context = result[1];
     contextReady = true;
     for (const event of buffered.splice(0)) {
       options.handle(options.adapt(event.payload, context), event.eventName);
@@ -106,5 +120,7 @@ export async function subscribeBufferedEvents<EventName extends string, Payload,
   } catch (error) {
     close();
     throw error;
+  } finally {
+    signal?.removeEventListener("abort", cancel!);
   }
 }

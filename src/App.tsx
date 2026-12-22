@@ -1120,7 +1120,7 @@ export default function App() {
 
     const subscriptions = subscribeAllThenReconcile({
       subscriptions: [
-        () => scannerService.subscribeScanWorkspace((workspace, eventName) => {
+        (signal) => scannerService.subscribeScanWorkspace((workspace, eventName) => {
           if (disposed) return;
           applyScanWorkspaceEvent(workspace);
           if (eventName === EVENTS.runFinished && workspace.case.id === selectedCaseIdRef.current) {
@@ -1166,7 +1166,7 @@ export default function App() {
             // its report. Fetch it now rather than waiting for the watchdog.
             void loadSnapshot(workspace.case.id, true);
           }
-        }),
+        }, signal),
         ...refreshEventNames.map((eventName) => () => scannerService.subscribe(eventName, () => {
           if (!disposed && listenersReady) void loadSnapshot(selectedCaseIdRef.current, true);
         })),

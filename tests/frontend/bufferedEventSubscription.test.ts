@@ -178,3 +178,33 @@ test("a failed registration releases siblings even while context or other listen
     assert.equal(cleaned, failing === "context" ? 3 : 2);
   }
 });
+
+test("closing the desktop cancels pending scan setup without waiting for manifests", { timeout: 2000 }, async () => {
+  const never = deferred<string>();
+  let cleaned = 0;
+  let emitted = 0;
+  const lifecycle = subscribeAllThenReconcile({
+    subscriptions: [
+      (signal) => subscribeBufferedEvents({
+        signal,
+        eventNames: ["progress", "finished"],
+        loadContext: () => never.promise,
+        listen: async (_event, callback) => {
+          callback(1);
+          return () => { cleaned += 1; };
+        },
+        adapt: () => 1,
+        handle: () => { emitted += 1; },
+      }),
+    ],
+    reconcile: async () => assert.fail("cannot read state after unmount"),
+  });
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  lifecycle.close();
+  assert.equal(cleaned, 2);
+  await lifecycle.ready;
+  never.resolve("late");
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(emitted, 0);
+  assert.equal(cleaned, 2);
+});

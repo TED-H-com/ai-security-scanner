@@ -1318,9 +1318,11 @@ export const scannerService = {
 
   async subscribeScanWorkspace(
     handler: (workspace: CaseWorkspace, eventName: ScannerEventName) => void,
+    signal?: AbortSignal,
   ): Promise<UnlistenFn> {
     if (!isNativeSurface()) return () => undefined;
     return subscribeBufferedEvents({
+      signal,
       eventNames: [EVENTS.runProgress, EVENTS.runFinished],
       loadContext: async () => (await getNativeManifests()).map(adaptNativeManifest),
       listen: (eventName, onEvent) =>
