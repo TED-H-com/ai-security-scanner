@@ -1651,3 +1651,46 @@ test('a full disk cannot strand a temporary pointer or replace the last usable o
   assert.deepEqual(await readFile(join(dir, names[0])), before);
   assert.equal((await bootstrapCore.loadPreparedBootstrap(f.options, f.deps)).cache_key, first.cache_key);
 });
+
+test('cache initialization yields to a competing directory creator without claiming it', async t => {
+  const f = await fixture(t);
+  const fs = (await import('node:fs/promises')).default;
+  const { syncBuiltinESMExports } = await import('node:module');
+  const original = fs.mkdir;
+  t.mock.method(fs, 'mkdir', async (path, options) => {
+    if (path === f.options.cacheDir) {
+      await original(path, options);
+      await writeFile(join(path, 'unrelated'), 'keep me');
+    }
+    return original(path, options);
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(prepareBootstrap(f.options, f.deps), { code: 'cache_busy' });
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+  assert.deepEqual(await readdir(f.options.cacheDir), ['unrelated']);
+});
+
+test('partial marker failure leaves a fresh cache path available for retry', async t => {
+  const f = await fixture(t);
+  const fs = (await import('node:fs/promises')).default;
+  const { syncBuiltinESMExports } = await import('node:module');
+  const original = fs.writeFile;
+  t.mock.method(fs, 'writeFile', async (path, data, options) => {
+    if (basename(path) !== '.ai-security-scanner-bootstrap.json') return original(path, data, options);
+    await original(path, '{', options);
+    throw Object.assign(new Error('fixture quota'), { code: 'EDQUOT' });
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(prepareBootstrap(f.options, f.deps), { code: 'EDQUOT' });
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+  await assert.rejects(lstat(f.options.cacheDir), { code: 'ENOENT' });
+  assert.equal((await prepareBootstrap(f.options, f.deps)).cache_hit, false);
+});

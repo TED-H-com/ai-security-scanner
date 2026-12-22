@@ -457,8 +457,25 @@ async function existingCache(root) {
 async function initializeCache(cacheDir, sourceRoot) {
   const root = validateCacheLocation(cacheDir, sourceRoot);
   if (!(await existingCache(root))) {
-    await privateDirectory(root, true);
-    await writeFile(join(root, MARKER), `${JSON.stringify({ schema_version: MARKER_SCHEMA })}\n`, { flag: 'wx', mode: 0o600 });
+    await directoryChain(dirname(root), true);
+    try {
+      await mkdir(root, { mode: 0o700 });
+    } catch (error) {
+      if (error.code === 'EEXIST') fail('cache_busy', 'The cache directory appeared during setup. Retry with the same path.', 3);
+      if (['EACCES', 'EPERM'].includes(error.code)) fail('cache_parent_not_writable', `Cannot create cache directory: ${root}`);
+      throw error;
+    }
+    await privateDirectory(root);
+    const marker = join(root, MARKER);
+    try {
+      await writeFile(marker, `${JSON.stringify({ schema_version: MARKER_SCHEMA })}\n`, { flag: 'wx', mode: 0o600 });
+    } catch (error) {
+      if (error.code !== 'EEXIST') {
+        await rm(marker, { force: true });
+        await rmdir(root);
+      }
+      throw error;
+    }
   }
   for (const name of ['entries', 'locks', 'staging', 'ready']) await privateDirectory(join(root, name), true);
   return root;
