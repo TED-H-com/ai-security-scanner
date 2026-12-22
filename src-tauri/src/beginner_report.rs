@@ -878,7 +878,7 @@ pub fn build_beginner_master_report(
         .ok_or_else(|| BeginnerReportError::RunNotFound {
             run_id: run_id.to_owned(),
         })?;
-    if !run_is_authoritatively_final(run) {
+    if !run.has_reportable_outcome() {
         return Err(BeginnerReportError::RunInProgress {
             run_id: run_id.to_owned(),
         });
@@ -5081,26 +5081,6 @@ fn actual_status(task: &EngineRun) -> CoverageDimensionStatus {
         | EngineRunStatus::Running
         | EngineRunStatus::Paused => unreachable!("active task passed the final-report gate"),
     }
-}
-
-fn task_is_active(task: &EngineRun) -> bool {
-    matches!(
-        task.status,
-        EngineRunStatus::Queued
-            | EngineRunStatus::Preparing
-            | EngineRunStatus::Running
-            | EngineRunStatus::Paused
-    )
-}
-
-pub(crate) fn run_is_authoritatively_final(run: &ScanRun) -> bool {
-    if run.is_terminal_no_checks() {
-        return true;
-    }
-    if run.engine_runs.is_empty() {
-        return run.completed_at.is_some();
-    }
-    run.engine_runs.iter().all(|task| !task_is_active(task))
 }
 
 fn exactly_completed_without_known_gap(task: &EngineRun) -> bool {

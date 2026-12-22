@@ -326,7 +326,7 @@ pub async fn get_app_snapshot(
         .map(|case| {
             case.scan_runs
                 .iter()
-                .filter(|run| crate::beginner_report::run_is_authoritatively_final(run))
+                .filter(|run| run.has_reportable_outcome())
                 .map(|run| {
                     crate::beginner_report::build_beginner_master_report(case, &run.id).map_err(
                         |error| {

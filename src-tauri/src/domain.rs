@@ -1314,6 +1314,16 @@ impl ScanRun {
                     .all(|task| task.status.is_terminal()))
     }
 
+    /// Historical reports can predate explicit outcomes for requests with no checks.
+    /// Only report readers may rely on a completion timestamp alone for those runs.
+    pub(crate) fn has_reportable_outcome(&self) -> bool {
+        if self.engine_runs.is_empty() {
+            self.completed_at.is_some()
+        } else {
+            self.has_final_outcome()
+        }
+    }
+
     pub fn frozen_ai_system_applicability(&self) -> AiSystemApplicabilityAnswer {
         match self.ai_system_applicability {
             AiSystemApplicabilityAnswer::Unknown if self.ai_system_applicable => {
