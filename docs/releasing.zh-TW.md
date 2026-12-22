@@ -8,7 +8,7 @@
 
 ## 目前發布版本
 
-[v0.7.0](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.7.0) 是目前 **stable／latest** 桌面版，涵蓋 **Linux、macOS、Windows**，新增報告快照、完整私人案件封存與核心的前景執行支援。精確來源、候選與發布流程、實際成品及查核結果，見[交付紀錄](release/v0.7.0.md#繁體中文)與[發布證據](release/v0.7.0-publication.json)。
+[v0.7.1](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.7.1) 是目前 **stable／latest** 桌面版，涵蓋 **Linux、macOS、Windows**，拒絕會被解析成其他位址的掃描目標，並修正 Windows 在資料資料夾路徑較長時的掃描問題。精確來源、候選與發布流程、實際成品及查核結果，見[交付紀錄](release/v0.7.1.md#繁體中文)與[發布證據](release/v0.7.1-publication.json)。
 
 Windows 安裝檔未簽章，macOS 未公證；完整 skill 主入口仍在開發中。歷史發布檔案與觀察維持原樣。
 

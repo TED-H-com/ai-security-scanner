@@ -4,15 +4,15 @@
 // environment variable and fixed path components (per-user installer, then MSI).
 export const RECOGNIZED_MANAGED_RUNTIME_BUNDLES = Object.freeze([
   Object.freeze({
-    platform: 'linux', arch: Object.freeze(['x64']), product_version: '0.6.2',
-    manifest_sha256: 'd8e495ff77a57e7166821e6207e330a3790b6496ea2023dd367de077490912e5',
+    platform: 'linux', arch: Object.freeze(['x64']), product_version: '0.7.1',
+    manifest_sha256: '14df7a1f09405d5b6381d2bdf935b83e6a32fba66ecf5d2fd396eb179b5d2015',
     installed_paths: Object.freeze(['/usr/lib/ai-security-scanner/managed-runtime']),
     installed_locations: Object.freeze([]),
     release_source: Object.freeze({
       kind: 'deb',
-      url: 'https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.6.2/ai-security-scanner_0.6.2_amd64.deb',
-      bytes: 84427266, sha256: 'd7a579978d811e8b516e5623f9ecfcb83d71aad6f0e2f63af351d73f98183a32',
-      inner_path: 'usr/lib/ai-security-scanner/managed-runtime', extracted_bytes: 423333863,
+      url: 'https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.7.1/ai-security-scanner_0.7.1_amd64.deb',
+      bytes: 90159122, sha256: '6f8a0d81279c86ccadac4a4f837fea76379d56c4cfbb94d7b7a9dd93adac5421',
+      inner_path: 'usr/lib/ai-security-scanner/managed-runtime', extracted_bytes: 423333855,
     }),
   }),
   Object.freeze({
@@ -28,7 +28,7 @@ export const RECOGNIZED_MANAGED_RUNTIME_BUNDLES = Object.freeze([
     }),
   }),
   Object.freeze({
-    platform: 'win32', arch: Object.freeze(['x64']), product_version: '0.7.0',
+    platform: 'win32', arch: Object.freeze(['x64']), product_version: '0.7.1',
     manifest_sha256: 'b530cf8f62196dd54e6b31b815202f565b3abb32593ee79c1ec834ded662edd0',
     installed_paths: Object.freeze([]),
     installed_locations: Object.freeze([
@@ -37,7 +37,7 @@ export const RECOGNIZED_MANAGED_RUNTIME_BUNDLES = Object.freeze([
     ]),
     release_source: Object.freeze({
       kind: 'tar.gz',
-      url: 'https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.7.0/managed-runtime-windows-x86_64.tar.gz',
+      url: 'https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.7.1/managed-runtime-windows-x86_64.tar.gz',
       bytes: 20027651, sha256: '1997f8b626ac117a6720dd4f0ada8988c22a3d70628e1a271cd9c7f0fa405b92',
       inner_path: 'managed-runtime', extracted_bytes: 51750290,
     }),

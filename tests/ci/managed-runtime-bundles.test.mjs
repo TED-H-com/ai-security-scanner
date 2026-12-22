@@ -44,12 +44,13 @@ test('recognized desktop runtime manifests match the published installer assets'
       assert.ok(location.environment === 'LOCALAPPDATA' || location.environment === 'ProgramFiles', entry.platform);
     }
   }
-  const deb = publication.publication.assets.find(asset => asset.name === 'ai-security-scanner_0.6.2_amd64.deb');
   const linux = entries.find(entry => entry.platform === 'linux');
+  const linuxPublication = JSON.parse(await readFile(new URL(`../../docs/release/v${linux.product_version}-publication.json`, import.meta.url), 'utf8'));
+  const deb = linuxPublication.publication.assets.find(asset => asset.name === `ai-security-scanner_${linux.product_version}_amd64.deb`);
   assert.ok(Object.isFrozen(linux.release_source));
   assert.deepEqual(linux.release_source, {
     kind: 'deb', url: deb.url, bytes: deb.bytes, sha256: deb.sha256,
-    inner_path: linux.installed_paths[0].slice(1), extracted_bytes: 423333863,
+    inner_path: linux.installed_paths[0].slice(1), extracted_bytes: 423333855,
   });
   const archive = publication.publication.assets.find(asset => asset.name === 'ai-security-scanner_0.6.2_universal.app.tar.gz');
   const darwin = entries.find(entry => entry.platform === 'darwin');

@@ -8,7 +8,7 @@ The product owner selects the version, channel, source commit, supported install
 
 ## Current release
 
-[v0.7.0](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.7.0) is the current **stable/latest** desktop release for **Linux, macOS and Windows**. It adds saved reports, complete private case archives and foreground execution in the core. See the [delivery record](release/v0.7.0.md) and [publication evidence](release/v0.7.0-publication.json) for the exact source, candidate, promotion, offered files and verification.
+[v0.7.1](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.7.1) is the current **stable/latest** desktop release for **Linux, macOS and Windows**. It refuses scan targets that resolvers would read as another address and fixes Windows scans with long data-folder paths. See the [delivery record](release/v0.7.1.md) and [publication evidence](release/v0.7.1-publication.json) for the exact source, candidate, promotion, offered files and verification.
 
 Windows installers are unsigned and macOS is not notarized. The complete skill-first entry remains in development. Earlier releases retain their original files and observations.
 
