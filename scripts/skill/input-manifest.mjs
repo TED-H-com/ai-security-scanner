@@ -46,10 +46,11 @@ function relativePath(value) {
 async function checkedPath(root, relative) {
   relativePath(relative);
   let current = root;
+  let stat;
   const parts = relative.split("/");
   for (const [index, part] of parts.entries()) {
     current = path.join(current, part);
-    const stat = await lstat(current);
+    stat = await lstat(current);
     if (stat.isSymbolicLink() || (!stat.isFile() && !stat.isDirectory())) {
       throw new Error(`build inputs cannot contain symlinks or special files: ${relative}`);
     }
@@ -57,14 +58,15 @@ async function checkedPath(root, relative) {
       throw new Error(`build input ancestor is not a directory: ${relative}`);
     }
   }
-  return current;
+  return { file: current, stat };
 }
 
 async function readInput(root, relative) {
-  const file = await checkedPath(root, relative);
+  const { file, stat: inspected } = await checkedPath(root, relative);
   const handle = await open(file, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
   try {
     const before = await handle.stat();
+    if (before.ino !== inspected.ino || before.dev !== inspected.dev) throw new Error(`build input changed before reading: ${relative}`);
     if (!before.isFile() || before.size > 64 * 1024 * 1024) {
       throw new Error(`build input must be a bounded regular file: ${relative}`);
     }
@@ -76,14 +78,13 @@ async function readInput(root, relative) {
       offset += bytesRead;
     }
     const after = await handle.stat();
-    const pathname = await lstat(file);
+    const { stat: pathname } = await checkedPath(root, relative);
     if (before.dev !== after.dev || before.ino !== after.ino || before.size !== after.size
       || before.mtimeMs !== after.mtimeMs || before.ctimeMs !== after.ctimeMs
       || pathname.isSymbolicLink() || pathname.dev !== after.dev || pathname.ino !== after.ino
       || bytes.length !== after.size) {
       throw new Error(`build input changed while reading: ${relative}`);
     }
-    await checkedPath(root, relative);
     return bytes;
   } finally {
     await handle.close();
@@ -91,12 +92,11 @@ async function readInput(root, relative) {
 }
 
 async function collectTree(root, relative, files) {
-  const directory = await checkedPath(root, relative);
-  if (!(await lstat(directory)).isDirectory()) throw new Error(`build source tree is not a directory: ${relative}`);
+  const { file: directory, stat: rootStat } = await checkedPath(root, relative);
+  if (!rootStat.isDirectory()) throw new Error(`build source tree is not a directory: ${relative}`);
   for (const name of (await readdir(directory)).sort(compare)) {
     const child = `${relative}/${name}`;
-    const file = await checkedPath(root, child);
-    const stat = await lstat(file);
+    const { stat } = await checkedPath(root, child);
     if (name === ".cargo" || name === "rust-toolchain" || name === "rust-toolchain.toml") {
       throw new Error(`source-controlled Cargo configuration requires recipe review: ${child}`);
     }
