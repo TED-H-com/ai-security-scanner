@@ -14825,17 +14825,7 @@ pub(crate) fn terminal_export_run<'a>(
     case: &'a AssessmentCase,
     run_id: &str,
 ) -> AppResult<&'a ScanRun> {
-    crate::agent_audit_admission::check_format(case)?;
-    let run = case
-        .scan_runs
-        .iter()
-        .find(|run| run.id == run_id)
-        .ok_or_else(|| AppError::InvalidRequest(format!("scan run not found: {run_id}")))?;
-    if run.case_id != case.id {
-        return Err(AppError::InvalidRequest(
-            "scan run does not belong to the selected case".into(),
-        ));
-    }
+    let run = crate::exporters::checked_run(case, run_id)?;
     if !run.has_final_outcome() {
         return Err(AppError::NotAvailable("scan is in progress".into()));
     }

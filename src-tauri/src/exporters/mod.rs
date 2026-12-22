@@ -10,7 +10,7 @@ pub use framework_report::{export_master_framework_report, export_master_framewo
 pub use ocsf::{export_ocsf_finding_events, export_ocsf_finding_events_bytes};
 pub use oscal::{export_oscal_assessment_results, export_oscal_assessment_results_bytes};
 
-pub(crate) fn terminal_run<'a>(case: &'a AssessmentCase, run_id: &str) -> AppResult<&'a ScanRun> {
+pub(crate) fn checked_run<'a>(case: &'a AssessmentCase, run_id: &str) -> AppResult<&'a ScanRun> {
     crate::agent_audit_admission::check_format(case)?;
     let run = case
         .scan_runs
@@ -22,6 +22,11 @@ pub(crate) fn terminal_run<'a>(case: &'a AssessmentCase, run_id: &str) -> AppRes
             "scan run does not belong to the selected case".into(),
         ));
     }
+    Ok(run)
+}
+
+pub(crate) fn terminal_run<'a>(case: &'a AssessmentCase, run_id: &str) -> AppResult<&'a ScanRun> {
+    let run = checked_run(case, run_id)?;
     if !run.has_reportable_outcome() {
         return Err(AppError::NotAvailable("scan is in progress".into()));
     }
