@@ -290,6 +290,7 @@ export async function stageInputSnapshot(sourceRoot, destination, manifest) {
   if ((await readdir(destination)).length) throw new Error("snapshot destination must be empty");
   const target = await realpath(destination);
   requireOutside(target);
+  const parents = new Map();
   for (const entry of [...manifest.files, ...manifest.metadataFiles]) {
     const bytes = await readInput(root, entry.path);
     if (bytes.length !== entry.size || sha256(bytes) !== entry.sha256) throw new Error(`build input changed before staging: ${entry.path}`);
@@ -298,10 +299,14 @@ export async function stageInputSnapshot(sourceRoot, destination, manifest) {
     let parent = target;
     for (const part of parts) {
       parent = path.join(parent, part);
-      try { await mkdir(parent, { mode: 0o700 }); }
-      catch (error) { if (error.code !== "EEXIST") throw error; }
+      const prior = parents.get(parent);
+      if (!prior) await mkdir(parent, { mode: 0o700 });
       const directory = await lstat(parent);
-      if (directory.isSymbolicLink() || !directory.isDirectory()) throw new Error("snapshot destination changed while staging");
+      if (!directory.isDirectory() || directory.isSymbolicLink()
+        || (prior && (prior.dev !== directory.dev || prior.ino !== directory.ino))) {
+        throw new Error("snapshot destination changed while staging");
+      }
+      if (!prior) parents.set(parent, directory);
     }
     const handle = await open(path.join(target, entry.path), constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | (constants.O_NOFOLLOW ?? 0), 0o600);
     try { await handle.writeFile(bytes); }
