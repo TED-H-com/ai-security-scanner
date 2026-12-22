@@ -24,7 +24,7 @@ import {
   verificationDiffExplanation,
 } from "../verificationPresentation.ts";
 import "./page-technical-details.css";
-import { displayTechnicalDetail } from "./pageTechnicalDetails";
+import { displaySafeTechnicalDetail as displayTechnicalDetail } from "../technicalDetails";
 
 interface VerificationPageProps {
   verification?: VerificationSummary;

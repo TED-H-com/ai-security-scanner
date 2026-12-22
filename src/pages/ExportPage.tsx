@@ -19,7 +19,7 @@ import { reportLocaleForUiLocale } from "../reportLocale";
 import { scanRunIdentityPresentation } from "../scanRunIdentityPresentation";
 import type { CaseExport, CaseWorkspace, ExportFormat, ExportPreview } from "../types";
 import "./page-technical-details.css";
-import { displayTechnicalDetail } from "./pageTechnicalDetails";
+import { displaySafeTechnicalDetail as displayTechnicalDetail } from "../technicalDetails";
 
 interface ExportPageProps {
   workspace: CaseWorkspace;

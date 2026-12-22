@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-import { displayTechnicalDetail } from "../../src/pages/pageTechnicalDetails.ts";
+import { displaySafeTechnicalDetail as displayTechnicalDetail } from "../../src/technicalDetails.ts";
 import { assertInsideDisclosure } from "./sourceRegions.ts";
 
 const readPage = (name: string) => readFile(new URL(`../../src/pages/${name}`, import.meta.url), "utf8");
