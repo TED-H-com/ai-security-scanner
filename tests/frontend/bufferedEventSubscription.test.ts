@@ -153,3 +153,28 @@ test("one broken native teardown does not strand siblings or mask the startup er
   assert.equal(cleaned, 1);
   assert.equal(warning.mock.callCount(), 2);
 });
+
+test("a failed registration releases siblings even while context or other listeners are pending", async () => {
+  for (const failing of ["context", "listener"]) {
+    const pending = deferred<() => void>();
+    const never = deferred<string>();
+    const failure = new Error(failing);
+    let cleaned = 0;
+    const subscription = subscribeBufferedEvents({
+      eventNames: ["early", "late", "other"],
+      loadContext: () => failing === "context" ? Promise.reject(failure) : never.promise,
+      listen: async (name) => {
+        if (name === "early") return () => { cleaned += 1; };
+        if (name === "other" && failing === "listener") throw failure;
+        return pending.promise;
+      },
+      adapt: () => 1,
+      handle: () => assert.fail("failed subscriptions cannot deliver events"),
+    });
+    await assert.rejects(subscription, (error) => error === failure);
+    assert.equal(cleaned, 1);
+    pending.resolve(() => { cleaned += 1; });
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    assert.equal(cleaned, failing === "context" ? 3 : 2);
+  }
+});

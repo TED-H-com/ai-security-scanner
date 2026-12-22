@@ -9,18 +9,6 @@ async function releaseListener(unlisten: UnlistenFn) {
   }
 }
 
-type Settled<T> =
-  | { ok: true; value: T }
-  | { ok: false; error: unknown };
-
-const settle = async <T,>(operation: () => Promise<T>): Promise<Settled<T>> => {
-  try {
-    return { ok: true, value: await operation() };
-  } catch (error) {
-    return { ok: false, error };
-  }
-};
-
 interface BufferedEventSubscriptionOptions<EventName extends string, Payload, Context, Value> {
   eventNames: readonly EventName[];
   loadContext: () => Promise<Context>;
@@ -39,6 +27,23 @@ export interface SubscriptionReconciliation {
   ready: Promise<void>;
 }
 
+function registerListeners(subscriptions: SubscriptionReconciliationOptions["subscriptions"]) {
+  let closed = false;
+  const unlisteners: UnlistenFn[] = [];
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    unlisteners.splice(0).forEach(releaseListener);
+  };
+
+  const registrations = subscriptions.map(async (subscribe) => {
+    const unlisten = await subscribe();
+    if (closed) void releaseListener(unlisten);
+    else unlisteners.push(unlisten);
+  });
+  return { close, ready: Promise.all(registrations), get closed() { return closed; } };
+}
+
 /**
  * Starts every native registration together, exposes synchronous cleanup, and
  * performs one startup reconciliation only after every operating-system
@@ -48,29 +53,17 @@ export interface SubscriptionReconciliation {
 export function subscribeAllThenReconcile(
   options: SubscriptionReconciliationOptions,
 ): SubscriptionReconciliation {
-  let closed = false;
-  const unlisteners: UnlistenFn[] = [];
-  const close = () => {
-    if (closed) return;
-    closed = true;
-    unlisteners.splice(0).forEach(releaseListener);
-  };
-
-  const registrations = options.subscriptions.map(async (subscribe) => {
-    const unlisten = await subscribe();
-    if (closed) void releaseListener(unlisten);
-    else unlisteners.push(unlisten);
-  });
-  const ready = Promise.all(registrations)
+  const listeners = registerListeners(options.subscriptions);
+  const ready = listeners.ready
     .then(async () => {
-      if (!closed) await options.reconcile();
+      if (!listeners.closed) await options.reconcile();
     })
     .catch((error: unknown) => {
-      close();
+      listeners.close();
       throw error;
     });
 
-  return { close, ready };
+  return { close: listeners.close, ready };
 }
 
 /**
@@ -86,46 +79,32 @@ export async function subscribeBufferedEvents<EventName extends string, Payload,
   let contextReady = false;
   let context: Context;
   const buffered: Array<{ eventName: EventName; payload: Payload }> = [];
-
-  const registrationResultsPromise = Promise.all(options.eventNames.map((eventName) =>
-    settle(() => options.listen(eventName, (payload) => {
+  const listeners = registerListeners(options.eventNames.map((eventName) =>
+    () => options.listen(eventName, (payload) => {
       if (closed) return;
       if (!contextReady) {
         buffered.push({ eventName, payload });
         return;
       }
       options.handle(options.adapt(payload, context), eventName);
-    })),
+    }),
   ));
-  const contextResultPromise = settle(options.loadContext);
-  const [registrationResults, contextResult] = await Promise.all([
-    registrationResultsPromise,
-    contextResultPromise,
-  ]);
-  const unlisteners = registrationResults.flatMap((result) => result.ok ? [result.value] : []);
   const close = () => {
-    if (closed) return;
     closed = true;
     buffered.length = 0;
-    unlisteners.forEach(releaseListener);
+    listeners.close();
   };
-  const registrationFailure = registrationResults.find((result) => !result.ok);
 
-  if (!contextResult.ok || registrationFailure) {
-    close();
-    throw !contextResult.ok ? contextResult.error : registrationFailure?.error;
-  }
-
-  context = contextResult.value;
-  contextReady = true;
   try {
+    const [, loaded] = await Promise.all([listeners.ready, Promise.resolve().then(options.loadContext)]);
+    context = loaded;
+    contextReady = true;
     for (const event of buffered.splice(0)) {
       options.handle(options.adapt(event.payload, context), event.eventName);
     }
+    return close;
   } catch (error) {
     close();
     throw error;
   }
-
-  return close;
 }
