@@ -290,8 +290,10 @@ export async function stageInputSnapshot(sourceRoot, destination, manifest) {
   if ((await readdir(destination)).length) throw new Error("snapshot destination must be empty");
   const target = await realpath(destination);
   requireOutside(target);
-  const parents = new Map();
-  for (const entry of [...manifest.files, ...manifest.metadataFiles]) {
+  const parents = new Map([[target, stat]]);
+  const entries = [...manifest.files, ...manifest.metadataFiles];
+  const files = new Map();
+  for (const entry of entries) {
     const bytes = await readInput(root, entry.path);
     if (bytes.length !== entry.size || sha256(bytes) !== entry.sha256) throw new Error(`build input changed before staging: ${entry.path}`);
     const parts = entry.path.split("/");
@@ -309,9 +311,33 @@ export async function stageInputSnapshot(sourceRoot, destination, manifest) {
       if (!prior) parents.set(parent, directory);
     }
     const handle = await open(path.join(target, entry.path), constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | (constants.O_NOFOLLOW ?? 0), 0o600);
-    try { await handle.writeFile(bytes); }
+    try {
+      await handle.writeFile(bytes);
+      files.set(path.join(target, entry.path), await handle.stat());
+    }
     finally { await handle.close(); }
   }
   if (JSON.stringify(await collectInputManifest(sourceRoot)) !== JSON.stringify(manifest)) throw new Error("build inputs changed while staging");
+  // Cargo also interprets files outside the explicit source list. Check each
+  // directory we created before allowing a build in this private snapshot.
+  for (const [directory, prior] of parents) {
+    const current = await lstat(directory);
+    if (!current.isDirectory() || prior.dev !== current.dev || prior.ino !== current.ino) {
+      throw new Error("snapshot destination changed while staging");
+    }
+    for (const name of await readdir(directory)) {
+      const child = path.join(directory, name);
+      if (!parents.has(child) && !files.has(child)) throw new Error("snapshot destination changed while staging");
+    }
+  }
+  for (const entry of entries) {
+    const file = path.join(target, entry.path);
+    const prior = files.get(file);
+    const current = await lstat(file);
+    if (current.nlink !== 1 || current.dev !== prior.dev || current.ino !== prior.ino
+      || current.size !== entry.size || sha256(await readInput(target, entry.path)) !== entry.sha256) {
+      throw new Error(`snapshot destination changed while staging: ${entry.path}`);
+    }
+  }
   return { destination: target, inputDigest: manifest.inputDigest };
 }

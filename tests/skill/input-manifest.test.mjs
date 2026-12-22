@@ -212,3 +212,31 @@ test("refusing a snapshot under the source never creates its destination", async
     await assert.rejects(readFile(directory), { code: "ENOENT" });
   }
 });
+
+test("staging refuses changed bytes or extra compiler inputs added after a destination write", async (t) => {
+  const { source, temporary } = await fixture(t);
+  const manifest = await collectInputManifest(source);
+  const fs = (await import("node:fs/promises")).default;
+  const { syncBuiltinESMExports } = await import("node:module");
+  const original = fs.open;
+  for (const name of ["Cargo.lock", "rust-toolchain.toml"]) {
+    const destination = path.join(temporary, name);
+    let changed = false;
+    t.mock.method(fs, "open", async (file, ...options) => {
+      const handle = await original(file, ...options);
+      if (!changed && file === path.join(destination, "README.md")) {
+        changed = true;
+        await writeFile(path.join(destination, name), "changed\n");
+      }
+      return handle;
+    });
+    syncBuiltinESMExports();
+    try {
+      await assert.rejects(stageInputSnapshot(source, destination, manifest), /snapshot destination changed/);
+      assert.equal(changed, true);
+    } finally {
+      t.mock.restoreAll();
+      syncBuiltinESMExports();
+    }
+  }
+});
