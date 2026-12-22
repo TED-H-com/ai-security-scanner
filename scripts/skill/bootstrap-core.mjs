@@ -445,16 +445,18 @@ function validateCacheLocation(cacheDir, sourceRoot) {
   return root;
 }
 
+async function existingCache(root) {
+  if (!(await privateDirectory(root))) return false;
+  const marker = join(root, MARKER);
+  if (!(await safeStat(marker))) fail('unowned_cache_directory', 'The existing directory is not a scanner bootstrap cache; choose a new directory.');
+  if (process.platform === 'win32') await auditWindowsCachePaths([{ path: marker, kind: 'file', access: 'private' }]);
+  if ((await readJson(marker)).schema_version !== MARKER_SCHEMA) fail('invalid_cache_metadata', 'Unsupported cache marker.');
+  return true;
+}
+
 async function initializeCache(cacheDir, sourceRoot) {
   const root = validateCacheLocation(cacheDir, sourceRoot);
-  const exists = await safeStat(root);
-  if (exists) {
-    await privateDirectory(root);
-    if (!(await safeStat(join(root, MARKER)))) fail('unowned_cache_directory', 'The existing directory is not a scanner bootstrap cache; choose a new directory.');
-    if (process.platform === 'win32') await auditWindowsCachePaths([{ path: join(root, MARKER), kind: 'file', access: 'private' }]);
-    const marker = await readJson(join(root, MARKER));
-    if (marker.schema_version !== MARKER_SCHEMA) fail('invalid_cache_metadata', 'Unsupported cache marker.');
-  } else {
+  if (!(await existingCache(root))) {
     await privateDirectory(root, true);
     await writeFile(join(root, MARKER), `${JSON.stringify({ schema_version: MARKER_SCHEMA })}\n`, { flag: 'wx', mode: 0o600 });
   }
@@ -512,7 +514,7 @@ async function releaseBundleState(cacheDir, entry, sourceRoot) {
   if (!entry) return 'unsupported';
   try {
     const root = validateCacheLocation(cacheDir, sourceRoot);
-    if (!(await privateDirectory(root)) || (await readJson(join(root, MARKER))).schema_version !== MARKER_SCHEMA) return 'downloadable';
+    if (!(await existingCache(root))) return 'downloadable';
     const bundles = join(root, 'managed-bundles');
     const final = join(bundles, entry.manifest_sha256);
     if (!(await privateDirectory(bundles)) || !(await privateDirectory(final))) return 'downloadable';
@@ -1068,8 +1070,9 @@ export async function loadPreparedBootstrap(options, overrides = {}) {
   const configuration = buildConfiguration(options);
   const notPrepared = () => fail('core_not_prepared', 'No prepared scanner core matches this checkout. Run prepare with the same --revision, --cache-dir and --profile first.', 2);
   // Looking for a prepared core never creates a cache.
-  if (!(await safeStat(validateCacheLocation(options.cacheDir, sourceRoot)))) notPrepared();
-  const root = await initializeCache(options.cacheDir, sourceRoot);
+  const root = validateCacheLocation(options.cacheDir, sourceRoot);
+  if (!(await existingCache(root)) || !(await privateDirectory(join(root, 'ready')))
+      || !(await privateDirectory(join(root, 'entries')))) notPrepared();
   const prefix = `${configuration.capability}-${configuration.profile}-`;
   const names = (await readdir(join(root, 'ready'))).filter(name => name.startsWith(prefix) && /^[a-zA-Z0-9_-]+\.json$/.test(name.slice(prefix.length))).sort();
   if (!names.length) notPrepared();
@@ -1077,7 +1080,7 @@ export async function loadPreparedBootstrap(options, overrides = {}) {
   const pointer = await readJson(join(root, 'ready', names[0]));
   if (pointer.schema_version !== 'ai-security-scanner.bootstrap-ready/v1' || !SHA256.test(pointer.cache_key ?? '') || !SHA256.test(pointer.receipt_sha256 ?? '')) fail('invalid_cache_metadata', 'Invalid ready pointer.');
   const entry = join(root, 'entries', pointer.cache_key);
-  await privateDirectory(entry);
+  if (!(await privateDirectory(entry))) notPrepared();
   const receipt = await readJson(join(entry, 'receipt.json'));
   const identity = receipt.cache_identity;
   if (!identity || receipt.receipt_sha256 !== pointer.receipt_sha256) fail('cache_receipt_mismatch', 'The ready pointer does not match its receipt.');
@@ -1359,7 +1362,7 @@ async function prebuiltCoreCacheState(cacheDir, sourceRoot, entry, manifest, con
   let spec;
   try {
     root = validateCacheLocation(cacheDir, sourceRoot);
-    if (!(await privateDirectory(root)) || (await readJson(join(root, MARKER))).schema_version !== MARKER_SCHEMA) return { state: 'absent' };
+    if (!(await existingCache(root))) return { state: 'absent' };
     spec = prebuiltCoreBuildSpec(entry, manifest, await recipeDigest(sourceRoot), configuration, deps);
     if (!(await safeStat(join(root, 'entries', spec.key)))) return { state: 'absent' };
   } catch {
@@ -1459,19 +1462,15 @@ export async function doctorBootstrap(options, overrides = {}) {
       try { await access(ancestor, constants.W_OK | constants.X_OK); } catch { fail('cache_parent_not_writable', `Cache parent is not writable: ${ancestor}`); }
     }
     if (!options.requirePrebuilt && !prebuiltApplies) await auditCargoConfiguration(cacheDir, controlledBuildEnvironment(deps.environment));
-    const stat = await safeStat(cacheDir);
-    if (stat) {
-      await privateDirectory(cacheDir);
-      if (process.platform === 'win32') await auditWindowsCachePaths([{ path: join(cacheDir, MARKER), kind: 'file', access: 'private' }]);
-      if ((await readJson(join(cacheDir, MARKER))).schema_version !== MARKER_SCHEMA) fail('invalid_cache_metadata', 'The directory is not a recognized bootstrap cache.');
-    } else if (process.platform === 'win32') {
+    const exists = await existingCache(cacheDir);
+    if (!exists && process.platform === 'win32') {
       let parent = dirname(cacheDir);
       while (!(await safeStat(parent))) parent = dirname(parent);
       // Node's mode argument does not set Windows ACLs. Require a private
       // parent whose inherited permissions can safely create the new cache.
       await auditWindowsCachePaths([{ path: parent, kind: 'directory', access: 'private' }]);
     }
-    return { path: cacheDir, exists: Boolean(stat), creates_data: false };
+    return { path: cacheDir, exists, creates_data: false };
   });
   await check('requested_capability', async () => {
     if (options.capability === 'scan') fail('runtime_preparation_required', 'Selected engine readiness requires explicit prepare --capability scan; doctor does not start runtimes or retrieve images.');

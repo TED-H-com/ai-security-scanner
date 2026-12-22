@@ -1612,3 +1612,16 @@ test('malformed cache objects produce classified errors before probing executabl
   }
   assert.equal(f.state.identities, count);
 });
+
+test('run lookup leaves absent preparation directories absent, including on a stale ready pointer', async t => {
+  const f = await fixture(t);
+  const result = await prepareBootstrap(f.options, f.deps);
+  const lookup = () => bootstrapCore.loadPreparedBootstrap(f.options, f.deps);
+  for (const name of ['locks', 'staging']) await rm(join(f.options.cacheDir, name), { recursive: true });
+  assert.equal((await lookup()).cache_key, result.cache_key);
+  await rm(result.entry_directory, { recursive: true });
+  await assert.rejects(lookup(), { code: 'core_not_prepared' });
+  await rm(join(f.options.cacheDir, 'ready'), { recursive: true });
+  await assert.rejects(lookup(), { code: 'core_not_prepared' });
+  assert.deepEqual((await readdir(f.options.cacheDir)).sort(), ['.ai-security-scanner-bootstrap.json', 'entries']);
+});
