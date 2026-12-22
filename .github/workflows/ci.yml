@@ -393,10 +393,16 @@ jobs:
           libayatana-appindicator3-dev
           librsvg2-dev
           patchelf
+          xvfb xauth dbus-x11 at-spi2-core python3-pyatspi
       - run: npm ci
       - run: npm run build
       - run: npm run desktop:prepare-sidecar -- --target x86_64-unknown-linux-gnu
-      - run: cargo check --locked --package ai-security-scanner --features desktop
+      - name: Build the desktop with embedded production assets
+        run: cargo build --locked --package ai-security-scanner --features desktop,tauri/custom-protocol --bin ai-security-scanner
+      - name: Navigate the rendered WebKitGTK desktop in a fresh profile
+        run: >-
+          timeout 180 xvfb-run -a -s "-screen 0 1520x990x24"
+          dbus-run-session -- /usr/bin/python3 scripts/ci/desktop-smoke.py
       - name: Test desktop scan preflight and persistence boundary
         run: >-
           cargo test --locked --package ai-security-scanner --features desktop --lib

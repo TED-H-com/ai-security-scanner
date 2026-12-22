@@ -125,6 +125,7 @@ const RUST_PATHS = [
 ];
 
 const DESKTOP_PATHS = [
+  /^scripts\/ci\/desktop-smoke\.py$/,
   /^Cargo\.(?:toml|lock)$/,
   /^vendor\/glib-0\.18\.5\//,
   /^scripts\/verify-vendored-glib\.sh$/,

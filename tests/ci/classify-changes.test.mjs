@@ -607,6 +607,9 @@ test("platform startup, installer and managed-runtime inputs schedule their focu
 });
 
 test("the vendored Linux desktop security patch runs its provenance and build gates", () => {
+  assert.equal(classifyChangedPaths(["scripts/ci/desktop-smoke.py"]).desktop, true);
+  assert.ok(ciJobSteps("desktop-linux").some((step) =>
+    step.includes("xvfb-run") && step.includes("dbus-run-session") && step.includes("scripts/ci/desktop-smoke.py")));
   const result = classifyChangedPaths(["vendor/glib-0.18.5/src/variant_iter.rs"]);
   assert.equal(result.rust_core, true);
   assert.equal(result.desktop, true);
