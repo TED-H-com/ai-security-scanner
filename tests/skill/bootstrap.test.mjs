@@ -1733,3 +1733,20 @@ test('doctor terminates when even the root of the cache volume is unavailable', 
     syncBuiltinESMExports();
   }
 });
+
+test('a single Windows ACL snapshot distinguishes traversal from private leaf access', () => {
+  const parent = win32.dirname(aclPath);
+  const requests = [
+    { path: parent, kind: 'directory', access: 'ancestor' },
+    { path: aclPath, kind: 'directory', access: 'private' },
+  ];
+  const snapshot = aclFixture([allow(aclUser)]);
+  const traversal = allow(aclOther, 0x1200ad);
+  snapshot.records.push({ ...snapshot.records[0], path: parent, aces: [traversal] });
+  assert.doesNotThrow(() => assertWindowsAclSnapshot(snapshot, requests));
+  snapshot.records[0].aces.push(traversal);
+  assert.throws(() => assertWindowsAclSnapshot(snapshot, requests), { code: 'unsafe_windows_cache_acl' });
+  snapshot.records[0].aces.pop();
+  snapshot.records[1].aces.push(allow(aclOther, 0x10000));
+  assert.throws(() => assertWindowsAclSnapshot(snapshot, requests), { code: 'unsafe_windows_cache_acl' });
+});

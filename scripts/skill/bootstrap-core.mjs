@@ -359,7 +359,7 @@ async function existingCacheParent(cacheDir) {
   return current;
 }
 
-async function directoryChain(path, create = false) {
+async function directoryChain(path, create = false, leafAccess = 'ancestor') {
   const absolute = resolve(path);
   const parsed = parse(absolute);
   let current = parsed.root;
@@ -384,7 +384,11 @@ async function directoryChain(path, create = false) {
       }
     } else windowsRequests.push({ path: current, kind: 'directory', access: 'ancestor' });
   }
-  if (process.platform === 'win32') await auditWindowsCachePaths(windowsRequests);
+  if (process.platform === 'win32') {
+    // Only the complete chain has a leaf. Before mkdir every existing path is an ancestor.
+    windowsRequests.at(-1).access = leafAccess;
+    await auditWindowsCachePaths(windowsRequests);
+  }
   return true;
 }
 
@@ -395,9 +399,8 @@ function assertPrivate(stat, path) {
 }
 
 async function privateDirectory(path, create = false) {
-  if (!(await directoryChain(path, create))) return false;
-  if (process.platform === 'win32') await auditWindowsCachePaths([{ path: resolve(path), kind: 'directory', access: 'private' }]);
-  else assertPrivate(await lstat(path), path);
+  if (!(await directoryChain(path, create, 'private'))) return false;
+  if (process.platform !== 'win32') assertPrivate(await lstat(path), path);
   return true;
 }
 
