@@ -8,13 +8,24 @@
 
 目前 v0.7.1 桌面版會依選定項目使用適合的安全工具，整理檢查結果。可以先從一個資料夾或網站開始，也可以一次檢查公司環境中的多個系統。
 
-**最新發布版本是 Linux、macOS、Windows 的 v0.7.1 桌面版**，也是初學者的預設入口。公開的操作 skill 協助安裝應用程式、確認準備狀態、引導在視窗中掃描及保存報告。
+**在 Linux 或 Windows 上，建議先用 AI 程式助手開始（預覽）。** Claude Code 或 Codex 會執行掃描、說明結果並保存報告，不需安裝桌面版。macOS 以及沒有程式助手的使用者，仍以 v0.7.1 桌面版為入口；實體 Mac 上的掃描尚未驗證。
 
 ## 介面語言
 
 桌面安裝版包含日文介面，可在 **設定 → 日本語** 選擇，重新啟動後仍會保留。未翻譯的說明會顯示英文；日文介面匯出的 HTML 報告目前使用英文。另有 [日文 README](README.ja.md) 與[日文網站](https://ted-h-com.github.io/ai-security-scanner/?lang=ja)。
 
-## 完成第一次掃描
+## 用 AI 助手完成第一次掃描（Linux 與 Windows 預覽）
+
+1. 安裝 Node.js 24 與 Git，並以已檢查過的版本 clone 本儲存庫。
+2. 在 Claude Code 或 Codex 開啟儲存庫，輸入：
+
+   > 使用 ai-security-scanner skill 準備掃描器，掃描這個資料夾，並保存 HTML 報告。
+
+3. Skill 會下載已驗證的 v0.7.1 核心與掃描執行環境並核對雜湊，掃描前逐一請你確認目標。不需要 Rust 或桌面版。
+
+精確指令與各平台的驗證範圍見 [Skill bootstrap](docs/skill-bootstrap.md)。
+
+## 用桌面版完成第一次掃描
 
 1. [下載 v0.7.1](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.7.1)，依你的 Windows、macOS 或 Linux 電腦[完成安裝](docs/getting-started.zh-TW.md#安裝)。程式會準備掃描工具，不需要另外安裝 Docker。
 2. 開啟程式，選擇**掃描公司環境**、**檢查網站**或**檢查程式碼或 AI 專案**，加入想檢查的資料夾、網址或內部系統。

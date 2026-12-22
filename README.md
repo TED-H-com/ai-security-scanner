@@ -8,9 +8,20 @@ Find security problems in your code, websites and company systems. Get one repor
 
 The current v0.7.1 desktop app selects suitable security tools and brings their results together. You can start with one folder or website, or check several parts of your IT environment at once.
 
-**The latest release is desktop v0.7.1 for Linux, macOS and Windows.** It remains the default for beginners. Its public operator skill helps install the app, check readiness, guide scans in the app window and save reports.
+**Start with an AI coding assistant on Linux or Windows (preview).** Claude Code or Codex runs the scan, explains the results and saves the report, without installing the desktop app. On macOS, and for anyone without a coding assistant, the v0.7.1 desktop app remains the way in; scanning on a real Mac has not been tested yet.
 
-## Run your first scan
+## Run your first scan with an assistant (Linux and Windows preview)
+
+1. Install Node.js 24 and Git, and clone this repository at a reviewed revision.
+2. Open the repository in Claude Code or Codex and ask:
+
+   > Use the ai-security-scanner skill to prepare the scanner, scan this folder and save an HTML report.
+
+3. The skill downloads the verified v0.7.1 core and the scan runtime, checks their hashes and asks you to confirm each target before it scans. You do not need Rust or the desktop app.
+
+See [Skill bootstrap](docs/skill-bootstrap.md) for exact commands and what each platform has been tested on.
+
+## Run your first scan in the desktop app
 
 1. [Download v0.7.1](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.7.1) for Windows, macOS or Linux and [follow the install steps](docs/getting-started.md#install). The app prepares its scanning tools; you do not need to install Docker.
 2. Open the app and choose **Scan my environment**, **Check a website**, or **Check code or an AI project**. Add the folders, URLs or internal systems you want to check.
