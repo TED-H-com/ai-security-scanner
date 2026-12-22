@@ -136,3 +136,20 @@ test("closing during registration unlistens both ready and late subscriptions wi
   assert.deepEqual(cleaned.sort(), ["early", "late"]);
   assert.equal(reconciliations, 0);
 });
+
+test("one broken native teardown does not strand siblings or mask the startup error", async (t) => {
+  const warning = t.mock.method(console, "warn", () => undefined);
+  let cleaned = 0;
+  const lifecycle = subscribeAllThenReconcile({
+    subscriptions: [
+      async () => () => { throw new Error("sync teardown"); },
+      async () => async () => { throw new Error("async teardown"); },
+      async () => () => { cleaned += 1; },
+    ],
+    reconcile: async () => { throw new Error("read failed"); },
+  });
+  await assert.rejects(lifecycle.ready, /read failed/u);
+  lifecycle.close();
+  assert.equal(cleaned, 1);
+  assert.equal(warning.mock.callCount(), 2);
+});

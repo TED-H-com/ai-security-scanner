@@ -1,5 +1,14 @@
 import type { UnlistenFn } from "@tauri-apps/api/event";
 
+// Tauri currently returns an async function despite the void unlisten signature.
+async function releaseListener(unlisten: UnlistenFn) {
+  try {
+    await unlisten();
+  } catch {
+    console.warn("[ai-security-scanner] could not remove a native status listener");
+  }
+}
+
 type Settled<T> =
   | { ok: true; value: T }
   | { ok: false; error: unknown };
@@ -44,12 +53,12 @@ export function subscribeAllThenReconcile(
   const close = () => {
     if (closed) return;
     closed = true;
-    unlisteners.splice(0).forEach((unlisten) => unlisten());
+    unlisteners.splice(0).forEach(releaseListener);
   };
 
   const registrations = options.subscriptions.map(async (subscribe) => {
     const unlisten = await subscribe();
-    if (closed) unlisten();
+    if (closed) void releaseListener(unlisten);
     else unlisteners.push(unlisten);
   });
   const ready = Promise.all(registrations)
@@ -98,7 +107,7 @@ export async function subscribeBufferedEvents<EventName extends string, Payload,
     if (closed) return;
     closed = true;
     buffered.length = 0;
-    unlisteners.forEach((unlisten) => unlisten());
+    unlisteners.forEach(releaseListener);
   };
   const registrationFailure = registrationResults.find((result) => !result.ok);
 
