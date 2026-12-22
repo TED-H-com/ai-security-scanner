@@ -276,13 +276,20 @@ export async function stageInputSnapshot(sourceRoot, destination, manifest) {
   const current = await collectInputManifest(sourceRoot);
   if (JSON.stringify(current) !== JSON.stringify(manifest)) throw new Error("build input manifest no longer matches the source");
   const root = await realpath(sourceRoot);
+  const requireOutside = (target) => {
+    const relative = path.relative(root, target);
+    if (!path.isAbsolute(relative) && relative !== ".." && !relative.startsWith(`..${path.sep}`)) {
+      throw new Error("build snapshot must be outside its source root");
+    }
+  };
+  requireOutside(path.join(await realpath(path.dirname(destination)), path.basename(destination)));
   try { await mkdir(destination, { mode: 0o700 }); }
   catch (error) { if (error.code !== "EEXIST") throw error; }
   const stat = await lstat(destination);
   if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error("snapshot destination must be a real directory");
   if ((await readdir(destination)).length) throw new Error("snapshot destination must be empty");
   const target = await realpath(destination);
-  if (target === root || target.startsWith(`${root}${path.sep}`)) throw new Error("build snapshot must be outside its source root");
+  requireOutside(target);
   for (const entry of [...manifest.files, ...manifest.metadataFiles]) {
     const bytes = await readInput(root, entry.path);
     if (bytes.length !== entry.size || sha256(bytes) !== entry.sha256) throw new Error(`build input changed before staging: ${entry.path}`);

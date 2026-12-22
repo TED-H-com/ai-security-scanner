@@ -196,3 +196,19 @@ test("manifest reads stop at the observed size and reject premature EOF", async 
     syncBuiltinESMExports();
   }
 });
+
+test("refusing a snapshot under the source never creates its destination", async (t) => {
+  const { source, temporary } = await fixture(t);
+  const manifest = await collectInputManifest(source);
+  const parents = [source];
+  if (process.platform !== "win32") {
+    const alias = path.join(temporary, "alias");
+    await symlink(source, alias, "dir");
+    parents.push(alias);
+  }
+  for (const parent of parents) {
+    const directory = path.join(parent, "in-tree");
+    await assert.rejects(stageInputSnapshot(source, directory, manifest), /outside its source/);
+    await assert.rejects(readFile(directory), { code: "ENOENT" });
+  }
+});
