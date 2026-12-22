@@ -18,15 +18,18 @@ function isDiskError(error) { return error?.code === 'ENOSPC' || error?.code ===
 
 // A stalled response or body read is aborted even when a fetch implementation
 // does not itself respond to cancellation.
-async function waitForData(promise, signal, controller, stallMs) {
+async function waitForData(start, signal, controller, stallMs, deadline) {
   checkAbort(signal);
+  const remaining = deadline - performance.now();
+  if (remaining <= 0) reject('network', 'download deadline exceeded');
+  const reason = remaining <= stallMs ? 'download deadline exceeded' : 'download stalled';
   let timer;
   let onAbort;
   try {
     return await Promise.race([
-      promise,
+      start(),
       new Promise((_, rejectPromise) => {
-        timer = setTimeout(() => { controller.abort(); rejectPromise(new ReleaseBundleError('network', 'download stalled')); }, stallMs);
+        timer = setTimeout(() => { controller.abort(); rejectPromise(new ReleaseBundleError('network', reason)); }, Math.min(remaining, stallMs));
         onAbort = () => { controller.abort(); rejectPromise(signal.reason ?? new Error('Aborted')); };
         signal?.addEventListener('abort', onAbort, { once: true });
         if (signal?.aborted) onAbort();
@@ -38,7 +41,8 @@ async function waitForData(promise, signal, controller, stallMs) {
   }
 }
 
-export async function downloadReleaseBundle(source, file, { fetch, signal, stallMs = 30_000 }) {
+export async function downloadReleaseBundle(source, file, { fetch, signal, stallMs = 30_000, timeoutMs = 30 * 60 * 1000 }) {
+  const deadline = performance.now() + timeoutMs;
   let handle; let created = false; let reader; let response;
   const controller = new AbortController();
   try {
@@ -47,7 +51,7 @@ export async function downloadReleaseBundle(source, file, { fetch, signal, stall
     for (let redirects = 0; ; redirects += 1) {
       if (url.protocol !== 'https:' || url.username || url.password) reject('network', 'insecure download URL');
       checkAbort(signal);
-      response = await waitForData(fetch(url.href, { redirect: 'manual', credentials: 'omit', signal: controller.signal }), signal, controller, stallMs);
+      response = await waitForData(() => fetch(url.href, { redirect: 'manual', credentials: 'omit', signal: controller.signal }), signal, controller, stallMs, deadline);
       if ([301, 302, 303, 307, 308].includes(response.status)) {
         response.body?.cancel().catch(() => {});
         if (redirects >= 5) reject('network', 'too many redirects');
@@ -67,17 +71,17 @@ export async function downloadReleaseBundle(source, file, { fetch, signal, stall
     reader = response.body.getReader();
     const hasher = createHash('sha256');
     let size = 0;
-    let lastData = Date.now();
+    let lastData = performance.now();
     for (;;) {
-      const remaining = stallMs - (Date.now() - lastData);
+      const remaining = stallMs - (performance.now() - lastData);
       if (remaining <= 0) reject('network', 'download stalled');
       checkAbort(signal);
-      const { value, done } = await waitForData(reader.read(), signal, controller, remaining);
+      const { value, done } = await waitForData(() => reader.read(), signal, controller, remaining, deadline);
       if (done) break;
       checkAbort(signal);
       const chunk = Buffer.from(value);
       if (!chunk.length) continue;
-      lastData = Date.now();
+      lastData = performance.now();
       size += chunk.length;
       if (size > source.bytes) reject('size', 'download size exceeded');
       hasher.update(chunk);

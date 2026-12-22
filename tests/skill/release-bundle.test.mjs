@@ -341,3 +341,25 @@ test('a stalled request before headers is cancelled and leaves no partial file',
   assert.equal(aborted, true);
   await assert.rejects(readFile(f.file), { code: 'ENOENT' });
 });
+
+test('a slow but continuously progressing download has an overall deadline and removes partial bytes', async t => {
+  const f = await fixture(t);
+  const p = packageFixture();
+  let aborted = false;
+  const fetch = async (_url, { signal }) => {
+    signal.addEventListener('abort', () => { aborted = true; }, { once: true });
+    let index = 0;
+    return new Response(new ReadableStream({
+      async pull(controller) {
+        await new Promise(resolve => setTimeout(resolve, 10));
+        if (signal.aborted) return;
+        if (index === 15) { controller.close(); return; }
+        controller.enqueue(p.bytes.subarray(index, ++index));
+      },
+    }));
+  };
+  await assert.rejects(downloadReleaseBundle(p.source, f.file, { fetch, stallMs: 1000, timeoutMs: 50 }),
+    { code: 'network', message: 'download deadline exceeded' });
+  assert.equal(aborted, true);
+  assert.deepEqual(await readdir(f.root), []);
+});
