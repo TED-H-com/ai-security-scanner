@@ -1,6 +1,6 @@
 const maximumCharacters = 4_096;
 const maximumInputCharacters = maximumCharacters * 4;
-const secretAssignment = /\b(client[_ -]?secret|admin(?:istrator)?[_ -]?password|password|refresh[_ -]?token|access[_ -]?token|id[_ -]?token|session[_ -]?token|secret[_ -]?access[_ -]?key|code[_ -]?verifier|(?:x[_ -]?)?api[_ -]?key|private[_ -]?key)\b(\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s,;]+)/giu;
+const secretAssignment = /\b(client[_ -]?secret|admin(?:istrator)?[_ -]?password|password|refresh[_ -]?token|access[_ -]?token|id[_ -]?token|session[_ -]?token|secret[_ -]?access[_ -]?key|code[_ -]?verifier|(?:x[_ -]?)?api[_ -]?key|private[_ -]?key|(?:proxy-)?authorization)\b(["']?\s*[:=]\s*)(?:"(?:[^"\\]|\\[\s\S])*(?:"|\\?$)|'(?:[^'\\]|\\[\s\S])*(?:'|\\?$)|[^\s,;]+)/giu;
 const sensitiveHeader = /(\b(?:authorization|proxy-authorization|x-api-key)\b\s*:\s*)[^\r\n]*/giu;
 const bearerCredential = /\bbearer\s+[a-z0-9._~+/=-]+/giu;
 const basicCredential = /\bbasic\s+[a-z0-9._~+/=-]+/giu;

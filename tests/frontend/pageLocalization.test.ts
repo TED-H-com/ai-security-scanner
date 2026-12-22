@@ -707,3 +707,23 @@ test("diagnostic limits count Unicode code points without splitting an astral ch
   assert.equal(displayTechnicalDetail(" ".repeat(16_383) + glyph + "tail"), glyph);
   assert.equal(displayTechnicalDetail(" ".repeat(16_384) + "tail"), undefined);
 });
+
+test("quoted diagnostic fields hide escaped and incomplete values but keep unrelated context", () => {
+  const input = JSON.stringify({ password: 'hidden "embedded" words', status: "retry", Authorization: "hidden auth" });
+  const detail = displayTechnicalDetail(new Error(input));
+  assert.ok(detail);
+  assert.doesNotMatch(detail, /hidden|embedded|words/u);
+  assert.match(detail, /"status":"retry"/u);
+  assert.equal(detail.match(/\[REDACTED\]/gu)?.length, 2);
+  for (const text of [
+    "client_secret='one two three",
+    "'access_token': 'one \\'two\\' three'",
+    'apiKey="one two three\\',
+    'password="one two three' + "a".repeat(17_000) + '"',
+  ]) {
+    const safe = displayTechnicalDetail(text);
+    assert.ok(safe);
+    assert.match(safe, /\[REDACTED\]/u);
+    assert.doesNotMatch(safe, /one|two|three/u);
+  }
+});
