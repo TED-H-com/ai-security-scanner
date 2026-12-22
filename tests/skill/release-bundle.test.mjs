@@ -363,3 +363,17 @@ test('a slow but continuously progressing download has an overall deadline and r
   assert.equal(aborted, true);
   assert.deepEqual(await readdir(f.root), []);
 });
+
+test('download releases reader locks after success and after rejecting oversized input', async t => {
+  const p = packageFixture();
+  for (const fail of [false, true]) {
+    const f = await fixture(t);
+    const response = chunkedResponse(p.bytes);
+    const transfer = downloadReleaseBundle(fail ? { ...p.source, bytes: 1 } : p.source, f.file, {
+      fetch: async () => response,
+    });
+    if (fail) await assert.rejects(transfer, { code: 'size' });
+    else await transfer;
+    assert.equal(response.body.locked, false);
+  }
+});

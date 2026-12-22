@@ -79,11 +79,12 @@ export async function downloadReleaseBundle(source, file, { fetch, signal, stall
       const { value, done } = await waitForData(() => reader.read(), signal, controller, remaining, deadline);
       if (done) break;
       checkAbort(signal);
+      if (!(value instanceof Uint8Array)) reject('network', 'invalid response data');
+      if (!value.byteLength) continue;
+      if (value.byteLength > source.bytes - size) reject('size', 'download size exceeded');
       const chunk = Buffer.from(value);
-      if (!chunk.length) continue;
       lastData = performance.now();
       size += chunk.length;
-      if (size > source.bytes) reject('size', 'download size exceeded');
       hasher.update(chunk);
       for (let position = 0; position < chunk.length;) {
         const { bytesWritten } = await handle.write(chunk, position, chunk.length - position);
@@ -104,7 +105,10 @@ export async function downloadReleaseBundle(source, file, { fetch, signal, stall
     if (created) await unlink(file).catch(() => {});
     if (signal?.aborted || isDiskError(error) || error instanceof ReleaseBundleError) throw error;
     throw new ReleaseBundleError('network', 'download failed');
-  } finally { await handle?.close(); }
+  } finally {
+    reader?.releaseLock();
+    await handle?.close();
+  }
 }
 
 async function readAt(handle, position, size) {
