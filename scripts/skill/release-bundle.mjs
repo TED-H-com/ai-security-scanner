@@ -4,6 +4,7 @@ import { chmod, lstat, mkdir, open, opendir, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createGunzip } from 'node:zlib';
 
+const TAR_CHUNK_BYTES = 64 * 1024;
 const MAX_TAR_BYTES = 1024 ** 3;
 const MAX_BUNDLE_BYTES = 2 * 1024 ** 3;
 const MAX_ENTRIES = 128;
@@ -192,6 +193,11 @@ class TarReader {
     this.buffer = this.buffer.subarray(size);
     return result;
   }
+  async readPayload(remaining) {
+    // Unlike a tar header, a file can be written one available slice at a time.
+    if (!this.buffer.length && !(await this.next())) reject('archive', 'truncated tar');
+    return this.read(Math.min(remaining, this.buffer.length, TAR_CHUNK_BYTES));
+  }
   async finish() {
     do {
       if (this.buffer.some(byte => byte !== 0)) reject('archive', 'data after tar end');
@@ -225,7 +231,7 @@ export async function extractReleaseBundle(packageFile, kind, innerPath, destina
     } else {
       source = createReadStream(packageFile);
     }
-    gunzip = createGunzip();
+    gunzip = createGunzip({ chunkSize: TAR_CHUNK_BYTES });
     source.on('error', error => gunzip.destroy(error));
     const abort = () => { source.destroy(); gunzip.destroy(signal.reason ?? new Error('Aborted')); };
     signal?.addEventListener('abort', abort, { once: true });
@@ -271,7 +277,7 @@ export async function extractReleaseBundle(packageFile, kind, innerPath, destina
         try {
           let left = size;
           while (left) {
-            const bytes = await reader.read(Math.min(left, 65536));
+            const bytes = await reader.readPayload(left);
             if (handle) {
               let position = 0;
               while (position < bytes.length) {
