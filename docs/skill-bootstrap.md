@@ -1,4 +1,8 @@
-# Pinned source bootstrap for development
+# Pinned source bootstrap
+
+For the [agent preview](release/skill-v0.8.0-preview.1.md), pass `--require-prebuilt` to `doctor`, `prepare` and `run`. This requires a clean checkout and release profile. It excludes `--allow-dirty` and `--build-from-source`. Doctor skips compiler checks. On an offline cache miss, prepare once online with the same pin. A local build cannot satisfy this option.
+
+## Development checkout
 
 The development entry is `scripts/skill/bootstrap.mjs`. It builds and verifies a
 native CLI from the trusted product checkout containing that script. Core
@@ -19,7 +23,7 @@ audit or import findings into a case.
 
 ## Delivery status
 
-This is a development entry, not a newly published skill release. The public desktop operator skill and the new core path have [different publication states](release-model.md). A dirty checkout receipt records actual input hashes but is not a retrievable release revision. Use a committed, accessible, verified pin for a future preview; keep `--allow-dirty` for explicitly selected development work. The [prebuilt core](#prebuilt-core-from-a-pinned-release) pins the verified v0.7.1 CLI for Linux x86_64, macOS and Windows x64; a clean checkout with matching build inputs can prepare the core without a Rust or C toolchain.
+The remaining examples describe development mode. The public desktop operator skill and the new core path have [different publication states](release-model.md). A dirty checkout receipt records actual input hashes but is not a retrievable release revision. Use a committed, accessible, verified pin for a future preview; keep `--allow-dirty` for explicitly selected development work. The [prebuilt core](#prebuilt-core-from-a-pinned-release) pins the verified v0.7.1 CLI for Linux x86_64, macOS and Windows x64; a clean checkout with matching build inputs can prepare the core without a Rust or C toolchain.
 
 ## Check and prepare
 

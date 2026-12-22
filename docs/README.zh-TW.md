@@ -2,7 +2,7 @@
 
 [專案網站](https://ted-h-com.github.io/ai-security-scanner/?lang=zh-TW) · [English](README.md)
 
-**最新發布版本仍是 Linux、macOS、Windows 的 v0.7.1 桌面版**，也是初學者的預設入口。公開的操作 skill 協助安裝應用程式、確認準備狀態、引導在視窗中掃描及保存報告。
+使用 Codex 或 Claude Code 時，可選擇[技能預覽版](release/skill-v0.8.0-preview.1.md)，在 Linux x86_64 或 Windows x64 檢查本機資料夾是否含有密鑰。由你本人核准範圍。其他檢查與 macOS 請使用 **v0.7.1 桌面版**。
 
 ## 使用產品
 

@@ -4,25 +4,31 @@ import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { JSDOM } from 'jsdom';
-import { buildOutputs, sha256, stripSampleAdditions } from '../../scripts/build-public-showcase.mjs';
+import { buildOutputs, sha256, stripSampleAdditions, SNAPSHOTS } from '../../scripts/build-public-showcase.mjs';
 
 const root = fileURLToPath(new URL('../../', import.meta.url));
 const read = (path: string) => readFile(resolve(root, path), 'utf8');
 const json = async (path: string) => JSON.parse(await read(path));
-const samplePath = 'docs/samples/v0.4.0/';
 const inventory = new Set(['cloudquery','steampipe','naabu','httpx','syft','agentic-radar']);
+// Every sample snapshot keeps its own source record; v0.4.0 also drives the scanner guide.
+for (const snapshot of SNAPSHOTS) {
+const samplePath = `docs/samples/v${snapshot.version}/`;
 
-test('every frozen adapter has a real format fixture and an attributed sample result', async () => {
+test(`v${snapshot.version}: every frozen adapter has a real format fixture and an attributed sample result`, async () => {
   const [catalog, sources, generation, content, frozenReport] = await Promise.all([
-    json('engines/catalog.json'), json('docs/scanner-guide.sources.json'),
+    json('engines/catalog.json'), json(snapshot.sources),
     json(samplePath+'sample-generation.json'), json('docs/scanner-guide.content.json'),
     read(samplePath+'sample-report-full-en.html'),
   ]);
   const integrated = catalog.filter((e: any) => e.status === 'integrated');
   assert.equal(integrated.length, 25);
   assert.equal(generation.liveTargetContact, false);
-  assert.equal(sources.releaseSourceCommit, content.releaseSourceCommit);
-  assert.equal(generation.productVersion, content.productVersion);
+  assert.equal(sources.productVersion, snapshot.version);
+  assert.equal(generation.productVersion, snapshot.version);
+  if (snapshot === SNAPSHOTS[0]) {
+    assert.equal(sources.releaseSourceCommit, content.releaseSourceCommit);
+    assert.equal(generation.productVersion, content.productVersion);
+  }
   for (const rows of [sources.scanners, content.scanners, generation.sources]) {
     assert.deepEqual(rows.map((s: any) => s.id ?? s.engineId).sort(), integrated.map((s: any) => s.id).sort());
   }
@@ -39,14 +45,14 @@ test('every frozen adapter has a real format fixture and an attributed sample re
     assert.equal(result.adapterVersion, source.adapterVersion);
     assert.equal(sha256(await read(source.fixturePath)), source.fixtureSha256);
     assert.equal(result.fixtureSha256, source.fixtureSha256);
-    assert.ok(Date.parse(source.upstreamRevisionDate) <= Date.parse(content.reviewedAt+'T23:59:59Z'));
+    assert.ok(Date.parse(source.upstreamRevisionDate) <= Date.parse(sources.reviewedAt+'T23:59:59Z'));
     assert.ok(source.readmeUrl.includes(source.sourceRevision));
   }
   assert.equal(generation.sources.reduce((n: number,s: any) => n+s.findings,0), generation.findings);
   assert.equal(generation.sources.reduce((n: number,s: any) => n+s.inventoryObservations,0), generation.inventoryObservations);
 });
 
-test('public additions preserve the original product export bytes and all 25 sources', async () => {
+test(`v${snapshot.version}: public additions preserve the original product export bytes and all 25 sources`, async () => {
   const manifest = await json(samplePath+'manifest.json');
   assert.equal(manifest.exports.length, 4);
   for (const entry of manifest.exports) {
@@ -69,7 +75,7 @@ test('public additions preserve the original product export bytes and all 25 sou
   }
 });
 
-test('redaction changes identity fields without losing report facts or exposing secrets', async () => {
+test(`v${snapshot.version}: redaction changes identity fields without losing report facts or exposing secrets`, async () => {
   for (const locale of ['en','zh-TW']) {
     const redacted = await read(samplePath+`sample-report-redacted-${locale}.html`);
     const full = await read(samplePath+`sample-report-full-${locale}.html`);
@@ -87,6 +93,7 @@ test('redaction changes identity fields without losing report facts or exposing 
     for (const dom of docs) dom.window.close();
   }
 });
+}
 
 test('the published files regenerate from their frozen inputs without changing the standard report', async () => {
   const outputs = await buildOutputs();

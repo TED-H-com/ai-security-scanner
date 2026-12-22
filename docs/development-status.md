@@ -4,7 +4,7 @@
 
 _Updated 2026-12-21._
 
-**The latest release is desktop v0.7.1 for Linux, macOS and Windows.** It remains the default for beginners. Its public operator skill helps install the app, check readiness, guide scans in the app window and save reports.
+With a supported local coding assistant, choose the [skill preview](release/skill-v0.8.0-preview.1.md) for local Gitleaks checks on Linux x86_64 or Windows x64. You approve the scope. Use **desktop v0.7.1** for other checks and macOS.
 
 ## New in development
 

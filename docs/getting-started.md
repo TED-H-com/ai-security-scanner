@@ -2,7 +2,7 @@
 
 [繁體中文](getting-started.zh-TW.md) · [Documentation](README.md)
 
-Use the released **v0.7.1 desktop** for your first scan. The repository operator skill helps you use that app. The new skill-first workflow is still in development; see [availability and release definitions](release-model.md). For an explicitly selected development checkout, use the [pinned bootstrap](skill-bootstrap.md) and its documented capabilities.
+With Codex or Claude Code, choose the [skill preview](release/skill-v0.8.0-preview.1.md) for local Gitleaks checks on Linux x86_64 or Windows x64. You approve the scope. Use **desktop v0.7.1** for other checks and macOS.
 
 ## From New scan to an HTML report
 
@@ -46,7 +46,7 @@ Launch **ai-security-scanner** after installation. The app prepares its own scan
 
 ## Use with an Agent Skill
 
-Scans run in the desktop app on your own computer, and **Start** is a button in the app window. An agent on the same computer can install the app, check that the computer is ready to scan, guide you through the app, explain the results, and save the HTML report through the app's CLI. It installs the release above; it does not build this repository.
+For the desktop route, start in the app window. Scans run in the desktop app on your own computer, and **Start** is a button in the app window. An agent on the same computer can install the app, check that the computer is ready to scan, guide you through the app, explain the results, and save the HTML report through the app's CLI. It installs the release above; it does not build this repository.
 
 Open this checkout in **Claude Code** or **Codex** and use the repository's `ai-security-scanner` skill: [Claude Code instructions](../.claude/skills/ai-security-scanner/SKILL.md) · [Codex instructions](../.codex/skills/ai-security-scanner/SKILL.md). Both copies are generated from the [canonical skill](../skills/ai-security-scanner/SKILL.md). If your host does not discover the repository copy, explicitly open the linked instructions. Keep the checkout available: the skill depends on its product guides.
 

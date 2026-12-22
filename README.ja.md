@@ -8,9 +8,26 @@
 
 現在の v0.7.1 デスクトップアプリは、選択した対象に適切なツールを使い、結果をまとめます。1 つのフォルダーやサイトから始めることも、IT 環境の複数の資産をまとめて調べることもできます。
 
-**最新リリースは Linux・macOS・Windows 向けのデスクトップ v0.7.1 です。** 初めて使う方の標準経路です。公開済みの操作用スキルは、アプリのインストール、準備状況の確認、アプリ画面でのスキャンの案内、レポート保存を支援します。
+**Codex または Claude Code でローカルフォルダーのシークレットを確認できます。** [スキルのプレビュー版](docs/release/skill-v0.8.0-preview.1.md) は Linux x86_64 と Windows x64 で Gitleaks を使います。その他の検査や macOS ではデスクトップ版 v0.7.1 を使ってください。
 
-## 最初のスキャン
+## アシスタントで最初のスキャン（Linux・Windows プレビュー）
+
+Node.js 24 と Git を用意し、検査対象とは別の場所にスキャナーを取得します。HEAD が[リリースノート](https://github.com/TED-H-com/ai-security-scanner/releases/tag/skill-v0.8.0-preview.1)のコミットと一致することを確認し、その完全な値で `FULL_COMMIT` を置き換えます。`PRIVATE_CACHE` には両方のプロジェクトの外にある非公開ディレクトリを指定します。
+
+```sh
+git clone --branch skill-v0.8.0-preview.1 --depth 1 https://github.com/TED-H-com/ai-security-scanner.git scanner-preview
+cd scanner-preview
+git rev-parse HEAD
+node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMIT --cache-dir PRIVATE_CACHE
+```
+
+アシスタントで `scanner-preview` を開き、次のように依頼します。
+
+> ai-security-scanner のプレビュー版で指定したフォルダーのシークレットを検査して。承認する範囲を先に見せて、完了後に機密情報を隠した HTML レポートを保存して。
+
+[起動処理](docs/skill-bootstrap.md) は v0.7.1 コアを検証して Gitleaks を準備します。利用者本人が承認した後、フォアグラウンドで検査し、共通レポートに結果をまとめます。`--require-prebuilt` は対応する配布版がない場合に停止します。Linux で 287 個のビルド入力を検証した時間の中央値は、各 7 回の計測で 2.85 秒から 2.23 秒に短縮されました。
+
+## デスクトップアプリで最初のスキャン
 
 1. Windows・macOS・Linux 向けの [v0.7.1 をダウンロード](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.7.1)し、[インストール手順（英語）](docs/getting-started.md#install)に従います。スキャンツールはアプリが準備するため、Docker は不要です。
 2. **Settings → 日本語** で日本語に切り替えます。**自分の環境をスキャン**、**ウェブサイトをチェック**、**コード・AI プロジェクトをチェック**を選び、フォルダー、URL、社内システムを追加します。
@@ -127,9 +144,9 @@ v0.4.1 以降の完成済みの更新をまとめ、Linux のビルドと依存�
 
 ### サンプルを見る
 
-[英語のサンプルレポートを開く](https://ted-h-com.github.io/ai-security-scanner/samples/v0.4.0/sample-report-redacted-en.html)、または[言語と開示範囲を選ぶ](https://ted-h-com.github.io/ai-security-scanner/sample-reports.html?lang=ja)。
+[英語のサンプルレポートを開く](https://ted-h-com.github.io/ai-security-scanner/samples/v0.7.1/sample-report-redacted-en.html)、または[言語と開示範囲を選ぶ](https://ted-h-com.github.io/ai-security-scanner/sample-reports.html?lang=ja)。
 
-25 個のツールの模擬データで、62 件の検出結果と 42 件の資産情報を紹介しています。実在する企業の安全性ではなくレポートの形式を示す例です。資産情報はセキュリティ問題とは分けて表示します。[サンプルの作成方法（英語）](docs/samples/v0.4.0/README.md)。
+25 個のツールの模擬データで、62 件の検出結果と 42 件の資産情報を紹介しています。実在する企業の安全性ではなくレポートの形式を示す例です。資産情報はセキュリティ問題とは分けて表示します。[サンプルの作成方法（英語）](docs/samples/v0.7.1/README.md)。
 
 実際のスキャンについては、[プロジェクトを修正して再確認した例](https://ted-h-com.github.io/ai-security-scanner/check-fixes-demo.html?lang=ja)をご覧ください。修正前 13 件、修正後 8 件の問題と、その変化を確認できます。
 

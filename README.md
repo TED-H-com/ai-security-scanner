@@ -8,9 +8,26 @@ Find security problems in your code, websites and company systems. Get one repor
 
 The current v0.7.1 desktop app selects suitable security tools and brings their results together. You can start with one folder or website, or check several parts of your IT environment at once.
 
-**The latest release is desktop v0.7.1 for Linux, macOS and Windows.** It remains the default for beginners. Its public operator skill helps install the app, check readiness, guide scans in the app window and save reports.
+**Check a local folder for secrets with Codex or Claude Code.** The [skill preview](docs/release/skill-v0.8.0-preview.1.md) uses Gitleaks on Linux x86_64 and Windows x64. For other checks or macOS, use desktop v0.7.1.
 
-## Run your first scan
+## Run your first scan with an assistant (Linux and Windows preview)
+
+With Node.js 24 and Git, clone the scanner separately from the project you want to check. Compare HEAD with the full commit in the [release notes](https://github.com/TED-H-com/ai-security-scanner/releases/tag/skill-v0.8.0-preview.1). Use that value for `FULL_COMMIT` and a private directory outside both projects for `PRIVATE_CACHE`.
+
+```sh
+git clone --branch skill-v0.8.0-preview.1 --depth 1 https://github.com/TED-H-com/ai-security-scanner.git scanner-preview
+cd scanner-preview
+git rev-parse HEAD
+node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMIT --cache-dir PRIVATE_CACHE
+```
+
+Open `scanner-preview` in your assistant and ask
+
+> Use the ai-security-scanner preview to check the folder I select for secrets. Show me the exact scope for my approval. After the scan, save a redacted HTML report.
+
+The [bootstrap](docs/skill-bootstrap.md) verifies the v0.7.1 core and prepares Gitleaks. Only you approve access. The foreground scan feeds the shared report. With `--require-prebuilt`, a missing pin stops the command before a local build. On Linux, checking 287 build inputs took 2.23 s instead of 2.85 s at the median of seven runs.
+
+## Run your first scan in the desktop app
 
 1. [Download v0.7.1](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.7.1) for Windows, macOS or Linux and [follow the install steps](docs/getting-started.md#install). The app prepares its scanning tools; you do not need to install Docker.
 2. Open the app and choose **Scan my environment**, **Check a website**, or **Check code or an AI project**. Add the folders, URLs or internal systems you want to check.
@@ -123,9 +140,9 @@ You can reopen reports, compare compatible scans and share an English or Traditi
 
 ### See an example
 
-[Open the example report](https://ted-h-com.github.io/ai-security-scanner/samples/v0.4.0/sample-report-redacted-en.html), or [choose another language or disclosure level](https://ted-h-com.github.io/ai-security-scanner/sample-reports.html).
+[Open the example report](https://ted-h-com.github.io/ai-security-scanner/samples/v0.7.1/sample-report-redacted-en.html), or [choose another language or disclosure level](https://ted-h-com.github.io/ai-security-scanner/sample-reports.html).
 
-These examples use simulated data: 62 findings and 42 inventory observations across all 25 tools. They show the report format, not the security of a real company. Inventory is listed separately from security problems. [How the examples were made](docs/samples/v0.4.0/README.md).
+These examples use simulated data: 62 findings and 42 inventory observations across all 25 tools. They show the report format, not the security of a real company. Inventory is listed separately from security problems. [How the examples were made](docs/samples/v0.7.1/README.md).
 
 For a real scan, see [a project fixed and checked again](https://ted-h-com.github.io/ai-security-scanner/check-fixes-demo.html): 13 problems before the fix, 8 after, and what changed between them.
 
