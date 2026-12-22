@@ -5,11 +5,9 @@ import { realpath } from 'node:fs/promises';
 import {
   BootstrapError,
   doctorBootstrap,
-  loadPreparedBootstrap,
   parseBootstrapArguments,
   prepareBootstrap,
-  runPrepared,
-  validateRunArguments,
+  runBootstrap,
 } from './bootstrap-core.mjs';
 
 export function printBootstrapError(error, write = process.stderr.write.bind(process.stderr)) {
@@ -34,14 +32,10 @@ export async function main(argv = process.argv.slice(2)) {
       process.stdout.write(`${JSON.stringify(result)}\n`);
       return result.ready ? 0 : 4;
     }
-    if (options.command === 'run') validateRunArguments(options.cliArguments);
-    const result = options.command === 'run' ? await loadPreparedBootstrap(options) : await prepareBootstrap(options);
-    if (options.command === 'prepare') {
-      process.stdout.write(`${JSON.stringify(result)}\n`);
-      return 0;
-    }
-    process.stderr.write(`Scanner core ${result.cache_hit ? 'reused' : 'prepared'}: ${result.cache_key}\n`);
-    return await runPrepared(result, options.cliArguments);
+    if (options.command === 'run') return await runBootstrap(options);
+    const result = await prepareBootstrap(options);
+    process.stdout.write(`${JSON.stringify(result)}\n`);
+    return 0;
   } catch (error) {
     printBootstrapError(error);
     return error instanceof BootstrapError ? error.exitCode : 4;

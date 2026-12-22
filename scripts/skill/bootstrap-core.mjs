@@ -1024,7 +1024,13 @@ async function verifyEntryFiles(entry, expected, deps) {
 async function verifyEntry(entry, expected, deps) {
   const receipt = await verifyEntryFiles(entry, expected, deps);
   const executable = join(entry, 'bin', `${CORE_BIN}${deps.platform === 'win32' ? '.exe' : ''}`);
+  const before = await lstat(executable, { bigint: true });
   const identity = await readAndValidateEntryIdentity(executable, expected, deps);
+  const after = await lstat(executable, { bigint: true });
+  if (before.dev !== after.dev || before.ino !== after.ino || before.size !== after.size
+      || before.ctimeNs !== after.ctimeNs || before.mtimeNs !== after.mtimeNs) {
+    fail('cache_file_changed', 'The cached executable changed during its identity check.');
+  }
   if (canonical(identity) !== canonical(receipt.build_identity)) fail('artifact_identity_mismatch', 'The cached binary identity changed since its receipt was recorded.');
   return { receipt, executable };
 }
@@ -1610,6 +1616,17 @@ export async function invokeRuntimePreparation(executable, options, { environmen
   return value;
 }
 
+// The CLI dispatches directly after admission. Callers holding a previously
+// returned result must use runPrepared, which revalidates it at time of use.
+export async function runBootstrap(options, overrides = {}) {
+  const { args, parentControl } = preparedCommandArguments(options.cliArguments);
+  const result = await loadPreparedBootstrap(options, overrides);
+  process.stderr.write(`Scanner core reused: ${result.cache_key}\n`);
+  return invokeCoreCommand(overrides.commandExecutable ?? result.executable, args, {
+    environment: overrides.environment, parentControl, argvPrefix: overrides.argvPrefix,
+  });
+}
+
 export async function runPrepared(result, argv, overrides = {}) {
   const { args, parentControl } = preparedCommandArguments(argv);
   const deps = dependencies(overrides);
@@ -1622,7 +1639,7 @@ export async function runPrepared(result, argv, overrides = {}) {
     ...(result.receipt.cache_identity.prebuilt ? { prebuilt: result.receipt.cache_identity.prebuilt } : {}),
   };
   const verified = await verifyEntry(result.entry_directory, expected, { ...deps, environment: withoutProductSourceOverrides(deps.environment) });
-  return invokeCoreCommand(overrides.commandExecutable ?? verified.executable, args, { environment: withoutProductSourceOverrides(deps.environment), parentControl, argvPrefix: overrides.argvPrefix ?? [] });
+  return invokeCoreCommand(overrides.commandExecutable ?? verified.executable, args, { environment: deps.environment, parentControl, argvPrefix: overrides.argvPrefix ?? [] });
 }
 
 export function invokeCoreCommand(executable, args, { environment = process.env, parentControl = false, argvPrefix = [] } = {}) {
@@ -1632,7 +1649,7 @@ export function invokeCoreCommand(executable, args, { environment = process.env,
   // Windows job teardown). The child stays referenced until close.
   return new Promise((resolvePromise, reject) => {
     const child = spawn(executable, [...argvPrefix, ...args], {
-      shell: false, env: environment, windowsHide: true,
+      shell: false, env: withoutProductSourceOverrides(environment), windowsHide: true,
       stdio: parentControl ? ['pipe', 'inherit', 'inherit'] : 'inherit',
       detached: parentControl,
     });

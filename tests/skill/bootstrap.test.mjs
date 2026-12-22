@@ -1573,3 +1573,21 @@ test('a multi-chunk executable is hashed in full without reading it into one buf
     syncBuiltinESMExports();
   }
 });
+
+test('immediate run validates the cached core once and refuses a change during its identity probe', async t => {
+  const f = await fixture(t);
+  const result = await prepareBootstrap(f.options, f.deps);
+  const options = { ...f.options, command: 'run', cliArguments: ['--data-dir', join(f.root, 'data'), '17'] };
+  const deps = { ...f.deps, commandExecutable: process.execPath, argvPrefix: [result.executable] };
+  const before = f.state.identities;
+  assert.equal(await bootstrapCore.runBootstrap(options, deps), 17);
+  assert.equal(f.state.identities - before, 1);
+  await assert.rejects(bootstrapCore.runBootstrap(options, {
+    ...deps,
+    readIdentity: async executable => {
+      const identity = await deps.readIdentity(executable);
+      await writeFile(executable, 'changed while running the identity probe');
+      return identity;
+    },
+  }), { code: 'cache_file_changed' });
+});
