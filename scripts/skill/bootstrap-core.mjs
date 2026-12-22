@@ -391,7 +391,7 @@ async function privateDirectory(path, create = false) {
   return true;
 }
 
-async function regularBytes(path, limit = MAX_RECEIPT_BYTES, allowHardlinks = false) {
+async function readRegular(path, limit = MAX_RECEIPT_BYTES, { digestOnly = false, allowHardlinks = false } = {}) {
   const before = await lstat(path);
   if (!before.isFile() || before.isSymbolicLink() || (!allowHardlinks && before.nlink !== 1) || before.size > limit) {
     fail('unsafe_cache_file', `Expected a bounded regular file without links: ${path}`);
@@ -402,17 +402,27 @@ async function regularBytes(path, limit = MAX_RECEIPT_BYTES, allowHardlinks = fa
     if (!opened.isFile() || (!allowHardlinks && opened.nlink !== 1) || opened.dev !== before.dev || opened.ino !== before.ino || opened.size !== before.size) {
       fail('cache_file_changed', 'A cache file changed while it was being opened.');
     }
-    const bytes = await handle.readFile();
-    const after = await handle.stat();
-    if (bytes.length > limit || after.size !== opened.size || after.mtimeMs !== opened.mtimeMs || after.ctimeMs !== opened.ctimeMs) {
+    const digest = digestOnly ? createHash('sha256') : null;
+    const buffer = Buffer.allocUnsafe(digest ? Math.min(opened.size, 1024 * 1024) : opened.size);
+    let offset = 0;
+    while (offset < opened.size) {
+      const length = Math.min(buffer.length, opened.size - offset);
+      const { bytesRead } = await handle.read(buffer, digest ? 0 : offset, length, offset);
+      if (!bytesRead) fail('cache_file_changed', 'A cache file ended before its expected size.');
+      if (digest) digest.update(buffer.subarray(0, bytesRead));
+      offset += bytesRead;
+    }
+    const after = await lstat(path);
+    if (after.dev !== opened.dev || after.ino !== opened.ino || after.size !== opened.size
+        || after.mtimeMs !== opened.mtimeMs || after.ctimeMs !== opened.ctimeMs) {
       fail('cache_file_changed', 'A cache file changed while it was being read.');
     }
-    return bytes;
+    return digest ? { sha256: digest.digest('hex'), size: opened.size, mode: opened.mode } : buffer;
   } finally { await handle.close(); }
 }
 
 async function readJson(path) {
-  try { return JSON.parse((await regularBytes(path)).toString('utf8')); }
+  try { return JSON.parse((await readRegular(path)).toString('utf8')); }
   catch (error) {
     if (error instanceof BootstrapError || error.code === 'ENOENT') throw error;
     fail('invalid_cache_metadata', `Invalid cache metadata: ${path}`);
@@ -501,7 +511,7 @@ async function releaseBundleState(cacheDir, entry, sourceRoot) {
     const bundles = join(root, 'managed-bundles');
     const final = join(bundles, entry.manifest_sha256);
     if (!(await privateDirectory(bundles)) || !(await privateDirectory(final))) return 'downloadable';
-    if (hash(await regularBytes(join(final, 'manifest.json'), 262144)) === entry.manifest_sha256) return 'cached';
+    if (hash(await readRegular(join(final, 'manifest.json'), 262144)) === entry.manifest_sha256) return 'cached';
   } catch { /* Doctor only reports a safe, readable cache hit. */ }
   return 'downloadable';
 }
@@ -671,7 +681,7 @@ async function validatePinnedInputs(sourceRoot, revision, manifest) {
   }));
   let changed = false;
   for (const [path, file] of files) {
-    const bytes = await regularBytes(join(sourceRoot, path), 32 * 1024 * 1024);
+    const bytes = await readRegular(join(sourceRoot, path), 32 * 1024 * 1024);
     if (file.sha256 && hash(bytes) !== file.sha256) fail('source_changed', 'The controlled source changed while its Git identity was being checked.');
     const entry = entries.get(path);
     const object = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
@@ -767,8 +777,8 @@ async function executableIdentity(program, environment) {
   for (const candidate of candidates) {
     if (!(await safeStat(candidate))) continue;
     const resolved = await realpath(candidate);
-    const bytes = await regularBytes(resolved, 512 * 1024 * 1024, true);
-    return { path: resolved, sha256: hash(bytes) };
+    const { sha256 } = await readRegular(resolved, 512 * 1024 * 1024, { digestOnly: true, allowHardlinks: true });
+    return { path: resolved, sha256 };
   }
   fail('tool_unavailable', `The required build tool is not on PATH: ${program}`);
 }
@@ -777,7 +787,7 @@ async function runtimeReferences(sourceRoot) {
   const files = ['runtime/upstreams.lock.json', 'runtime/managed-egress-gateway.json', 'engines/catalog.json', 'engines/upstreams.lock.json'];
   const references = [];
   for (const path of files) {
-    if (await safeStat(join(sourceRoot, path))) references.push({ path, sha256: hash(await regularBytes(join(sourceRoot, path), 32 * 1024 * 1024)) });
+    if (await safeStat(join(sourceRoot, path))) references.push({ path, sha256: hash(await readRegular(join(sourceRoot, path), 32 * 1024 * 1024)) });
   }
   return { prepared: false, lock_references: references, reason: 'Core preparation does not prepare scanner helpers, runtime images, or provider execution.' };
 }
@@ -904,7 +914,7 @@ function prebuiltUnavailable(hasPin) {
 async function recipeDigest(sourceRoot) {
   const inputs = [];
   for (const path of RECIPE_FILES) {
-    inputs.push({ path, sha256: hash(await regularBytes(join(sourceRoot, path), 2 * 1024 * 1024)) });
+    inputs.push({ path, sha256: hash(await readRegular(join(sourceRoot, path), 2 * 1024 * 1024)) });
   }
   return hash(canonical({ version: RECIPE, inputs }));
 }
@@ -976,10 +986,9 @@ async function artifactRecord(entry, binary, platform) {
   const name = `${binary}${platform === 'win32' ? '.exe' : ''}`;
   const path = `bin/${name}`;
   const absolute = join(entry, 'bin', name);
-  const bytes = await regularBytes(absolute, 1024 * 1024 * 1024);
-  const stat = await lstat(absolute);
-  if (bytes.length === 0 || (platform !== 'win32' && (stat.mode & 0o111) === 0)) fail('invalid_artifact', 'The core artifact is empty or is not executable.');
-  return { name: binary, path, sha256: hash(bytes), size: bytes.length };
+  const { size, mode, sha256 } = await readRegular(absolute, 1024 * 1024 * 1024, { digestOnly: true });
+  if (size === 0 || (platform !== 'win32' && (mode & 0o111) === 0)) fail('invalid_artifact', 'The core artifact is empty or is not executable.');
+  return { name: binary, path, sha256, size };
 }
 
 async function verifyEntryFiles(entry, expected, deps) {
@@ -1106,7 +1115,7 @@ async function downloadPrebuiltCore(entry, staging, signal, deps) {
     fail('prebuilt_core_download_failed', `Could not download the prebuilt scanner core (${error.message || 'download failed'}). Check the network connection and run prepare again, ${buildFromSourceHint('or pass')}`);
   }
   if (signal.aborted) throw new BootstrapError('interrupted', 'Core preparation was interrupted.', signal.reason.exitCode);
-  const bytes = await regularBytes(downloaded, 1024 * 1024 * 1024);
+  const bytes = await readRegular(downloaded, 1024 * 1024 * 1024);
   if (bytes.length !== source.bytes || hash(bytes) !== source.sha256) {
     fail('prebuilt_core_digest_mismatch', `The downloaded prebuilt scanner core did not match its pinned size and checksum. ${buildFromSourceHint()}`);
   }
@@ -1219,7 +1228,7 @@ export async function prepareBootstrap(options, overrides = {}) {
           // Cargo may hardlink this public output to target/.../deps. Both paths
           // belong to this controlled build; the published cache receives bytes
           // in a new, single-link file and retains strict link checks on reuse.
-          const bytes = await regularBytes(built, 1024 * 1024 * 1024, true);
+          const bytes = await readRegular(built, 1024 * 1024 * 1024, { allowHardlinks: true });
           await writeFile(join(complete, 'bin', name), bytes, { flag: 'wx', mode: 0o700 });
         }
       }

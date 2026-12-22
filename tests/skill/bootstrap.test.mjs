@@ -1547,3 +1547,29 @@ test('a partial owner write releases the new cache lock and a retry can prepare'
   await prepareBootstrap(f.options, f.deps);
   assert.equal(f.state.builds, 1);
 });
+
+test('a multi-chunk executable is hashed in full without reading it into one buffer', async t => {
+  const f = await fixture(t);
+  f.state.runtimeScript = '// ' + 'a'.repeat(3 * 1024 * 1024 + 17);
+  const result = await prepareBootstrap(f.options, f.deps);
+  const bytes = await readFile(result.executable);
+  assert.equal(result.receipt.artifacts[0].sha256, digest(bytes));
+  const fs = (await import('node:fs/promises')).default;
+  const { syncBuiltinESMExports } = await import('node:module');
+  const open = fs.open;
+  t.mock.method(fs, 'open', async (path, ...args) => {
+    const file = await open(path, ...args);
+    if (path === result.executable) file.readFile = () => assert.fail('whole executable buffered');
+    return file;
+  });
+  syncBuiltinESMExports();
+  try {
+    await bootstrapCore.loadPreparedBootstrap(f.options, f.deps);
+    bytes[bytes.length - 1] ^= 1;
+    await writeFile(result.executable, bytes);
+    await assert.rejects(bootstrapCore.loadPreparedBootstrap(f.options, f.deps), { code: 'artifact_digest_mismatch' });
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+});
