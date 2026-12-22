@@ -2,7 +2,7 @@
 
 [English](release-model.md) · [文件](README.zh-TW.md)
 
-發布狀態查核日期：2026-12-21。桌面 v0.7.1 已發布，完整 skill 主入口仍在開發中。
+使用 Codex 或 Claude Code 時，可選擇[技能預覽版](release/skill-v0.8.0-preview.1.md)，在 Linux x86_64 或 Windows x64 檢查本機資料夾是否含有密鑰。由你本人核准範圍。其他檢查與 macOS 請使用 **v0.7.1 桌面版**。
 
 ## 目前可取得的內容
 
@@ -10,7 +10,7 @@
 | --- | --- | --- |
 | 桌面版 | [v0.7.1 正式版](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.7.1)，2026 年 12 月 18 日發布 | Windows、macOS、Linux 安裝檔，以及既有桌面掃描與報告流程。 |
 | 儲存庫操作 skill | [指引已公開](https://github.com/TED-H-com/ai-security-scanner/blob/main/.codex/skills/ai-security-scanner/SKILL.md)，另有相同的 Claude Code 版本 | 協助安裝及操作桌面版、解讀結果、匯出報告。可以稱為「已公開的儲存庫 skill」。 |
-| 新的 skill 主流程與 bootstrap | 核心已包含於 v0.7.1；完整 skill 主入口尚未發布 | 前景掃描、所選引擎準備、報告保存、案件封存還原，以及 Cloudflare 資料驗證與保存。須明確選擇開發 checkout。 |
+| Skill 預覽版 | [固定版本與驗證範圍](release/skill-v0.8.0-preview.1.md) | 驗證 v0.7.1 核心，在已核准的資料夾執行 Gitleaks 並匯出報告。 |
 | Plugin 目錄上架 | 儲存庫公開並不能證明已上架 | 屬於另一個分發管道；沒有實際 listing，就不能宣稱已上架或通過平台審核。 |
 
 [v0.7.1 交付紀錄](release/v0.7.1.md#繁體中文)記錄精確來源、公開檔案與驗證。原始碼公開及核心可下載，本身不代表完整 skill 新手流程已受支援。
@@ -32,7 +32,7 @@ OpenAI 官方文件將本機／儲存庫 skill 與透過 plugin 的廣泛分發�
 
 ## 新流程現在適合怎麼發布
 
-下一次 skill 交付可稱為 **Skill 預覽版**，記錄實測的固定入口、支援範圍及先決條件；目前尚未宣布。[Bootstrap 驗證紀錄](skill-bootstrap.md#november-9-selected-engine-and-real-scan-validation)已有 Linux 上的真正 Gitleaks 掃描、秘密值遮蔽、報告交付與封存還原，但尚不能證明全部掃描器、資產類型與平台。
+使用 Codex 或 Claude Code 時，可選擇[技能預覽版](release/skill-v0.8.0-preview.1.md)，在 Linux x86_64 或 Windows x64 檢查本機資料夾是否含有密鑰。由你本人核准範圍。其他檢查與 macOS 請使用 **v0.7.1 桌面版**。
 
 目前 source 已有前景執行／復原、所選引擎映像準備、共用報告快照、合併原始附件，以及既有案件 domain 的完整封存還原。Cloudflare 原始碼稽核可由宿主從準備、定稿、案件入案一路完成並納入共用報告，已入案稽核也會保存在完整封存中。完整能力與證據見[開發狀態](development-status.zh-TW.md)。
 

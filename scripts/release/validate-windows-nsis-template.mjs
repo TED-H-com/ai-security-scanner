@@ -20,8 +20,8 @@ const PINNED_UPSTREAM = Object.freeze({
     "https://raw.githubusercontent.com/tauri-apps/tauri/tauri-cli-v2.12.4/crates/tauri-bundler/src/bundle/windows/nsis/installer.nsi",
   upstreamSha256: "d00089d3b1a2c4a30d7b6e098079100cb8f25e980f84d4515aca4597b95e967d",
   patchContract:
-    "ai-security-scanner.windows-runtime-cache-prerequisite-version-neutral-repair-and-bounded-uninstall/v8",
-  vendoredSha256: "11ec7d38d1588c6f654c62f7fc87c5a5d82d24d2b26fffbe0715a292b42d255a",
+    "ai-security-scanner.windows-runtime-cache-prerequisite-version-neutral-repair-and-bounded-uninstall/v9",
+  vendoredSha256: "0b1375802687c6726876fbdc5ecf0e3ff6d38b960dc4a1e55962043b9556b319",
 });
 
 function assert(condition, message) {
@@ -126,6 +126,26 @@ function reconstructPinnedUpstream(vendored) {
         "",
       ]),
       upstream: "",
+    },
+    {
+      label: "2.13 target and character set",
+      patched: "Target {{installer_target}}\nUnicode {{unicode}}",
+      upstream: "Unicode true",
+    },
+    {
+      label: "2.13 plugin discovery",
+      patched: "{{#if signed_plugins_path}}\n!addplugindir \"{{signed_plugins_path}}\"\n{{else}}\n{{#each additional_plugins_paths}}\n!addplugindir \"{{this}}\"\n{{/each}}\n{{/if}}\n\n",
+      upstream: "{{#if signed_plugins_path}}\n!addplugindir \"{{signed_plugins_path}}\"\n{{/if}}\n\n",
+    },
+    {
+      label: "obsolete single plugin path",
+      patched: "!define ALLOWDOWNGRADES",
+      upstream: "!define ADDITIONALPLUGINSPATH \"{{additional_plugins_path}}\"\n!define ALLOWDOWNGRADES",
+    },
+    {
+      label: "obsolete plugin registration",
+      patched: "; Uninstaller signing command",
+      upstream: "# additional plugins\n!addplugindir \"${ADDITIONALPLUGINSPATH}\"\n\n; Uninstaller signing command",
     },
     {
       label: "repair state variables",
@@ -1841,8 +1861,8 @@ export async function validateWindowsNsisTemplate() {
     "the fixed NSIS installer coordinator CLI is not packaged as an installed Windows sidecar",
   );
   assert(
-    packageLock.packages?.["node_modules/@tauri-apps/cli"]?.version === "2.12.4",
-    "reviewed NSIS template is not paired with the pinned Tauri CLI 2.12.4",
+    packageLock.packages?.["node_modules/@tauri-apps/cli"]?.version === "2.13.1",
+    "reviewed NSIS template is not paired with the pinned Tauri CLI 2.13.1",
   );
   assert(sha256(vendored) === provenance.vendoredSha256, "vendored NSIS template digest changed");
   for (const noticeMarker of [

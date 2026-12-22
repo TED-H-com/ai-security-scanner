@@ -13,7 +13,7 @@ use reqwest::blocking::{Client, Response};
 use reqwest::header::{ACCEPT_ENCODING, CONTENT_RANGE, RANGE};
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use sha2::{Digest, Sha256};
-use ssh_key::{Algorithm, LineEnding, PrivateKey, PublicKey, rand_core::OsRng};
+use ssh_key::{Algorithm, LineEnding, PrivateKey, PublicKey, private::Ed25519Keypair};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::{OsStr, OsString};
 use std::fs::{self, File, OpenOptions};
@@ -8579,7 +8579,7 @@ fn mark_windows_file_handle_for_deletion(file: &File) -> io::Result<()> {
         FILE_DISPOSITION_INFO, FileDispositionInfo, SetFileInformationByHandle,
     };
 
-    let disposition = FILE_DISPOSITION_INFO { DeleteFile: true };
+    let disposition = FILE_DISPOSITION_INFO { DeleteFile: 1 };
     // SAFETY: file was opened through the exact staging name with DELETE
     // access; disposition is a fully initialized input buffer of the declared
     // size. Deletion is applied to that opened link when the handle closes.
@@ -8896,8 +8896,8 @@ fn inspect_managed_ssh_identity(private_key_path: &Path) -> AppResult<ManagedSsh
     if private_key.is_encrypted()
         || private_key.algorithm() != Algorithm::Ed25519
         || public_key.algorithm() != Algorithm::Ed25519
-        || private_key.comment() != MANAGED_SSH_KEY_COMMENT
-        || public_key.comment() != MANAGED_SSH_KEY_COMMENT
+        || private_key.comment().as_bytes() != MANAGED_SSH_KEY_COMMENT.as_bytes()
+        || public_key.comment().as_bytes() != MANAGED_SSH_KEY_COMMENT.as_bytes()
         || private_key.public_key().key_data() != public_key.key_data()
     {
         return Ok(ManagedSshIdentityState::Invalid);
@@ -9232,9 +9232,12 @@ fn generate_managed_ssh_identity(private_key_path: &Path) -> AppResult<()> {
         managed_ssh_identity_temporary_paths(private_key_path)?;
     cleanup_managed_ssh_identity_temporaries(private_key_path)?;
 
-    let mut private_key = PrivateKey::random(&mut OsRng, Algorithm::Ed25519).map_err(|_| {
+    let mut seed = Zeroizing::new([0u8; 32]);
+    getrandom::fill(seed.as_mut()).map_err(|_| {
         AppError::Runtime("managed runtime Ed25519 SSH identity generation failed".into())
     })?;
+    let mut private_key = PrivateKey::from(Ed25519Keypair::from_seed(&seed));
+    drop(seed);
     private_key.set_comment(MANAGED_SSH_KEY_COMMENT);
     let private_encoding = private_key.to_openssh(LineEnding::LF).map_err(|_| {
         AppError::Runtime("managed runtime OpenSSH private key encoding failed".into())
@@ -21851,7 +21854,10 @@ mod tests {
         assert!(!private_key.is_encrypted());
         assert_eq!(public_key.algorithm(), Algorithm::Ed25519);
         assert_eq!(private_key.public_key().key_data(), public_key.key_data());
-        assert_eq!(private_key.comment(), MANAGED_SSH_KEY_COMMENT);
+        assert_eq!(
+            private_key.comment().as_bytes(),
+            MANAGED_SSH_KEY_COMMENT.as_bytes()
+        );
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;

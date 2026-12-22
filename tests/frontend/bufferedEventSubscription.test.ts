@@ -136,3 +136,108 @@ test("closing during registration unlistens both ready and late subscriptions wi
   assert.deepEqual(cleaned.sort(), ["early", "late"]);
   assert.equal(reconciliations, 0);
 });
+
+test("one broken native teardown does not strand siblings or mask the startup error", async (t) => {
+  const warning = t.mock.method(console, "warn", () => undefined);
+  let cleaned = 0;
+  const lifecycle = subscribeAllThenReconcile({
+    subscriptions: [
+      async () => () => { throw new Error("sync teardown"); },
+      async () => async () => { throw new Error("async teardown"); },
+      async () => () => { cleaned += 1; },
+    ],
+    reconcile: async () => { throw new Error("read failed"); },
+  });
+  await assert.rejects(lifecycle.ready, /read failed/u);
+  lifecycle.close();
+  assert.equal(cleaned, 1);
+  assert.equal(warning.mock.callCount(), 2);
+});
+
+test("a failed registration releases siblings even while context or other listeners are pending", async () => {
+  for (const failing of ["context", "listener"]) {
+    const pending = deferred<() => void>();
+    const never = deferred<string>();
+    const failure = new Error(failing);
+    let cleaned = 0;
+    const subscription = subscribeBufferedEvents({
+      eventNames: ["early", "late", "other"],
+      loadContext: () => failing === "context" ? Promise.reject(failure) : never.promise,
+      listen: async (name) => {
+        if (name === "early") return () => { cleaned += 1; };
+        if (name === "other" && failing === "listener") throw failure;
+        return pending.promise;
+      },
+      adapt: () => 1,
+      handle: () => assert.fail("failed subscriptions cannot deliver events"),
+    });
+    await assert.rejects(subscription, (error) => error === failure);
+    assert.equal(cleaned, 1);
+    pending.resolve(() => { cleaned += 1; });
+    await new Promise<void>((resolve) => setImmediate(resolve));
+    assert.equal(cleaned, failing === "context" ? 3 : 2);
+  }
+});
+
+test("closing the desktop cancels pending scan setup without waiting for manifests", { timeout: 2000 }, async () => {
+  const never = deferred<string>();
+  let cleaned = 0;
+  let emitted = 0;
+  const lifecycle = subscribeAllThenReconcile({
+    subscriptions: [
+      (signal) => subscribeBufferedEvents({
+        signal,
+        eventNames: ["progress", "finished"],
+        loadContext: () => never.promise,
+        listen: async (_event, callback) => {
+          callback(1);
+          return () => { cleaned += 1; };
+        },
+        adapt: () => 1,
+        handle: () => { emitted += 1; },
+      }),
+    ],
+    reconcile: async () => assert.fail("cannot read state after unmount"),
+  });
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  lifecycle.close();
+  assert.equal(cleaned, 2);
+  await lifecycle.ready;
+  never.resolve("late");
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(emitted, 0);
+  assert.equal(cleaned, 2);
+});
+
+test("startup rejects excess case snapshots and releases both listeners", { timeout: 2000 }, async () => {
+  const never = deferred<string>();
+  let cleaned = 0;
+  const subscription = subscribeBufferedEvents({
+    eventNames: ["progress", "finished"],
+    listen: async (event, emit) => {
+      if (event === "progress") for (let i = 0; i < 65; i++) emit(i);
+      return () => { cleaned += 1; };
+    },
+    loadContext: () => never.promise,
+    adapt: () => 1,
+    handle: () => assert.fail("overflow cannot be reported as complete"),
+  });
+  await assert.rejects(subscription, /too many pending/u);
+  assert.equal(cleaned, 2);
+});
+
+test("a stalled native listener times out and is removed if it eventually registers", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const late = deferred<() => void>();
+  let cleaned = 0;
+  const lifecycle = subscribeAllThenReconcile({
+    subscriptions: [async () => () => { cleaned += 1; }, () => late.promise],
+    reconcile: async () => assert.fail("not ready"),
+  });
+  t.mock.timers.tick(30000);
+  await assert.rejects(lifecycle.ready, /timed out/u);
+  assert.equal(cleaned, 1);
+  late.resolve(() => { cleaned += 1; });
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(cleaned, 2);
+});

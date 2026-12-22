@@ -13,7 +13,7 @@ name: Hosted runner acceptance
 # and scans the same fixture through the managed runtime: Windows starts the
 # managed WSL machine and must pass; macOS hosted runners cannot start the
 # managed AppleHV machine (no nested virtualization), so that job only records
-# the exact failure. Native bootstrap and fixture-runtime foreground flows for
+# the exact failure and requires fixture tests. Native bootstrap and fixture-runtime foreground flows for
 # macOS and Windows also run in ci.yml ("Skill native core").
 
 on:
@@ -25,6 +25,7 @@ on:
       - .github/workflows/host-acceptance.yml
       - scripts/ci/skill-runtime-smoke.py
       - scripts/ci/host-acceptance-attempt.mjs
+      - scripts/ci/verify-hosted-macos.mjs
 
 permissions:
   contents: read
@@ -79,19 +80,14 @@ jobs:
     # scan runtime, scans the same owned fixture and saves a report. Windows
     # starts the managed WSL runtime and must pass. Hosted macOS cannot start
     # the managed AppleHV machine (no nested virtualization), so that job
-    # records the exact failure as evidence without failing the workflow.
+    # must verify the host limitation and still run the fixture journey.
     name: Real Gitleaks scan on ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - os: windows-2025
-            record_only: false
-          - os: macos-15
-            record_only: true
+        os: [windows-2025, macos-15]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 75
-    continue-on-error: ${{ matrix.record_only }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -107,7 +103,19 @@ jobs:
         shell: pwsh
         run: ./scripts/ci/initialize-windows-toolchain.ps1
       - name: Build the core, prepare the runtime, scan the owned fixture and save a report
+        if: runner.os == 'Windows'
         run: node scripts/ci/host-acceptance-attempt.mjs "${{ runner.temp }}/evidence"
+      - name: Attempt the native Mac scan and verify any AppleHV limitation
+        if: runner.os == 'macOS'
+        run: |
+          node scripts/ci/host-acceptance-attempt.mjs "$RUNNER_TEMP/evidence" ||
+            node scripts/ci/verify-hosted-macos.mjs "$RUNNER_TEMP/evidence/summary.json"
+      - name: Verify native Mac preparation, foreground execution, report and restore with the fixture runtime
+        if: runner.os == 'macOS'
+        run: >-
+          cargo test --locked --no-fail-fast --package ai-security-scanner --no-default-features
+          --features cli --test cli_runtime_prepare --test cli_foreground_scan
+          --test cli_report_snapshot --test cli_case_archive
       - name: Retain the scan evidence
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

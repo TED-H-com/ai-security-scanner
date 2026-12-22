@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, readdir, rm, writeFile, chmod, symlink } from 'node:fs/promises';
+import { link, mkdtemp, mkdir, readFile, readdir, rm, writeFile, chmod, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -340,4 +340,112 @@ test('a stalled request before headers is cancelled and leaves no partial file',
   await assert.rejects(downloadReleaseBundle(p.source, f.file, { fetch, stallMs: 20 }), { code: 'network', message: 'download stalled' });
   assert.equal(aborted, true);
   await assert.rejects(readFile(f.file), { code: 'ENOENT' });
+});
+
+test('a slow but continuously progressing download has an overall deadline and removes partial bytes', async t => {
+  const f = await fixture(t);
+  const p = packageFixture();
+  let aborted = false;
+  const fetch = async (_url, { signal }) => {
+    signal.addEventListener('abort', () => { aborted = true; }, { once: true });
+    let index = 0;
+    return new Response(new ReadableStream({
+      async pull(controller) {
+        await new Promise(resolve => setTimeout(resolve, 10));
+        if (signal.aborted) return;
+        if (index === 15) { controller.close(); return; }
+        controller.enqueue(p.bytes.subarray(index, ++index));
+      },
+    }));
+  };
+  await assert.rejects(downloadReleaseBundle(p.source, f.file, { fetch, stallMs: 1000, timeoutMs: 50 }),
+    { code: 'network', message: 'download deadline exceeded' });
+  assert.equal(aborted, true);
+  assert.deepEqual(await readdir(f.root), []);
+});
+
+test('download releases reader locks after success and after rejecting oversized input', async t => {
+  const p = packageFixture();
+  for (const fail of [false, true]) {
+    const f = await fixture(t);
+    const response = chunkedResponse(p.bytes);
+    const transfer = downloadReleaseBundle(fail ? { ...p.source, bytes: 1 } : p.source, f.file, {
+      fetch: async () => response,
+    });
+    if (fail) await assert.rejects(transfer, { code: 'size' });
+    else await transfer;
+    assert.equal(response.body.locked, false);
+  }
+});
+
+test('bundle validation refuses both linked manifests and payloads even when their bytes still match', async t => {
+  const p = packageFixture();
+  for (const name of ['manifest.json', 'notes.txt']) {
+    const f = await fixture(t);
+    await extract(f, p.bytes);
+    const outside = join(f.root, 'outside');
+    const file = join(f.bundle, name);
+    await link(file, outside);
+    await assert.rejects(verifyReleaseBundle(f.bundle, p.manifestSha), { code: 'bundle' });
+    assert.deepEqual(await readFile(file), await readFile(outside));
+  }
+});
+
+test('cached verification applies the aggregate extraction limit before opening any payload', async t => {
+  const f = await fixture(t);
+  const files = ['first', 'second'].map(path => ({
+    path, size_bytes: 1024 ** 3, executable: false, sha256: '0'.repeat(64),
+  }));
+  const p = packageFixture({ manifestOverride: { files } });
+  await extract(f, p.bytes);
+  await assert.rejects(verifyReleaseBundle(f.bundle, p.manifestSha), { code: 'bundle', message: 'runtime data too large' });
+});
+
+test('cancelling a cache walk closes its directory without materializing the listing', async t => {
+  const f = await fixture(t);
+  const p = packageFixture();
+  await extract(f, p.bytes);
+  const fs = (await import('node:fs/promises')).default;
+  const { syncBuiltinESMExports } = await import('node:module');
+  const controller = new AbortController();
+  let directory;
+  const { opendir } = fs;
+  t.mock.method(fs, 'opendir', async (...args) => {
+    directory = await opendir(...args);
+    controller.abort(new Error('stop walking'));
+    return directory;
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(verifyReleaseBundle(f.bundle, p.manifestSha, controller.signal), /stop walking/);
+    await assert.rejects(async () => directory.read(), { code: 'ERR_DIR_CLOSED' });
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+});
+
+test('a previously hashed manifest must still match when payload verification finishes', async t => {
+  const f = await fixture(t);
+  const p = packageFixture();
+  await extract(f, p.bytes);
+  const fs = (await import('node:fs/promises')).default;
+  const { syncBuiltinESMExports } = await import('node:module');
+  const { open } = fs;
+  let changed = false;
+  t.mock.method(fs, 'open', async (path, ...options) => {
+    if (path === join(f.bundle, 'notes.txt')) {
+      await writeFile(join(f.bundle, 'manifest.json'), '{}');
+      changed = true;
+    }
+    return open(path, ...options);
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(verifyReleaseBundle(f.bundle, p.manifestSha), { code: 'bundle', message: 'bundle entry changed' });
+    assert.equal(changed, true);
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
 });

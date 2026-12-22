@@ -878,7 +878,7 @@ pub fn build_beginner_master_report(
         .ok_or_else(|| BeginnerReportError::RunNotFound {
             run_id: run_id.to_owned(),
         })?;
-    if !run_is_authoritatively_final(run) {
+    if !run.has_reportable_outcome() {
         return Err(BeginnerReportError::RunInProgress {
             run_id: run_id.to_owned(),
         });
@@ -5083,26 +5083,6 @@ fn actual_status(task: &EngineRun) -> CoverageDimensionStatus {
     }
 }
 
-fn task_is_active(task: &EngineRun) -> bool {
-    matches!(
-        task.status,
-        EngineRunStatus::Queued
-            | EngineRunStatus::Preparing
-            | EngineRunStatus::Running
-            | EngineRunStatus::Paused
-    )
-}
-
-pub(crate) fn run_is_authoritatively_final(run: &ScanRun) -> bool {
-    if run.is_terminal_no_checks() {
-        return true;
-    }
-    if run.engine_runs.is_empty() {
-        return run.completed_at.is_some();
-    }
-    run.engine_runs.iter().all(|task| !task_is_active(task))
-}
-
 fn exactly_completed_without_known_gap(task: &EngineRun) -> bool {
     if task.engine_id == NAABU_ENGINE_ID
         && matches!(task.task_kind, EngineTaskKind::CatalogEngine)
@@ -7824,6 +7804,69 @@ pub(crate) mod tests {
                     .any(|gap| gap.dimension == dimension),
                 "{dimension} must not be a coverage gap for a non-network run"
             );
+        }
+    }
+
+    #[test]
+    fn terminal_policy_preserves_mixed_and_historical_run_outcomes() {
+        use EngineRunStatus::*;
+        for completed_at in [false, true] {
+            for (status, terminal) in [
+                (NotExecuted, true),
+                (Queued, false),
+                (Preparing, false),
+                (Running, false),
+                (Paused, false),
+                (Completed, true),
+                (PartiallyCompleted, true),
+                (Failed, true),
+                (Cancelled, true),
+            ] {
+                let case = case_with_catalog_tasks(
+                    vec![
+                        catalog_task("done", Completed),
+                        catalog_task("other", status.clone()),
+                    ],
+                    completed_at,
+                );
+                let results = [
+                    crate::case_service::terminal_export_run(&case, "run-1").is_ok(),
+                    crate::exporters::terminal_run(&case, "run-1").is_ok(),
+                    build_beginner_master_report(&case, "run-1").is_ok(),
+                ];
+                assert_eq!(
+                    results, [terminal; 3],
+                    "{status:?}, completed_at={completed_at}"
+                );
+            }
+            let case = case_with_catalog_tasks(vec![], completed_at);
+            assert!(crate::case_service::terminal_export_run(&case, "run-1").is_err());
+            assert_eq!(
+                crate::exporters::terminal_run(&case, "run-1").is_ok(),
+                completed_at
+            );
+            assert_eq!(
+                build_beginner_master_report(&case, "run-1").is_ok(),
+                completed_at
+            );
+        }
+    }
+
+    #[test]
+    fn terminal_exports_reject_missing_and_foreign_runs() {
+        let mut case =
+            case_with_catalog_tasks(vec![catalog_task("done", EngineRunStatus::Completed)], true);
+        case.scan_runs[0].case_id = "other-case".into();
+        for id in ["run-1", "missing"] {
+            for result in [
+                crate::case_service::terminal_export_run(&case, id),
+                crate::exporters::terminal_run(&case, id),
+            ] {
+                assert!(matches!(
+                    result,
+                    Err(crate::error::AppError::InvalidRequest(_))
+                ));
+            }
         }
     }
 

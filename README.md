@@ -8,9 +8,26 @@ Find security problems in your code, websites and company systems. Get one repor
 
 The current v0.7.1 desktop app selects suitable security tools and brings their results together. You can start with one folder or website, or check several parts of your IT environment at once.
 
-**The latest release is desktop v0.7.1 for Linux, macOS and Windows.** It remains the default for beginners. Its public operator skill helps install the app, check readiness, guide scans in the app window and save reports.
+**Check a local folder for secrets with Codex or Claude Code.** The [skill preview](docs/release/skill-v0.8.0-preview.1.md) uses Gitleaks on Linux x86_64 and Windows x64. For other checks or macOS, use desktop v0.7.1.
 
-## Run your first scan
+## Run your first scan with an assistant (Linux and Windows preview)
+
+With Node.js 24 and Git, clone the scanner separately from the project you want to check. Compare HEAD with the full commit in the [release notes](https://github.com/TED-H-com/ai-security-scanner/releases/tag/skill-v0.8.0-preview.1). Use that value for `FULL_COMMIT` and a private directory outside both projects for `PRIVATE_CACHE`.
+
+```sh
+git clone --branch skill-v0.8.0-preview.1 --depth 1 https://github.com/TED-H-com/ai-security-scanner.git scanner-preview
+cd scanner-preview
+git rev-parse HEAD
+node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMIT --cache-dir PRIVATE_CACHE
+```
+
+Open `scanner-preview` in your assistant and ask
+
+> Use the ai-security-scanner preview to check the folder I select for secrets. Show me the exact scope for my approval. After the scan, save a redacted HTML report.
+
+The [bootstrap](docs/skill-bootstrap.md) verifies the v0.7.1 core and prepares Gitleaks. Only you approve access. The foreground scan feeds the shared report. With `--require-prebuilt`, a missing pin stops the command before a local build. On Linux, checking 287 build inputs took 2.23 s instead of 2.85 s at the median of seven runs.
+
+## Run your first scan in the desktop app
 
 1. [Download v0.7.1](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.7.1) for Windows, macOS or Linux and [follow the install steps](docs/getting-started.md#install). The app prepares its scanning tools; you do not need to install Docker.
 2. Open the app and choose **Scan my environment**, **Check a website**, or **Check code or an AI project**. Add the folders, URLs or internal systems you want to check.
@@ -34,11 +51,21 @@ The following capabilities are included in the v0.7.1 core. The complete skill-f
 - [Saved reports and offline replay](docs/report-snapshots.md): preserve reports, retrieve their original files and replay them with an exactly compatible renderer.
 - [Complete private case archives](docs/case-archives.md): create, verify and restore cases, evidence, saved reports and recorded audit history into a new workspace; restored audits remain read-only.
 
-**Not finished**
+### What the development build verifies
 
-- Real-host acceptance has covered one Linux host on a synthetic repository, from an empty pinned-bootstrap cache through restore. GitHub's hosted runners now repeat real scans every week from a source-built core ([workflow](.github/workflows/host-acceptance.yml)). On Linux, one case with two owned assets, one holding a test secret and one clean, goes through the Gitleaks scan, report, archive and restore, and the report shows one asset with problems and one clean. The same case then adds a third asset with known-insecure Python and runs a real Semgrep scan, whose findings land only on that asset. On Windows, the runtime downloaded from the pinned archive starts, runs the Gitleaks scan and saves a report that replays identically. GitHub's macOS runners cannot start the managed runtime (`vfkit exited unexpectedly`; they lack nested virtualization), so a real Mac remains untested, as do other asset kinds and the remaining scanners.
-- The default skill has not switched from the released desktop.
-- Runtime downloads are available for Linux x86_64, macOS and Windows x64. Starting the downloaded runtime has been verified on one Linux host and on GitHub's Windows runner; macOS host acceptance remains. CI on macOS and Windows now also runs the library tests and the foreground-scan and engine-preparation fixture suites. Real scanner execution has been verified on GitHub's Windows runner, not yet on a Mac.
+The desktop remains the default. The tagged preview above uses a matching published core. For a development checkout with different native inputs, use a separate private cache, the [build prerequisites](docs/skill-bootstrap.md) and the full commit you verified as `DEV_REV`. Check the core identity offline before preparing any engines.
+
+```sh
+node scripts/skill/bootstrap.mjs prepare --revision DEV_REV --cache-dir DEV_CACHE --profile dev --build-from-source
+node scripts/skill/bootstrap.mjs run --revision DEV_REV --cache-dir DEV_CACHE --profile dev --offline -- --json build-identity
+```
+
+The bootstrap checks the source snapshot and cached files before use. A failed download or partial cache write can be retried. The desktop loads secondary pages on demand and offers a reload if one fails. Progress, reports and exports share the same check states. Saved historical reports remain readable.
+
+- In one Linux case, Gitleaks found one synthetic secret in the first folder and none in the second. Semgrep found three issues on the third asset only. Restoring the archive reproduced the findings, evidence and report without restoring permission to scan.
+- The [hosted checks](.github/workflows/host-acceptance.yml) also ran Gitleaks on Windows. All three platform bundles passed download and integrity checks. GitHub’s Mac lacks the virtualization needed to start the managed runtime. Its fixture tests passed. A real Mac scan remains unverified.
+
+On Linux x64, Chromium loaded 1,014,369 bytes of JavaScript on the first page, down from 1,793,191 bytes (43.4% less). Extracting a synthetic 32 MiB runtime payload took 76.42 ms, down from 126.65 ms. Peak process memory fell from 87,924 to 69,620 KiB. These extraction figures are medians of seven runs per version on a memory-backed filesystem, excluding network and scan time.
 
 [Development status](docs/development-status.md)
 
@@ -123,9 +150,9 @@ You can reopen reports, compare compatible scans and share an English or Traditi
 
 ### See an example
 
-[Open the example report](https://ted-h-com.github.io/ai-security-scanner/samples/v0.4.0/sample-report-redacted-en.html), or [choose another language or disclosure level](https://ted-h-com.github.io/ai-security-scanner/sample-reports.html).
+[Open the example report](https://ted-h-com.github.io/ai-security-scanner/samples/v0.7.1/sample-report-redacted-en.html), or [choose another language or disclosure level](https://ted-h-com.github.io/ai-security-scanner/sample-reports.html).
 
-These examples use simulated data: 62 findings and 42 inventory observations across all 25 tools. They show the report format, not the security of a real company. Inventory is listed separately from security problems. [How the examples were made](docs/samples/v0.4.0/README.md).
+These examples use simulated data: 62 findings and 42 inventory observations across all 25 tools. They show the report format, not the security of a real company. Inventory is listed separately from security problems. [How the examples were made](docs/samples/v0.7.1/README.md).
 
 For a real scan, see [a project fixed and checked again](https://ted-h-com.github.io/ai-security-scanner/check-fixes-demo.html): 13 problems before the fix, 8 after, and what changed between them.
 

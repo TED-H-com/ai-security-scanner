@@ -46,10 +46,11 @@ function relativePath(value) {
 async function checkedPath(root, relative) {
   relativePath(relative);
   let current = root;
+  let stat;
   const parts = relative.split("/");
   for (const [index, part] of parts.entries()) {
     current = path.join(current, part);
-    const stat = await lstat(current);
+    stat = await lstat(current);
     if (stat.isSymbolicLink() || (!stat.isFile() && !stat.isDirectory())) {
       throw new Error(`build inputs cannot contain symlinks or special files: ${relative}`);
     }
@@ -57,27 +58,33 @@ async function checkedPath(root, relative) {
       throw new Error(`build input ancestor is not a directory: ${relative}`);
     }
   }
-  return current;
+  return { file: current, stat };
 }
 
 async function readInput(root, relative) {
-  const file = await checkedPath(root, relative);
+  const { file, stat: inspected } = await checkedPath(root, relative);
   const handle = await open(file, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
   try {
     const before = await handle.stat();
+    if (before.ino !== inspected.ino || before.dev !== inspected.dev) throw new Error(`build input changed before reading: ${relative}`);
     if (!before.isFile() || before.size > 64 * 1024 * 1024) {
       throw new Error(`build input must be a bounded regular file: ${relative}`);
     }
-    const bytes = await handle.readFile();
+    const bytes = Buffer.allocUnsafe(before.size);
+    let offset = 0;
+    while (offset < bytes.length) {
+      const { bytesRead } = await handle.read(bytes, offset, bytes.length - offset, offset);
+      if (!bytesRead) throw new Error(`build input changed while reading: ${relative}`);
+      offset += bytesRead;
+    }
     const after = await handle.stat();
-    const pathname = await lstat(file);
+    const { stat: pathname } = await checkedPath(root, relative);
     if (before.dev !== after.dev || before.ino !== after.ino || before.size !== after.size
       || before.mtimeMs !== after.mtimeMs || before.ctimeMs !== after.ctimeMs
       || pathname.isSymbolicLink() || pathname.dev !== after.dev || pathname.ino !== after.ino
       || bytes.length !== after.size) {
       throw new Error(`build input changed while reading: ${relative}`);
     }
-    await checkedPath(root, relative);
     return bytes;
   } finally {
     await handle.close();
@@ -85,12 +92,11 @@ async function readInput(root, relative) {
 }
 
 async function collectTree(root, relative, files) {
-  const directory = await checkedPath(root, relative);
-  if (!(await lstat(directory)).isDirectory()) throw new Error(`build source tree is not a directory: ${relative}`);
+  const { file: directory, stat: rootStat } = await checkedPath(root, relative);
+  if (!rootStat.isDirectory()) throw new Error(`build source tree is not a directory: ${relative}`);
   for (const name of (await readdir(directory)).sort(compare)) {
     const child = `${relative}/${name}`;
-    const file = await checkedPath(root, child);
-    const stat = await lstat(file);
+    const { stat } = await checkedPath(root, child);
     if (name === ".cargo" || name === "rust-toolchain" || name === "rust-toolchain.toml") {
       throw new Error(`source-controlled Cargo configuration requires recipe review: ${child}`);
     }
@@ -118,18 +124,18 @@ async function rejectSourceConfiguration(root) {
 // fake macro calls or braces. Unsupported embed expressions are rejected below.
 function rustTokens(source) {
   const tokens = [];
+  // Match at the cursor only. Consume runs of whitespace and common tokens
+  // without slicing the entire remaining source for each character.
+  const token = /(\s+|\/\/[^\n]*)|(\/\*)|(?:b|c)?r(#{0,255})"|((?:b|c)?")|(b?'(?:\\(?:u\{[0-9a-fA-F_]+\}|x[0-9a-fA-F]{2}|.)|[^'\\\r\n])')|([A-Za-z_][A-Za-z_0-9]*)|[\s\S]/uy;
   let offset = 0;
   while (offset < source.length) {
-    const rest = source.slice(offset);
-    if (/^\s/.test(rest)) { offset += 1; continue; }
-    if (rest.startsWith("//")) {
-      const end = source.indexOf("\n", offset);
-      offset = end < 0 ? source.length : end + 1;
-      continue;
-    }
-    if (rest.startsWith("/*")) {
+    token.lastIndex = offset;
+    const match = token.exec(source);
+    const start = offset;
+    offset = token.lastIndex;
+    if (match[1] || match[5]) continue;
+    if (match[2]) {
       let depth = 1;
-      offset += 2;
       while (depth && offset < source.length) {
         if (source.startsWith("/*", offset)) { depth += 1; offset += 2; }
         else if (source.startsWith("*/", offset)) { depth -= 1; offset += 2; }
@@ -138,36 +144,22 @@ function rustTokens(source) {
       if (depth) throw new Error("unterminated Rust comment in build input");
       continue;
     }
-    const raw = /^(?:b|c)?r(#{0,255})"/.exec(rest);
-    if (raw) {
-      const ending = `"${raw[1]}`;
-      const end = source.indexOf(ending, offset + raw[0].length);
+    if (match[3] !== undefined) {
+      const ending = `"${match[3]}`;
+      const end = source.indexOf(ending, offset);
       if (end < 0) throw new Error("unterminated Rust raw string in build input");
-      tokens.push({ value: source.slice(offset, end + ending.length), kind: "string" });
       offset = end + ending.length;
-      continue;
-    }
-    const quoted = /^(?:b|c)?"/.exec(rest);
-    if (quoted) {
-      let end = offset + quoted[0].length;
-      while (end < source.length && source[end] !== '"') {
-        if (source[end] === "\\") end += 1;
-        end += 1;
+      tokens.push({ value: source.slice(start, offset), kind: "string" });
+    } else if (match[4]) {
+      while (offset < source.length && source[offset] !== '"') {
+        if (source[offset] === "\\") offset += 1;
+        offset += 1;
       }
-      if (end === source.length) throw new Error("unterminated Rust string in build input");
-      tokens.push({ value: source.slice(offset, end + 1), kind: "string" });
-      offset = end + 1;
-      continue;
-    }
-    const character = /^(?:b)?'(?:\\(?:u\{[0-9a-fA-F_]+\}|x[0-9a-fA-F]{2}|.)|[^'\\\r\n])'/u.exec(rest);
-    if (character) { offset += character[0].length; continue; }
-    const identifier = /^[A-Za-z_][A-Za-z_0-9]*/.exec(rest);
-    if (identifier) {
-      tokens.push({ value: identifier[0], kind: "identifier" });
-      offset += identifier[0].length;
-    } else {
-      tokens.push({ value: source[offset], kind: "punctuation" });
+      if (offset >= source.length) throw new Error("unterminated Rust string in build input");
       offset += 1;
+      tokens.push({ value: source.slice(start, offset), kind: "string" });
+    } else {
+      tokens.push({ value: match[0], kind: match[6] ? "identifier" : "punctuation" });
     }
   }
   return tokens;
@@ -284,14 +276,24 @@ export async function stageInputSnapshot(sourceRoot, destination, manifest) {
   const current = await collectInputManifest(sourceRoot);
   if (JSON.stringify(current) !== JSON.stringify(manifest)) throw new Error("build input manifest no longer matches the source");
   const root = await realpath(sourceRoot);
+  const requireOutside = (target) => {
+    const relative = path.relative(root, target);
+    if (!path.isAbsolute(relative) && relative !== ".." && !relative.startsWith(`..${path.sep}`)) {
+      throw new Error("build snapshot must be outside its source root");
+    }
+  };
+  requireOutside(path.join(await realpath(path.dirname(destination)), path.basename(destination)));
   try { await mkdir(destination, { mode: 0o700 }); }
   catch (error) { if (error.code !== "EEXIST") throw error; }
   const stat = await lstat(destination);
   if (!stat.isDirectory() || stat.isSymbolicLink()) throw new Error("snapshot destination must be a real directory");
   if ((await readdir(destination)).length) throw new Error("snapshot destination must be empty");
   const target = await realpath(destination);
-  if (target === root || target.startsWith(`${root}${path.sep}`)) throw new Error("build snapshot must be outside its source root");
-  for (const entry of [...manifest.files, ...manifest.metadataFiles]) {
+  requireOutside(target);
+  const parents = new Map([[target, stat]]);
+  const entries = [...manifest.files, ...manifest.metadataFiles];
+  const files = new Map();
+  for (const entry of entries) {
     const bytes = await readInput(root, entry.path);
     if (bytes.length !== entry.size || sha256(bytes) !== entry.sha256) throw new Error(`build input changed before staging: ${entry.path}`);
     const parts = entry.path.split("/");
@@ -299,15 +301,43 @@ export async function stageInputSnapshot(sourceRoot, destination, manifest) {
     let parent = target;
     for (const part of parts) {
       parent = path.join(parent, part);
-      try { await mkdir(parent, { mode: 0o700 }); }
-      catch (error) { if (error.code !== "EEXIST") throw error; }
+      const prior = parents.get(parent);
+      if (!prior) await mkdir(parent, { mode: 0o700 });
       const directory = await lstat(parent);
-      if (directory.isSymbolicLink() || !directory.isDirectory()) throw new Error("snapshot destination changed while staging");
+      if (!directory.isDirectory() || directory.isSymbolicLink()
+        || (prior && (prior.dev !== directory.dev || prior.ino !== directory.ino))) {
+        throw new Error("snapshot destination changed while staging");
+      }
+      if (!prior) parents.set(parent, directory);
     }
     const handle = await open(path.join(target, entry.path), constants.O_WRONLY | constants.O_CREAT | constants.O_EXCL | (constants.O_NOFOLLOW ?? 0), 0o600);
-    try { await handle.writeFile(bytes); }
+    try {
+      await handle.writeFile(bytes);
+      files.set(path.join(target, entry.path), await handle.stat());
+    }
     finally { await handle.close(); }
   }
   if (JSON.stringify(await collectInputManifest(sourceRoot)) !== JSON.stringify(manifest)) throw new Error("build inputs changed while staging");
+  // Cargo also interprets files outside the explicit source list. Check each
+  // directory we created before allowing a build in this private snapshot.
+  for (const [directory, prior] of parents) {
+    const current = await lstat(directory);
+    if (!current.isDirectory() || prior.dev !== current.dev || prior.ino !== current.ino) {
+      throw new Error("snapshot destination changed while staging");
+    }
+    for (const name of await readdir(directory)) {
+      const child = path.join(directory, name);
+      if (!parents.has(child) && !files.has(child)) throw new Error("snapshot destination changed while staging");
+    }
+  }
+  for (const entry of entries) {
+    const file = path.join(target, entry.path);
+    const prior = files.get(file);
+    const current = await lstat(file);
+    if (current.nlink !== 1 || current.dev !== prior.dev || current.ino !== prior.ino
+      || current.size !== entry.size || sha256(await readInput(target, entry.path)) !== entry.sha256) {
+      throw new Error(`snapshot destination changed while staging: ${entry.path}`);
+    }
+  }
   return { destination: target, inputDigest: manifest.inputDigest };
 }

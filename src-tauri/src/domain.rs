@@ -706,6 +706,19 @@ pub enum EngineRunStatus {
     Cancelled,
 }
 
+impl EngineRunStatus {
+    pub(crate) fn is_terminal(&self) -> bool {
+        match self {
+            Self::NotExecuted
+            | Self::Completed
+            | Self::PartiallyCompleted
+            | Self::Failed
+            | Self::Cancelled => true,
+            Self::Queued | Self::Preparing | Self::Running | Self::Paused => false,
+        }
+    }
+}
+
 /// The immutable kind of work represented by an [`EngineRun`].
 ///
 /// Historical case files predate this discriminator, so a missing value must
@@ -1290,6 +1303,25 @@ impl ScanRun {
                 .request_outcome
                 .as_ref()
                 .is_some_and(ScanRequestOutcome::is_no_checks_completed)
+    }
+
+    pub(crate) fn has_final_outcome(&self) -> bool {
+        self.is_terminal_no_checks()
+            || (!self.engine_runs.is_empty()
+                && self
+                    .engine_runs
+                    .iter()
+                    .all(|task| task.status.is_terminal()))
+    }
+
+    /// Historical reports can predate explicit outcomes for requests with no checks.
+    /// Only report readers may rely on a completion timestamp alone for those runs.
+    pub(crate) fn has_reportable_outcome(&self) -> bool {
+        if self.engine_runs.is_empty() {
+            self.completed_at.is_some()
+        } else {
+            self.has_final_outcome()
+        }
     }
 
     pub fn frozen_ai_system_applicability(&self) -> AiSystemApplicabilityAnswer {

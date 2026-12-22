@@ -8,9 +8,26 @@
 
 現在の v0.7.1 デスクトップアプリは、選択した対象に適切なツールを使い、結果をまとめます。1 つのフォルダーやサイトから始めることも、IT 環境の複数の資産をまとめて調べることもできます。
 
-**最新リリースは Linux・macOS・Windows 向けのデスクトップ v0.7.1 です。** 初めて使う方の標準経路です。公開済みの操作用スキルは、アプリのインストール、準備状況の確認、アプリ画面でのスキャンの案内、レポート保存を支援します。
+**Codex または Claude Code でローカルフォルダーのシークレットを確認できます。** [スキルのプレビュー版](docs/release/skill-v0.8.0-preview.1.md) は Linux x86_64 と Windows x64 で Gitleaks を使います。その他の検査や macOS ではデスクトップ版 v0.7.1 を使ってください。
 
-## 最初のスキャン
+## アシスタントで最初のスキャン（Linux・Windows プレビュー）
+
+Node.js 24 と Git を用意し、検査対象とは別の場所にスキャナーを取得します。HEAD が[リリースノート](https://github.com/TED-H-com/ai-security-scanner/releases/tag/skill-v0.8.0-preview.1)のコミットと一致することを確認し、その完全な値で `FULL_COMMIT` を置き換えます。`PRIVATE_CACHE` には両方のプロジェクトの外にある非公開ディレクトリを指定します。
+
+```sh
+git clone --branch skill-v0.8.0-preview.1 --depth 1 https://github.com/TED-H-com/ai-security-scanner.git scanner-preview
+cd scanner-preview
+git rev-parse HEAD
+node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMIT --cache-dir PRIVATE_CACHE
+```
+
+アシスタントで `scanner-preview` を開き、次のように依頼します。
+
+> ai-security-scanner のプレビュー版で指定したフォルダーのシークレットを検査して。承認する範囲を先に見せて、完了後に機密情報を隠した HTML レポートを保存して。
+
+[起動処理](docs/skill-bootstrap.md) は v0.7.1 コアを検証して Gitleaks を準備します。利用者本人が承認した後、フォアグラウンドで検査し、共通レポートに結果をまとめます。`--require-prebuilt` は対応する配布版がない場合に停止します。Linux で 287 個のビルド入力を検証した時間の中央値は、各 7 回の計測で 2.85 秒から 2.23 秒に短縮されました。
+
+## デスクトップアプリで最初のスキャン
 
 1. Windows・macOS・Linux 向けの [v0.7.1 をダウンロード](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.7.1)し、[インストール手順（英語）](docs/getting-started.md#install)に従います。スキャンツールはアプリが準備するため、Docker は不要です。
 2. **Settings → 日本語** で日本語に切り替えます。**自分の環境をスキャン**、**ウェブサイトをチェック**、**コード・AI プロジェクトをチェック**を選び、フォルダー、URL、社内システムを追加します。
@@ -38,11 +55,21 @@
 - [レポート保存とオフライン再生成](docs/report-snapshots.md)：レポートを保存し、元のファイルを取得して、完全に互換性のあるレンダラーで再生成。
 - [完全な非公開案件アーカイブ](docs/case-archives.md)：案件、証拠、保存済みレポート、記録済みの監査履歴をアーカイブし、検証して新しいワークスペースに復元。復元した監査は読み取り専用です。
 
-**未完了の項目**
+### 開発版で確認したこと
 
-- 実際のホストでの受け入れ検証は、1 台の Linux ホストと合成リポジトリーで、空の固定ソース bootstrap キャッシュから復元まで完了しています。GitHub のホスト型ランナーが、ソースからビルドしたコアで実際のスキャンを毎週再実行しています（[ワークフロー](.github/workflows/host-acceptance.yml)）。Linux では、テスト用の秘密を含む資産と含まない資産の 2 つを 1 つの案件に入れ、Gitleaks スキャン、レポート、アーカイブ、復元まで実行し、レポートで一方の資産に問題あり、もう一方に問題なしと表示されることを確認しています。続けて同じ案件に既知の安全でない Python を含む 3 つ目の資産を加えて実際の Semgrep スキャンを実行し、検出結果がその資産だけに付くことを確認しています。Windows では、固定アーカイブからダウンロードした実行環境が起動し、Gitleaks スキャンを完了して、同一に再生成できるレポートを保存します。GitHub の macOS ランナーは管理された実行環境を起動できない（`vfkit exited unexpectedly`、入れ子の仮想化がない）ため、実機の Mac、ほかの資産の種類、残りのスキャナーは未検証です。
-- 標準のスキルは公開デスクトップ版を使う経路から切り替わっていません。
-- Linux x86_64・macOS・Windows x64 向けの実行環境のダウンロード元を固定しました。ダウンロードした実行環境の起動は 1 台の Linux ホストと GitHub の Windows ランナーで確認済みですが、macOS ホストでの受け入れ検証は未完了です。macOS・Windows の CI ではライブラリーテストに加え、テスト用の代替環境を使ったフォアグラウンドスキャンとエンジン準備のテストも実行します。実際にスキャナーを動かす検証は GitHub の Windows ランナーで済んでいますが、Mac ではまだです。
+標準の入口はデスクトップ版です。上記のタグ付きプレビューでは一致する公開済みコアを使います。開発版でネイティブのソースが変わった場合は、[ビルド要件](docs/skill-bootstrap.md)を満たす環境と専用の非公開キャッシュを用意し、確認済みの完全なコミット ID を `DEV_REV` に指定します。エンジンを準備する前にオフラインでコアを確認できます。
+
+```sh
+node scripts/skill/bootstrap.mjs prepare --revision DEV_REV --cache-dir DEV_CACHE --profile dev --build-from-source
+node scripts/skill/bootstrap.mjs run --revision DEV_REV --cache-dir DEV_CACHE --profile dev --offline -- --json build-identity
+```
+
+起動時にソースのスナップショットとキャッシュ内のファイルを検証します。ダウンロードや書き込みが中断しても再試行できます。デスクトップ版は必要に応じて各画面を読み込み、失敗した画面を再読み込みできます。進捗、レポート、エクスポートで検査状態の判定を共有し、過去のレポートも引き続き読めます。
+
+- Linux のテストでは、Gitleaks が最初のフォルダーでテスト用シークレットを 1 件検出し、次のフォルダーは 0 件でした。Semgrep の 3 件は 3 番目の資産だけに記録されました。復元後の検出結果、証拠、レポートは一致し、スキャンの許可は無効のままでした。
+- [ホスト環境の検証](.github/workflows/host-acceptance.yml)では Windows でも Gitleaks を実行しました。3 プラットフォームの配布物はダウンロードと整合性の検証に合格しました。GitHub の Mac は管理ランタイムに必要な仮想化機能を利用できません。代替環境でのテストは通過し、Mac 実機でのスキャンは未検証です。
+
+Linux x64 の Chromium で初期画面の JavaScript が 1,793,191 バイトから 1,014,369 バイトに減りました（43.4% 削減）。32 MiB のテスト用ランタイムの展開は 126.65 ms から 76.42 ms、プロセスのピークメモリは 87,924 KiB から 69,620 KiB になりました。展開の数値はメモリ上のファイルシステムで各版を 7 回実行した中央値で、通信とスキャンの時間は含みません。
 
 [開発状況（英語）](docs/development-status.md)
 
@@ -127,9 +154,9 @@ v0.4.1 以降の完成済みの更新をまとめ、Linux のビルドと依存�
 
 ### サンプルを見る
 
-[英語のサンプルレポートを開く](https://ted-h-com.github.io/ai-security-scanner/samples/v0.4.0/sample-report-redacted-en.html)、または[言語と開示範囲を選ぶ](https://ted-h-com.github.io/ai-security-scanner/sample-reports.html?lang=ja)。
+[英語のサンプルレポートを開く](https://ted-h-com.github.io/ai-security-scanner/samples/v0.7.1/sample-report-redacted-en.html)、または[言語と開示範囲を選ぶ](https://ted-h-com.github.io/ai-security-scanner/sample-reports.html?lang=ja)。
 
-25 個のツールの模擬データで、62 件の検出結果と 42 件の資産情報を紹介しています。実在する企業の安全性ではなくレポートの形式を示す例です。資産情報はセキュリティ問題とは分けて表示します。[サンプルの作成方法（英語）](docs/samples/v0.4.0/README.md)。
+25 個のツールの模擬データで、62 件の検出結果と 42 件の資産情報を紹介しています。実在する企業の安全性ではなくレポートの形式を示す例です。資産情報はセキュリティ問題とは分けて表示します。[サンプルの作成方法（英語）](docs/samples/v0.7.1/README.md)。
 
 実際のスキャンについては、[プロジェクトを修正して再確認した例](https://ted-h-com.github.io/ai-security-scanner/check-fixes-demo.html?lang=ja)をご覧ください。修正前 13 件、修正後 8 件の問題と、その変化を確認できます。
 

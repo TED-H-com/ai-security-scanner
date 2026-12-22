@@ -2,7 +2,7 @@
 
 [繁體中文](release-model.zh-TW.md) · [Documentation](README.md)
 
-Publication status checked: 2026-12-21. Desktop v0.7.1 is published; the complete skill-first entry remains in development.
+With Codex or Claude Code, choose the [skill preview](release/skill-v0.8.0-preview.1.md) for local Gitleaks checks on Linux x86_64 or Windows x64. You approve the scope. Use **desktop v0.7.1** for other checks and macOS.
 
 ## Available today
 
@@ -10,7 +10,7 @@ Publication status checked: 2026-12-21. Desktop v0.7.1 is published; the complet
 | --- | --- | --- |
 | Desktop | [v0.7.1 stable](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.7.1), published December 18, 2026 | Windows, macOS and Linux installers; the existing desktop scan and report path. |
 | Repository operator skill | [Instructions are public](https://github.com/TED-H-com/ai-security-scanner/blob/main/.codex/skills/ai-security-scanner/SKILL.md), with a matching Claude Code copy | Helps install and operate the desktop, inspect results and export reports. This is a published repository skill. |
-| New skill-first core and bootstrap | Core included in v0.7.1; complete skill-first entry not yet released | Foreground scans, selected-engine preparation, saved reports, case archive/restore and Cloudflare validation/retention. Use a deliberately selected development checkout. |
+| Skill preview | [Pinned source and verification](release/skill-v0.8.0-preview.1.md) | Run Gitleaks on an approved folder using the verified v0.7.1 core and export the shared report. |
 | Plugin directory listing | Not established by the repository publication | A separate distribution channel; do not describe the repository skill as a listed or reviewed plugin without a listing. |
 
 The [v0.7.1 delivery record](release/v0.7.1.md) identifies the exact released source, files and verification. Source publication and a downloadable core do not by themselves establish a supported skill-first beginner journey.
@@ -42,7 +42,7 @@ and [Plugin architecture](https://developers.openai.com/plugins/concepts/plugins
 
 ## Readiness of the new path
 
-The next skill delivery can be a **Skill preview** with an exact verified entry, supported scope and prerequisites. It has not been announced. The [bootstrap evidence](skill-bootstrap.md#november-9-selected-engine-and-real-scan-validation) records a real pinned Gitleaks scan, redacted findings, report delivery and archive/restore on Linux. That does not establish all scanners, asset types or operating systems.
+With Codex or Claude Code, choose the [skill preview](release/skill-v0.8.0-preview.1.md) for local Gitleaks checks on Linux x86_64 or Windows x64. You approve the scope. Use **desktop v0.7.1** for other checks and macOS.
 
 Current source includes foreground execution/recovery, selected scanner image
 preparation, shared report snapshots, combined original attachments, and complete

@@ -125,6 +125,7 @@ const RUST_PATHS = [
 ];
 
 const DESKTOP_PATHS = [
+  /^scripts\/ci\/desktop-smoke\.py$/,
   /^Cargo\.(?:toml|lock)$/,
   /^vendor\/glib-0\.18\.5\//,
   /^scripts\/verify-vendored-glib\.sh$/,
@@ -216,6 +217,7 @@ const DOCUMENTATION_PATHS = [
 // Prompt/skill edits run the inexpensive contract lane. They do not rebuild
 // native core artifacts or invoke any installer job.
 const SKILL_BOOTSTRAP_PATHS = [
+  /^scripts\/ci\/verify-hosted-macos\.mjs$/,
   // The skill suite imports the synthetic host setup refusal contract.
   /^tests\/acceptance\/cloudflare-host\//,
   // The skill bootstrap test imports the release runtime archive packer.

@@ -210,7 +210,7 @@ fn frozen_run_fingerprint(mut run: serde_json::Value) -> AppResult<String> {
 /// Those states remain Progress and never create a formal terminal report.
 pub fn terminal_snapshot_ready(run: &ScanRun) -> bool {
     use crate::orchestrator::{ExecutionCheckpoint, ExecutionStage};
-    crate::scan_coordinator::durable_run_has_final_outcome(run)
+    run.has_final_outcome()
         && !crate::scan_coordinator::durable_run_needs_background_cleanup(run)
         && run.engine_runs.iter().all(|task| {
             if task.scan_run_id != run.id

@@ -38,6 +38,7 @@ afterEach(() => {
 
 const openApp = async () => {
   const view = render(<I18nProvider><App /></I18nProvider>);
+  await act(async () => { await vi.dynamicImportSettled(); });
   await view.findByRole("heading", { name: "Follow your scan" });
   return view;
 };
@@ -73,8 +74,8 @@ test("three sidebar Results clicks stay in findings, and Export follows the fini
   for (let click = 0; click < 3; click += 1) {
     fireEvent.click(resultsButton);
     await waitFor(() => expect(window.location.hash).toBe("#findings"));
-    expect((view.getByLabelText("Report run") as HTMLSelectElement).value).toBe(saved.id);
-    expect(view.getByText(/Showing a finished scan/)).toBeTruthy();
+    expect((await view.findByLabelText("Report run") as HTMLSelectElement).value).toBe(saved.id);
+    expect(await view.findByText(/Showing a finished scan/)).toBeTruthy();
   }
   fireEvent.change(view.getByLabelText("Report run"), { target: { value: active.id } });
   await waitFor(() => expect((view.getByLabelText("Report run") as HTMLSelectElement).value).toBe(saved.id));
@@ -82,7 +83,7 @@ test("three sidebar Results clicks stay in findings, and Export follows the fini
 
   fireEvent.click(view.getByRole("button", { name: "Save or share report" }));
   await waitFor(() => expect(window.location.hash).toBe("#export"));
-  expect(view.getByText(/Showing a finished scan/)).toBeTruthy();
+  expect(await view.findByText(/Showing a finished scan/)).toBeTruthy();
   await waitFor(() => expect(scannerService.previewExport).toHaveBeenLastCalledWith(
     expect.objectContaining({ runId: saved.id }), expect.anything(),
   ));

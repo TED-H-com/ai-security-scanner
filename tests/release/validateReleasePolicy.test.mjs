@@ -794,3 +794,24 @@ test("Windows NSIS source validation is isolated to the Windows installer matrix
   assert.equal(platformSteps[0].if, "matrix.platform == 'windows-x86_64'");
   assert.equal(workflow.jobs.build["continue-on-error"], true);
 });
+
+test("NSIS uses the pinned CLI's target and loads signed or per-target plugins before includes", async () => {
+  const installer = await readFile(path.join(projectRoot, "src-tauri/windows/nsis/installer.nsi"), "utf8");
+  const settings = installer.slice(0, installer.indexOf("!include MUI2.nsh"));
+  assert.ok(settings.includes("Target {{installer_target}}\nUnicode {{unicode}}"));
+  assert.ok(settings.includes([
+    "{{#if signed_plugins_path}}",
+    '!addplugindir "{{signed_plugins_path}}"',
+    "{{else}}",
+    "{{#each additional_plugins_paths}}",
+    '!addplugindir "{{this}}"',
+    "{{/each}}",
+    "{{/if}}",
+  ].join("\n")));
+  assert.doesNotMatch(installer, /ADDITIONALPLUGINSPATH|\{\{additional_plugins_path\}\}/u);
+  const check = spawnSync(process.execPath, ["scripts/release/validate-windows-nsis-template.mjs"], {
+    cwd: projectRoot,
+    encoding: "utf8",
+  });
+  assert.equal(check.status, 0, check.stderr);
+});

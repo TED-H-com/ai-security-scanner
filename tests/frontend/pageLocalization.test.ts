@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 
-import { displayTechnicalDetail } from "../../src/pages/pageTechnicalDetails.ts";
+import { displaySafeTechnicalDetail as displayTechnicalDetail } from "../../src/technicalDetails.ts";
 import { assertInsideDisclosure } from "./sourceRegions.ts";
 
 const readPage = (name: string) => readFile(new URL(`../../src/pages/${name}`, import.meta.url), "utf8");
@@ -698,4 +698,32 @@ test("opt-in page diagnostics are bounded and redact common credential shapes", 
   assert.doesNotMatch(detail, /do-not-display|also-secret|dXNlcjpwYXNzd29yZA|api-secret|header-secret|AKIAABCDEFGHIJKLMNOP|private-secret-material/u);
   assert.match(detail, /\[REDACTED\]/u);
   assert.ok(Array.from(detail).length <= 4_097);
+});
+
+test("diagnostic limits count Unicode code points without splitting an astral character", () => {
+  const glyph = "📄";
+  assert.equal(displayTechnicalDetail(glyph.repeat(4096)), glyph.repeat(4096));
+  assert.equal(displayTechnicalDetail(glyph.repeat(100_000)), glyph.repeat(4096) + "…");
+  assert.equal(displayTechnicalDetail(" ".repeat(16_383) + glyph + "tail"), glyph);
+  assert.equal(displayTechnicalDetail(" ".repeat(16_384) + "tail"), undefined);
+});
+
+test("quoted diagnostic fields hide escaped and incomplete values but keep unrelated context", () => {
+  const input = JSON.stringify({ password: 'hidden "embedded" words', status: "retry", Authorization: "hidden auth" });
+  const detail = displayTechnicalDetail(new Error(input));
+  assert.ok(detail);
+  assert.doesNotMatch(detail, /hidden|embedded|words/u);
+  assert.match(detail, /"status":"retry"/u);
+  assert.equal(detail.match(/\[REDACTED\]/gu)?.length, 2);
+  for (const text of [
+    "client_secret='one two three",
+    "'access_token': 'one \\'two\\' three'",
+    'apiKey="one two three\\',
+    'password="one two three' + "a".repeat(17_000) + '"',
+  ]) {
+    const safe = displayTechnicalDetail(text);
+    assert.ok(safe);
+    assert.match(safe, /\[REDACTED\]/u);
+    assert.doesNotMatch(safe, /one|two|three/u);
+  }
 });

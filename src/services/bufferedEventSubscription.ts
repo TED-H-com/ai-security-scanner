@@ -1,18 +1,27 @@
 import type { UnlistenFn } from "@tauri-apps/api/event";
+import { observePromiseWithin } from "./boundedReadOnly.ts";
 
-type Settled<T> =
-  | { ok: true; value: T }
-  | { ok: false; error: unknown };
+const MAX_PENDING_EVENTS = 64;
+const STARTUP_TIMEOUT_MS = 30_000;
 
-const settle = async <T,>(operation: () => Promise<T>): Promise<Settled<T>> => {
+async function awaitStartup<T>(startup: Promise<T>): Promise<T> {
+  const result = await observePromiseWithin(startup, STARTUP_TIMEOUT_MS);
+  if (result.outcome === "timed_out") throw new Error("Native status registration timed out");
+  if (result.outcome === "failed") throw result.error;
+  return result.value;
+}
+
+// Tauri currently returns an async function despite the void unlisten signature.
+async function releaseListener(unlisten: UnlistenFn) {
   try {
-    return { ok: true, value: await operation() };
-  } catch (error) {
-    return { ok: false, error };
+    await unlisten();
+  } catch {
+    console.warn("[ai-security-scanner] could not remove a native status listener");
   }
-};
+}
 
 interface BufferedEventSubscriptionOptions<EventName extends string, Payload, Context, Value> {
+  signal?: AbortSignal;
   eventNames: readonly EventName[];
   loadContext: () => Promise<Context>;
   listen: (eventName: EventName, handler: (payload: Payload) => void) => Promise<UnlistenFn>;
@@ -21,13 +30,30 @@ interface BufferedEventSubscriptionOptions<EventName extends string, Payload, Co
 }
 
 interface SubscriptionReconciliationOptions {
-  subscriptions: readonly (() => Promise<UnlistenFn>)[];
+  subscriptions: readonly ((signal: AbortSignal) => Promise<UnlistenFn>)[];
   reconcile: () => Promise<void>;
 }
 
 export interface SubscriptionReconciliation {
   close: UnlistenFn;
   ready: Promise<void>;
+}
+
+function registerListeners(subscriptions: SubscriptionReconciliationOptions["subscriptions"]) {
+  const controller = new AbortController();
+  const unlisteners: UnlistenFn[] = [];
+  const close = () => {
+    if (controller.signal.aborted) return;
+    controller.abort();
+    unlisteners.splice(0).forEach(releaseListener);
+  };
+
+  const registrations = subscriptions.map(async (subscribe) => {
+    const unlisten = await subscribe(controller.signal);
+    if (controller.signal.aborted) void releaseListener(unlisten);
+    else unlisteners.push(unlisten);
+  });
+  return { close, ready: Promise.all(registrations), signal: controller.signal };
 }
 
 /**
@@ -39,29 +65,20 @@ export interface SubscriptionReconciliation {
 export function subscribeAllThenReconcile(
   options: SubscriptionReconciliationOptions,
 ): SubscriptionReconciliation {
-  let closed = false;
-  const unlisteners: UnlistenFn[] = [];
-  const close = () => {
-    if (closed) return;
-    closed = true;
-    unlisteners.splice(0).forEach((unlisten) => unlisten());
-  };
-
-  const registrations = options.subscriptions.map(async (subscribe) => {
-    const unlisten = await subscribe();
-    if (closed) unlisten();
-    else unlisteners.push(unlisten);
+  const listeners = registerListeners(options.subscriptions);
+  const closed = new Promise<void>((resolve) => {
+    listeners.signal.addEventListener("abort", () => resolve(), { once: true });
   });
-  const ready = Promise.all(registrations)
+  const ready = awaitStartup(Promise.race([listeners.ready, closed]))
     .then(async () => {
-      if (!closed) await options.reconcile();
+      if (!listeners.signal.aborted) await options.reconcile();
     })
     .catch((error: unknown) => {
-      close();
+      listeners.close();
       throw error;
     });
 
-  return { close, ready };
+  return { close: listeners.close, ready };
 }
 
 /**
@@ -73,50 +90,58 @@ export function subscribeAllThenReconcile(
 export async function subscribeBufferedEvents<EventName extends string, Payload, Context, Value>(
   options: BufferedEventSubscriptionOptions<EventName, Payload, Context, Value>,
 ): Promise<UnlistenFn> {
+  const { signal } = options;
+  if (signal?.aborted) return () => undefined;
   let closed = false;
   let contextReady = false;
   let context: Context;
+  let overflow!: (reason: Error) => void;
+  const overflowed = new Promise<never>((_, reject) => { overflow = reject; });
   const buffered: Array<{ eventName: EventName; payload: Payload }> = [];
-
-  const registrationResultsPromise = Promise.all(options.eventNames.map((eventName) =>
-    settle(() => options.listen(eventName, (payload) => {
+  const listeners = registerListeners(options.eventNames.map((eventName) =>
+    () => options.listen(eventName, (payload) => {
       if (closed) return;
       if (!contextReady) {
+        if (buffered.length >= MAX_PENDING_EVENTS) {
+          closed = true;
+          overflow(new Error("Native status has too many pending case events"));
+          return;
+        }
         buffered.push({ eventName, payload });
         return;
       }
       options.handle(options.adapt(payload, context), eventName);
-    })),
+    }),
   ));
-  const contextResultPromise = settle(options.loadContext);
-  const [registrationResults, contextResult] = await Promise.all([
-    registrationResultsPromise,
-    contextResultPromise,
-  ]);
-  const unlisteners = registrationResults.flatMap((result) => result.ok ? [result.value] : []);
   const close = () => {
-    if (closed) return;
     closed = true;
     buffered.length = 0;
-    unlisteners.forEach((unlisten) => unlisten());
+    listeners.close();
   };
-  const registrationFailure = registrationResults.find((result) => !result.ok);
 
-  if (!contextResult.ok || registrationFailure) {
-    close();
-    throw !contextResult.ok ? contextResult.error : registrationFailure?.error;
-  }
-
-  context = contextResult.value;
-  contextReady = true;
+  let cancel: () => void;
+  const cancelled = new Promise<undefined>((resolve) => {
+    cancel = () => {
+      close();
+      resolve(undefined);
+    };
+    if (signal?.aborted) cancel();
+    else signal?.addEventListener("abort", cancel, { once: true });
+  });
   try {
+    const startup = Promise.all([listeners.ready, Promise.resolve().then(options.loadContext)]);
+    const result = await awaitStartup(Promise.race([startup, cancelled, overflowed]));
+    if (!result || closed) return close;
+    context = result[1];
+    contextReady = true;
     for (const event of buffered.splice(0)) {
       options.handle(options.adapt(event.payload, context), event.eventName);
     }
+    return close;
   } catch (error) {
     close();
     throw error;
+  } finally {
+    signal?.removeEventListener("abort", cancel!);
   }
-
-  return close;
 }

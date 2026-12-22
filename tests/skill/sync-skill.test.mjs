@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { link, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
@@ -63,4 +63,37 @@ test("sync refuses redirected destination directories", { skip: process.platform
   await mkdir(dirname(destination), { recursive: true });
   await symlink(outside, destination, "dir");
   await assert.rejects(syncSkills({ repositoryRoot: root, check: false }), /Refusing a skill symlink/);
+});
+
+test("each host gives agents the pinned preview commands and preserves user authorization", async () => {
+  for (const directory of HOST_SKILLS) {
+    const skill = await readFile(new URL(`../../${directory}/SKILL.md`, import.meta.url), "utf8");
+    const checkout = skill.match(/^git checkout --detach ([a-f0-9]{40})$/mu);
+    assert.equal(checkout?.[1], "556286f89fdee6a02af6bad3c224ed2ee75767e0");
+    assert.ok(skill.includes("git clone --no-checkout --depth 1 --single-branch --branch skill-v0.8.0-preview.1 https://github.com/TED-H-com/ai-security-scanner.git"));
+    assert.ok(skill.indexOf("git rev-parse HEAD") < skill.indexOf(checkout[0]));
+    assert.ok(skill.indexOf(checkout[0]) < skill.indexOf("node scripts/skill/bootstrap.mjs doctor"));
+    assert.ok(skill.includes("--revision DEV_REV --cache-dir DEV_CACHE --profile dev --build-from-source"));
+    for (const verb of ["doctor", "prepare", "run"]) {
+      const line = skill.split("\n").find(text => text.startsWith(`node scripts/skill/bootstrap.mjs ${verb} `));
+      assert.ok(line, `${directory} missing ${verb}`);
+      for (const flag of ["--revision", "--require-prebuilt", "--cache-dir"]) assert.ok(line.includes(flag));
+      assert.doesNotMatch(line, /--allow-dirty|--build-from-source/);
+    }
+    assert.match(skill, /Only the user can approve/i);
+    assert.match(skill, /scan run --case-id CASE_ID --engine gitleaks --wait/);
+    assert.match(skill, /export create --case-id CASE_ID --run-id RUN_ID --format html --redaction standard/);
+  }
+});
+
+test("repair replaces the host entry without modifying another name for its inode", async (t) => {
+  const root = await fixture(t);
+  await syncSkills({ repositoryRoot: root, check: false });
+  const destination = join(root, HOST_SKILLS[1], "SKILL.md");
+  const other = join(root, "unrelated.md");
+  await writeFile(destination, "private draft");
+  await link(destination, other);
+  await syncSkills({ repositoryRoot: root, check: false });
+  assert.equal(await readFile(other, "utf8"), "private draft");
+  assert.deepEqual((await syncSkills({ repositoryRoot: root })).differences, []);
 });

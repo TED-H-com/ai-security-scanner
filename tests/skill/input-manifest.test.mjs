@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
@@ -15,7 +15,7 @@ async function put(root, name, contents = "fixture\n") {
 }
 
 async function fixture(t) {
-  const temporary = await mkdtemp(path.join(os.tmpdir(), "scanner-build-inputs-"));
+  const temporary = await realpath(await mkdtemp(path.join(os.tmpdir(), "scanner-build-inputs-")));
   t.after(() => rm(temporary, { recursive: true, force: true }));
   const source = path.join(temporary, "source");
   for (const name of ["Cargo.toml", "Cargo.lock", "src-tauri/Cargo.toml", "README.md", "vendor/glib-0.18.5/Cargo.toml", ...CORE_RESOURCE_PATHS]) {
@@ -166,5 +166,77 @@ test("source Cargo configuration and toolchain overrides require explicit recipe
     await put(source, name);
     await assert.rejects(collectInputManifest(source), /configuration requires recipe review/);
     await rm(path.join(source, cleanup), { recursive: true });
+  }
+});
+
+test("manifest reads stop at the observed size and reject premature EOF", async (t) => {
+  const { source } = await fixture(t);
+  const fs = (await import("node:fs/promises")).default;
+  const { syncBuiltinESMExports } = await import("node:module");
+  const original = fs.open;
+  let read = 0;
+  t.mock.method(fs, "open", async (name, ...args) => {
+    const file = await original(name, ...args);
+    if (name === path.join(source, "Cargo.lock")) {
+      file.readFile = () => assert.fail("unbounded read");
+      file.read = async (_bytes, _offset, length) => {
+        read += 1;
+        assert.equal(length, Buffer.byteLength("fixture\n"));
+        return { bytesRead: 0 };
+      };
+    }
+    return file;
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(collectInputManifest(source), /build input changed while reading/);
+    assert.equal(read, 1);
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+});
+
+test("refusing a snapshot under the source never creates its destination", async (t) => {
+  const { source, temporary } = await fixture(t);
+  const manifest = await collectInputManifest(source);
+  const parents = [source];
+  if (process.platform !== "win32") {
+    const alias = path.join(temporary, "alias");
+    await symlink(source, alias, "dir");
+    parents.push(alias);
+  }
+  for (const parent of parents) {
+    const directory = path.join(parent, "in-tree");
+    await assert.rejects(stageInputSnapshot(source, directory, manifest), /outside its source/);
+    await assert.rejects(readFile(directory), { code: "ENOENT" });
+  }
+});
+
+test("staging refuses changed bytes or extra compiler inputs added after a destination write", async (t) => {
+  const { source, temporary } = await fixture(t);
+  const manifest = await collectInputManifest(source);
+  const fs = (await import("node:fs/promises")).default;
+  const { syncBuiltinESMExports } = await import("node:module");
+  const original = fs.open;
+  for (const name of ["Cargo.lock", "rust-toolchain.toml"]) {
+    const destination = path.join(temporary, name);
+    let changed = false;
+    t.mock.method(fs, "open", async (file, ...options) => {
+      const handle = await original(file, ...options);
+      if (!changed && file === path.join(destination, "README.md")) {
+        changed = true;
+        await writeFile(path.join(destination, name), "changed\n");
+      }
+      return handle;
+    });
+    syncBuiltinESMExports();
+    try {
+      await assert.rejects(stageInputSnapshot(source, destination, manifest), /snapshot destination changed/);
+      assert.equal(changed, true);
+    } finally {
+      t.mock.restoreAll();
+      syncBuiltinESMExports();
+    }
   }
 });

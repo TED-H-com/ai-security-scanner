@@ -980,7 +980,7 @@ impl<'a> CaseService<'a> {
 
     pub fn archive_case(&self, case_id: &str) -> AppResult<AssessmentCase> {
         let mut case = self.storage.get_case(case_id)?;
-        if case.scan_runs.iter().any(|run| !run_is_terminal(run)) {
+        if case.scan_runs.iter().any(|run| !run.has_final_outcome()) {
             return Err(AppError::InvalidRequest(
                 "a case with an active or paused scan cannot be archived".into(),
             ));
@@ -2325,7 +2325,7 @@ impl<'a> CaseService<'a> {
                     "Naabu work plan does not belong to the persisted Naabu execution".into(),
                 ));
             }
-            if engine_status_terminal(&engine_run.status) {
+            if engine_run.status.is_terminal() {
                 return Err(AppError::NotAuthorized(
                     "a terminal or not-executed engine cannot accept a Naabu work plan".into(),
                 ));
@@ -2461,7 +2461,7 @@ impl<'a> CaseService<'a> {
                 AppError::Conflict(format!("saved Naabu attempt history is invalid: {error}"))
             })?;
 
-            if engine_status_terminal(&engine_run.status) {
+            if engine_run.status.is_terminal() {
                 return Err(AppError::NotAuthorized(
                     "a terminal or not-executed engine cannot persist or replay a Naabu attempt request"
                         .into(),
@@ -2794,9 +2794,7 @@ impl<'a> CaseService<'a> {
 
         let mut resource_free_tokens = BTreeMap::<Id, String>::new();
         for engine_run in &case.scan_runs[run_index].engine_runs {
-            if !resource_free_ids.contains(&engine_run.id)
-                || engine_status_terminal(&engine_run.status)
-            {
+            if !resource_free_ids.contains(&engine_run.id) || engine_run.status.is_terminal() {
                 continue;
             }
             if !matches!(
@@ -3815,7 +3813,7 @@ impl<'a> CaseService<'a> {
             let active_ids = run
                 .engine_runs
                 .iter()
-                .filter(|engine_run| !engine_status_terminal(&engine_run.status))
+                .filter(|engine_run| !engine_run.status.is_terminal())
                 .map(|engine_run| engine_run.id.clone())
                 .collect::<BTreeSet<_>>();
             if active_ids != requested_ids {
@@ -3827,8 +3825,7 @@ impl<'a> CaseService<'a> {
 
         let mut next_tokens = BTreeMap::<Id, String>::new();
         for engine_run in &run.engine_runs {
-            if !requested_ids.contains(&engine_run.id) || engine_status_terminal(&engine_run.status)
-            {
+            if !requested_ids.contains(&engine_run.id) || engine_run.status.is_terminal() {
                 continue;
             }
             let allowed_status = matches!(
@@ -3895,8 +3892,7 @@ impl<'a> CaseService<'a> {
         let now = Utc::now();
         let mut changed = false;
         for engine_run in &mut case.scan_runs[run_index].engine_runs {
-            if !requested_ids.contains(&engine_run.id) || engine_status_terminal(&engine_run.status)
-            {
+            if !requested_ids.contains(&engine_run.id) || engine_run.status.is_terminal() {
                 continue;
             }
             match transition {
@@ -4135,7 +4131,7 @@ impl<'a> CaseService<'a> {
         now: DateTime<Utc>,
     ) -> AppResult<ScanPlan> {
         let readiness = scan_readiness_at(case, self.engines, self.adapters, now);
-        if case.scan_runs.iter().any(|run| !run_is_terminal(run)) {
+        if case.scan_runs.iter().any(|run| !run.has_final_outcome()) {
             if intent.is_execution() {
                 return Err(scan_preflight_error(&readiness));
             }
@@ -4152,7 +4148,7 @@ impl<'a> CaseService<'a> {
                 .ok_or_else(|| {
                     AppError::InvalidRequest(format!("baseline run not found: {baseline_run_id}"))
                 })?;
-            if !run_is_terminal(baseline) {
+            if !baseline.has_final_outcome() {
                 return Err(AppError::InvalidRequest(
                     "a rescan baseline must be terminal".into(),
                 ));
@@ -4830,7 +4826,7 @@ impl<'a> CaseService<'a> {
                         engine_run.phase.as_str(),
                         "interrupted_restart_cleaned" | "interrupted_restart_cleanup_pending"
                     ) {
-                        if !engine_status_terminal(&engine_run.status) {
+                        if !engine_run.status.is_terminal() {
                             engine_run.status = EngineRunStatus::Failed;
                             engine_run.finished_at.get_or_insert_with(Utc::now);
                             run_changed = true;
@@ -5070,11 +5066,7 @@ impl<'a> CaseService<'a> {
                     run_changed = true;
                 }
                 if run_changed {
-                    run.completed_at = run
-                        .engine_runs
-                        .iter()
-                        .all(|engine_run| engine_status_terminal(&engine_run.status))
-                        .then(Utc::now);
+                    run.completed_at = run.has_final_outcome().then(Utc::now);
                     recovered_runs = recovered_runs.saturating_add(1);
                     case_changed = true;
                 }
@@ -5677,7 +5669,7 @@ impl<'a> CaseService<'a> {
             .scan_runs
             .iter()
             .enumerate()
-            .any(|(index, run)| index != run_index && !run_is_terminal(run))
+            .any(|(index, run)| index != run_index && !run.has_final_outcome())
         {
             return Err(AppError::InvalidRequest(
                 "another scan run is still active or paused".into(),
@@ -5897,7 +5889,7 @@ impl<'a> CaseService<'a> {
                         engine_run.warnings.push(explanation);
                     }
                 } else {
-                    if !engine_status_terminal(&engine_run.status) {
+                    if !engine_run.status.is_terminal() {
                         engine_run.status = EngineRunStatus::Failed;
                     }
                     engine_run.phase = "resume_work_plan_invalid".into();
@@ -6493,7 +6485,7 @@ impl<'a> CaseService<'a> {
                 for blocked in &blocked {
                     let engine_run =
                         &mut case.scan_runs[run_index].engine_runs[blocked.engine_index];
-                    if !engine_status_terminal(&engine_run.status) {
+                    if !engine_run.status.is_terminal() {
                         engine_run.status = EngineRunStatus::Failed;
                     }
                     engine_run.phase = blocked.phase.into();
@@ -6655,7 +6647,7 @@ impl<'a> CaseService<'a> {
         }
         for blocked in &blocked {
             let engine_run = &mut case.scan_runs[run_index].engine_runs[blocked.engine_index];
-            if !engine_status_terminal(&engine_run.status) {
+            if !engine_run.status.is_terminal() {
                 engine_run.status = EngineRunStatus::Failed;
             }
             engine_run.phase = blocked.phase.into();
@@ -7060,7 +7052,7 @@ impl<'a> CaseService<'a> {
         {
             engine_run.started_at = Some(now);
         }
-        if engine_status_terminal(&engine_run.status) {
+        if engine_run.status.is_terminal() {
             engine_run.finished_at = Some(now);
         }
         for artifact_id in &report.checkpoint.artifact_ids {
@@ -7931,12 +7923,12 @@ impl<'a> CaseService<'a> {
                     "verification baseline run not found: {baseline_run_id}"
                 ))
             })?;
-        if !run_is_terminal(baseline) {
+        if !baseline.has_final_outcome() {
             return Err(AppError::InvalidRequest(
                 "verification baseline must remain terminal".into(),
             ));
         }
-        if !run_is_terminal(current) {
+        if !current.has_final_outcome() {
             return Ok(None);
         }
         self.compare_and_persist(case_id, baseline_run_id, current_run_id)
@@ -7955,7 +7947,7 @@ impl<'a> CaseService<'a> {
             }
             pending.extend(case.scan_runs.iter().filter_map(|run| {
                 let baseline_run_id = run.verification_baseline_run_id.as_ref()?;
-                if !run_is_terminal(run)
+                if !run.has_final_outcome()
                     || case.comparisons.iter().any(|comparison| {
                         comparison.baseline_run_id == *baseline_run_id
                             && comparison.current_run_id == run.id
@@ -8663,7 +8655,7 @@ fn planned_source_label(kind: &SourceKind) -> &'static str {
 }
 
 fn ensure_no_active_scan(case: &AssessmentCase, action: &str) -> AppResult<()> {
-    if case.scan_runs.iter().any(|run| !run_is_terminal(run)) {
+    if case.scan_runs.iter().any(|run| !run.has_final_outcome()) {
         return Err(AppError::InvalidRequest(format!(
             "cannot {action} while a scan is active or paused; the recorded scan contract is immutable"
         )));
@@ -9131,7 +9123,7 @@ fn scan_readiness_at(
             Some(ScanReadinessBlocker::ArchivedCase),
             Some(ScanReadinessNextStep::Cases),
         )
-    } else if case.scan_runs.iter().any(|run| !run_is_terminal(run)) {
+    } else if case.scan_runs.iter().any(|run| !run.has_final_outcome()) {
         (
             ScanReadinessState::ScanInProgress,
             Some(ScanReadinessBlocker::ScanAlreadyActive),
@@ -12083,7 +12075,7 @@ fn validate_checkpoint_progress(
         ));
     }
     let existing = ExecutionCheckpoint::from_resume_token(existing_token)?;
-    if engine_status_terminal(&engine_run.status) {
+    if engine_run.status.is_terminal() {
         return Err(AppError::Runtime(
             "a durable terminal execution cannot be reactivated by a scanner report".into(),
         ));
@@ -12868,7 +12860,7 @@ fn reconcile_finding(
 
 fn update_run_and_case_status(case: &mut AssessmentCase, run_index: usize, now: DateTime<Utc>) {
     let run = &mut case.scan_runs[run_index];
-    if run_is_terminal(run) {
+    if run.has_final_outcome() {
         run.completed_at = Some(now);
         let every_check_settled = run.engine_runs.iter().all(|engine_run| {
             engine_run.status == EngineRunStatus::Completed
@@ -14829,42 +14821,12 @@ fn is_direct_external_permission(permission: &ScanPermission) -> bool {
     )
 }
 
-fn engine_status_terminal(status: &EngineRunStatus) -> bool {
-    matches!(
-        status,
-        EngineRunStatus::NotExecuted
-            | EngineRunStatus::Completed
-            | EngineRunStatus::PartiallyCompleted
-            | EngineRunStatus::Failed
-            | EngineRunStatus::Cancelled
-    )
-}
-
-fn run_is_terminal(run: &ScanRun) -> bool {
-    run.is_terminal_no_checks()
-        || (!run.engine_runs.is_empty()
-            && run
-                .engine_runs
-                .iter()
-                .all(|engine_run| engine_status_terminal(&engine_run.status)))
-}
-
 pub(crate) fn terminal_export_run<'a>(
     case: &'a AssessmentCase,
     run_id: &str,
 ) -> AppResult<&'a ScanRun> {
-    crate::agent_audit_admission::check_format(case)?;
-    let run = case
-        .scan_runs
-        .iter()
-        .find(|run| run.id == run_id)
-        .ok_or_else(|| AppError::InvalidRequest(format!("scan run not found: {run_id}")))?;
-    if run.case_id != case.id {
-        return Err(AppError::InvalidRequest(
-            "scan run does not belong to the selected case".into(),
-        ));
-    }
-    if !run_is_terminal(run) {
+    let run = crate::exporters::checked_run(case, run_id)?;
+    if !run.has_final_outcome() {
         return Err(AppError::NotAvailable("scan is in progress".into()));
     }
     Ok(run)
@@ -39952,7 +39914,7 @@ mod tests {
 
             let stored = fixture.service().show_case(&staged.case_id).unwrap();
             let blocked = &stored.scan_runs[0].engine_runs[0];
-            assert!(engine_status_terminal(&blocked.status));
+            assert!(blocked.status.is_terminal());
             assert_eq!(blocked.phase, "resume_release_incompatible");
             assert_eq!(
                 blocked.error_code.as_deref(),

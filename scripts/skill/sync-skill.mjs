@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 
-import { lstat, mkdir, readFile, readdir, writeFile } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { lstat, mkdir, open, readFile, readdir, rename, unlink } from "node:fs/promises";
 import { dirname, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -87,7 +88,17 @@ export async function syncSkills({ repositoryRoot, check = true }) {
   if (!check) {
     for (const { destinationFile, expected } of writes) {
       await mkdir(dirname(destinationFile), { recursive: true });
-      await writeFile(destinationFile, expected);
+      // Replace only this directory entry, even if the old file is hard-linked.
+      const temporary = `${destinationFile}.${randomUUID()}.tmp`;
+      const handle = await open(temporary, "wx");
+      try {
+        try { await handle.writeFile(expected); }
+        finally { await handle.close(); }
+        await rename(temporary, destinationFile);
+      } catch (error) {
+        await unlink(temporary);
+        throw error;
+      }
     }
   }
   return { checked_files: files.length * HOST_SKILLS.length, differences };

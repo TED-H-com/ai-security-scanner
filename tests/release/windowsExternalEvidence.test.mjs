@@ -18,6 +18,7 @@ import {
   WINDOWS_HUMAN_PATH_FILE,
   WINDOWS_LIFECYCLE_DIRECTORY,
   WINDOWS_UNSIGNED_SIGNING_OBSERVATION_FILE,
+  externalEvidenceImporterFromArgs,
   importWindowsExternalEvidence,
   materializeWindowsExternalEvidence,
   verifyFinalizedWindowsExternalEvidence,
@@ -53,6 +54,29 @@ const importer = windowsExternalEvidenceImporterIdentity({
   job: "import",
   environment: "windows-external-evidence",
 });
+test("external evidence requires all seven importer fields and the matching receipt", () => {
+  const args = new Map([
+    ["external-evidence-repository", importer.repository],
+    ["external-evidence-workflow", importer.workflow],
+    ["external-evidence-workflow-ref", importer.workflowRef],
+    ["external-evidence-run-id", String(importer.runId)],
+    ["external-evidence-run-attempt", String(importer.runAttempt)],
+    ["external-evidence-job", importer.job],
+    ["external-evidence-environment", importer.environment],
+  ]);
+  assert.deepEqual(externalEvidenceImporterFromArgs(args, true), importer);
+  assert.equal(externalEvidenceImporterFromArgs(new Map(), false), null);
+  assert.throws(() => externalEvidenceImporterFromArgs(new Map(), true), /requires its exact importer arguments/u);
+  assert.throws(() => externalEvidenceImporterFromArgs(args, false), /without a protected receipt/u);
+  for (const field of args.keys()) {
+    const partial = new Map(args);
+    partial.delete(field);
+    assert.throws(() => externalEvidenceImporterFromArgs(partial, true), /one complete set/u);
+  }
+  args.set("external-evidence-workflow-ref", "other/" + importer.workflowRef);
+  assert.throws(() => externalEvidenceImporterFromArgs(args, true), /workflow ref is inconsistent/u);
+});
+
 const evidenceSource = {
   repository,
   commit: "03".repeat(20),

@@ -1,9 +1,10 @@
 import { createHash } from 'node:crypto';
 import { constants, createReadStream } from 'node:fs';
-import { chmod, lstat, mkdir, open, readdir, unlink } from 'node:fs/promises';
+import { chmod, lstat, mkdir, open, opendir, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { createGunzip } from 'node:zlib';
 
+const TAR_CHUNK_BYTES = 64 * 1024;
 const MAX_TAR_BYTES = 1024 ** 3;
 const MAX_BUNDLE_BYTES = 2 * 1024 ** 3;
 const MAX_ENTRIES = 128;
@@ -18,15 +19,18 @@ function isDiskError(error) { return error?.code === 'ENOSPC' || error?.code ===
 
 // A stalled response or body read is aborted even when a fetch implementation
 // does not itself respond to cancellation.
-async function waitForData(promise, signal, controller, stallMs) {
+async function waitForData(start, signal, controller, stallMs, deadline) {
   checkAbort(signal);
+  const remaining = deadline - performance.now();
+  if (remaining <= 0) reject('network', 'download deadline exceeded');
+  const reason = remaining <= stallMs ? 'download deadline exceeded' : 'download stalled';
   let timer;
   let onAbort;
   try {
     return await Promise.race([
-      promise,
+      start(),
       new Promise((_, rejectPromise) => {
-        timer = setTimeout(() => { controller.abort(); rejectPromise(new ReleaseBundleError('network', 'download stalled')); }, stallMs);
+        timer = setTimeout(() => { controller.abort(); rejectPromise(new ReleaseBundleError('network', reason)); }, Math.min(remaining, stallMs));
         onAbort = () => { controller.abort(); rejectPromise(signal.reason ?? new Error('Aborted')); };
         signal?.addEventListener('abort', onAbort, { once: true });
         if (signal?.aborted) onAbort();
@@ -38,7 +42,8 @@ async function waitForData(promise, signal, controller, stallMs) {
   }
 }
 
-export async function downloadReleaseBundle(source, file, { fetch, signal, stallMs = 30_000 }) {
+export async function downloadReleaseBundle(source, file, { fetch, signal, stallMs = 30_000, timeoutMs = 30 * 60 * 1000, executable = false }) {
+  const deadline = performance.now() + timeoutMs;
   let handle; let created = false; let reader; let response;
   const controller = new AbortController();
   try {
@@ -47,7 +52,7 @@ export async function downloadReleaseBundle(source, file, { fetch, signal, stall
     for (let redirects = 0; ; redirects += 1) {
       if (url.protocol !== 'https:' || url.username || url.password) reject('network', 'insecure download URL');
       checkAbort(signal);
-      response = await waitForData(fetch(url.href, { redirect: 'manual', credentials: 'omit', signal: controller.signal }), signal, controller, stallMs);
+      response = await waitForData(() => fetch(url.href, { redirect: 'manual', credentials: 'omit', signal: controller.signal }), signal, controller, stallMs, deadline);
       if ([301, 302, 303, 307, 308].includes(response.status)) {
         response.body?.cancel().catch(() => {});
         if (redirects >= 5) reject('network', 'too many redirects');
@@ -67,19 +72,20 @@ export async function downloadReleaseBundle(source, file, { fetch, signal, stall
     reader = response.body.getReader();
     const hasher = createHash('sha256');
     let size = 0;
-    let lastData = Date.now();
+    let lastData = performance.now();
     for (;;) {
-      const remaining = stallMs - (Date.now() - lastData);
+      const remaining = stallMs - (performance.now() - lastData);
       if (remaining <= 0) reject('network', 'download stalled');
       checkAbort(signal);
-      const { value, done } = await waitForData(reader.read(), signal, controller, remaining);
+      const { value, done } = await waitForData(() => reader.read(), signal, controller, remaining, deadline);
       if (done) break;
       checkAbort(signal);
+      if (!(value instanceof Uint8Array)) reject('network', 'invalid response data');
+      if (!value.byteLength) continue;
+      if (value.byteLength > source.bytes - size) reject('size', 'download size exceeded');
       const chunk = Buffer.from(value);
-      if (!chunk.length) continue;
-      lastData = Date.now();
+      lastData = performance.now();
       size += chunk.length;
-      if (size > source.bytes) reject('size', 'download size exceeded');
       hasher.update(chunk);
       for (let position = 0; position < chunk.length;) {
         const { bytesWritten } = await handle.write(chunk, position, chunk.length - position);
@@ -90,6 +96,7 @@ export async function downloadReleaseBundle(source, file, { fetch, signal, stall
     if (size !== source.bytes) reject('size', 'download size mismatch');
     if (hasher.digest('hex') !== source.sha256) reject('digest', 'download checksum mismatch');
     checkAbort(signal);
+    if (executable && process.platform !== 'win32') await handle.chmod(0o700);
     await handle.close();
     handle = undefined;
   } catch (error) {
@@ -100,7 +107,10 @@ export async function downloadReleaseBundle(source, file, { fetch, signal, stall
     if (created) await unlink(file).catch(() => {});
     if (signal?.aborted || isDiskError(error) || error instanceof ReleaseBundleError) throw error;
     throw new ReleaseBundleError('network', 'download failed');
-  } finally { await handle?.close(); }
+  } finally {
+    reader?.releaseLock();
+    await handle?.close();
+  }
 }
 
 async function readAt(handle, position, size) {
@@ -183,6 +193,11 @@ class TarReader {
     this.buffer = this.buffer.subarray(size);
     return result;
   }
+  async readPayload(remaining) {
+    // Unlike a tar header, a file can be written one available slice at a time.
+    if (!this.buffer.length && !(await this.next())) reject('archive', 'truncated tar');
+    return this.read(Math.min(remaining, this.buffer.length, TAR_CHUNK_BYTES));
+  }
   async finish() {
     do {
       if (this.buffer.some(byte => byte !== 0)) reject('archive', 'data after tar end');
@@ -216,7 +231,7 @@ export async function extractReleaseBundle(packageFile, kind, innerPath, destina
     } else {
       source = createReadStream(packageFile);
     }
-    gunzip = createGunzip();
+    gunzip = createGunzip({ chunkSize: TAR_CHUNK_BYTES });
     source.on('error', error => gunzip.destroy(error));
     const abort = () => { source.destroy(); gunzip.destroy(signal.reason ?? new Error('Aborted')); };
     signal?.addEventListener('abort', abort, { once: true });
@@ -262,7 +277,7 @@ export async function extractReleaseBundle(packageFile, kind, innerPath, destina
         try {
           let left = size;
           while (left) {
-            const bytes = await reader.read(Math.min(left, 65536));
+            const bytes = await reader.readPayload(left);
             if (handle) {
               let position = 0;
               while (position < bytes.length) {
@@ -287,26 +302,24 @@ export async function extractReleaseBundle(packageFile, kind, innerPath, destina
   }
 }
 
-async function fileBytes(path, limit, signal) {
+async function fileBytes(path, before, limit, signal, retainBytes = false) {
   checkAbort(signal);
-  const before = await lstat(path);
-  if (!before.isFile() || before.isSymbolicLink() || before.size > limit) reject('bundle', 'invalid bundle file');
+  if (!before.isFile() || before.isSymbolicLink() || before.nlink !== 1 || before.size > limit) reject('bundle', 'invalid bundle file');
   const handle = await open(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
   try {
     const opened = await handle.stat();
-    if (!opened.isFile() || opened.dev !== before.dev || opened.ino !== before.ino || opened.size !== before.size) reject('bundle', 'bundle file changed');
+    if (!opened.isFile() || opened.nlink !== 1 || opened.dev !== before.dev || opened.ino !== before.ino || opened.size !== before.size) reject('bundle', 'bundle file changed');
     const hasher = createHash('sha256');
     const chunks = []; let size = 0;
     for await (const chunk of handle.createReadStream({ autoClose: false, signal })) {
       size += chunk.length;
       if (size > limit || size > opened.size) reject('bundle', 'bundle file too large');
       hasher.update(chunk);
-      if (limit === 262144) chunks.push(chunk);
+      if (retainBytes) chunks.push(chunk);
     }
-    const after = await handle.stat();
-    if (size !== opened.size || after.size !== opened.size || after.mtimeMs !== opened.mtimeMs || after.ctimeMs !== opened.ctimeMs) reject('bundle', 'bundle file changed');
+    if (size !== opened.size) reject('bundle', 'bundle file changed');
     checkAbort(signal);
-    return { size, sha256: hasher.digest('hex'), bytes: chunks.length ? Buffer.concat(chunks) : Buffer.alloc(0), mode: opened.mode };
+    return { size, sha256: hasher.digest('hex'), bytes: retainBytes ? Buffer.concat(chunks) : undefined, mode: opened.mode };
   } finally { await handle.close(); }
 }
 
@@ -315,32 +328,40 @@ export async function verifyReleaseBundle(dir, manifestSha256, signal) {
     if (!SHA256.test(manifestSha256)) reject('bundle', 'invalid manifest digest');
     const root = await lstat(dir);
     if (!root.isDirectory() || root.isSymbolicLink()) reject('bundle', 'invalid bundle directory');
-    const manifestFile = await fileBytes(join(dir, 'manifest.json'), 262144, signal);
+    const manifestPath = join(dir, 'manifest.json');
+    const manifestStat = await lstat(manifestPath);
+    const manifestFile = await fileBytes(manifestPath, manifestStat, 262144, signal, true);
     if (manifestFile.sha256 !== manifestSha256) reject('bundle', 'manifest digest mismatch');
     const manifest = JSON.parse(manifestFile.bytes.toString('utf8'));
     if (!Array.isArray(manifest.files) || manifest.files.length > MAX_ENTRIES) reject('bundle', 'invalid manifest files');
     const expected = new Map();
+    let bundleSize = manifestFile.size;
     for (const item of manifest.files) {
       if (typeof item?.path !== 'string' || safePath(item.path, false, 'bundle') !== item.path || item.path === 'manifest.json'
         || Buffer.byteLength(item.path) > 255 || item.path.split('/').length > 16 || expected.has(item.path)
         || !SHA256.test(item.sha256 ?? '') || !Number.isSafeInteger(item.size_bytes) || item.size_bytes < 0 || typeof item.executable !== 'boolean') reject('bundle', 'invalid manifest entry');
+      bundleSize += item.size_bytes;
+      if (bundleSize > MAX_BUNDLE_BYTES) reject('bundle', 'runtime data too large');
       expected.set(item.path, item);
     }
+    const inspected = new Map([[dir, root], [manifestPath, manifestStat]]);
     let count = 0;
     async function walk(current, prefix = '') {
       checkAbort(signal);
-      for (const name of await readdir(current)) {
+      for await (const { name } of await opendir(current)) {
+        checkAbort(signal);
         const path = prefix ? `${prefix}/${name}` : name;
         safePath(path, false, 'bundle');
         const full = join(current, name);
         const item = await lstat(full);
         if (++count > MAX_ENTRIES || item.isSymbolicLink()) reject('bundle', 'invalid bundle entry');
+        if (path === 'manifest.json') continue;
+        inspected.set(full, item);
         if (item.isDirectory()) await walk(full, path);
         else if (item.isFile()) {
-          if (path === 'manifest.json') continue;
           const wanted = expected.get(path);
           if (!wanted) reject('bundle', 'unexpected bundle file');
-          const actual = await fileBytes(full, wanted.size_bytes, signal);
+          const actual = await fileBytes(full, item, wanted.size_bytes, signal);
           if (actual.size !== wanted.size_bytes || actual.sha256 !== wanted.sha256 || (process.platform !== 'win32' && Boolean(actual.mode & 0o100) !== wanted.executable)) reject('bundle', 'bundle file mismatch');
           expected.delete(path);
         } else reject('bundle', 'invalid bundle entry');
@@ -348,6 +369,14 @@ export async function verifyReleaseBundle(dir, manifestSha256, signal) {
     }
     await walk(dir);
     if (expected.size) reject('bundle', 'missing bundle file');
+    // Include earlier files and directory membership in the final identity check.
+    for (const [path, before] of inspected) {
+      checkAbort(signal);
+      const after = await lstat(path);
+      if (after.dev !== before.dev || after.ino !== before.ino || after.mode !== before.mode
+          || after.nlink !== before.nlink || after.size !== before.size || after.mtimeMs !== before.mtimeMs
+          || after.ctimeMs !== before.ctimeMs) reject('bundle', 'bundle entry changed');
+    }
   } catch (error) {
     if (signal?.aborted || isDiskError(error) || error instanceof ReleaseBundleError) throw error;
     throw new ReleaseBundleError('bundle', 'bundle verification failed');

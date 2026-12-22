@@ -971,3 +971,31 @@ test("failure run selections reach the existing native combined report command u
   assert.deepEqual(calls.map((call) => call.command), ["plugin:dialog|save", COMMANDS.exportSelectedRunReport]);
   assert.deepEqual(calls[1]!.args, { input: { ...input, destination: "/reports/failures.html" } });
 });
+
+test("concurrent registry readers share one native request and retry after timeout or failure", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  let calls = 0;
+  setTestWindow({
+    __TAURI_INTERNALS__: {
+      invoke: async (command: string) => {
+        assert.equal(command, COMMANDS.listEngineManifests);
+        calls += 1;
+        if (calls === 1) return new Promise<never>(() => undefined);
+        if (calls === 2) throw new Error("temporarily unavailable");
+        return [];
+      },
+    },
+  });
+  const reads = () => Promise.all(Array.from({ length: 8 }, () => scannerService.listEngineManifests()));
+  const first = reads();
+  assert.equal(calls, 1);
+  t.mock.timers.tick(5000);
+  for (const result of await first) {
+    assert.equal(result.mode, "native");
+    assert.deepEqual(result.data, []);
+  }
+  await reads();
+  assert.equal(calls, 2);
+  await reads();
+  assert.equal(calls, 3);
+});

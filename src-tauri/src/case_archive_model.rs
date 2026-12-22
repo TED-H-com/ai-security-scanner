@@ -4,7 +4,7 @@
 //! a separate operational projection without importing execution authority.
 //! No validator in this module reads a file, opens storage, or contacts a target.
 
-use crate::domain::{AssessmentCase, EngineRunStatus, Evidence, Finding, SourceConnectionStatus};
+use crate::domain::{AssessmentCase, Evidence, Finding, SourceConnectionStatus};
 use crate::error::{AppError, AppResult};
 use crate::orchestrator::{ExecutionCheckpoint, ExecutionStage};
 use crate::storage::CaseEvent;
@@ -136,17 +136,6 @@ fn references<'a>(
     Ok(())
 }
 
-fn terminal(status: &EngineRunStatus) -> bool {
-    matches!(
-        status,
-        EngineRunStatus::Completed
-            | EngineRunStatus::PartiallyCompleted
-            | EngineRunStatus::Failed
-            | EngineRunStatus::Cancelled
-            | EngineRunStatus::NotExecuted
-    )
-}
-
 /// Check a complete case graph before capture and again before restore publish.
 /// Legacy absent snapshots/provenance remain absent; a present foreign ID is
 /// never substituted with a current record. Historical frozen assets can back
@@ -253,10 +242,7 @@ pub fn validate_case_graph(case: &AssessmentCase) -> AppResult<()> {
                 "run belongs to another case or has a duplicate sequence",
             ));
         }
-        if run.completed_at.is_none()
-            || (run.engine_runs.is_empty() && !run.is_terminal_no_checks())
-            || run.engine_runs.iter().any(|task| !terminal(&task.status))
-        {
+        if run.completed_at.is_none() || !run.has_final_outcome() {
             return Err(invalid("only terminal scan runs can be archived"));
         }
         if let Some(id) = &run.verification_baseline_run_id {
@@ -892,6 +878,7 @@ pub(crate) fn restored_case_with_provider(
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::domain::EngineRunStatus;
     use std::io::Read;
 
     fn demo() -> AssessmentCase {

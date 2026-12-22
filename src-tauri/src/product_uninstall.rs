@@ -1801,7 +1801,7 @@ fn windows_delete_file_or_empty_directory_handle(file: &File) -> io::Result<()> 
         FILE_DISPOSITION_INFO, FileDispositionInfo, SetFileInformationByHandle,
     };
 
-    let disposition = FILE_DISPOSITION_INFO { DeleteFile: true };
+    let disposition = FILE_DISPOSITION_INFO { DeleteFile: 1 };
     if unsafe {
         SetFileInformationByHandle(
             file.as_raw_handle(),

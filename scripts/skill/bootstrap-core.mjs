@@ -185,6 +185,7 @@ export function parseBootstrapArguments(argv) {
     if (argument === '--allow-dirty') options.allowDirty = true;
     else if (argument === '--offline') options.offline = true;
     else if (argument === '--build-from-source') options.buildFromSource = true;
+    else if (argument === '--require-prebuilt') options.requirePrebuilt = true;
     else if (['--revision', '--cache-dir', '--capability', '--profile', '--engine', '--data-dir', '--managed-runtime-bundle', '--release-approved-local-image-directory'].includes(argument)) {
       const value = args[++index];
       if (!value || value.startsWith('--')) fail('invalid_arguments', `Missing value for ${argument}.`, 2);
@@ -201,6 +202,9 @@ function validateOptions(options) {
   if (!options.cacheDir || typeof options.cacheDir !== 'string' || options.cacheDir.includes('\0')) fail('invalid_cache_path', 'An explicit cache directory is required.', 2);
   if (!['core', 'scan'].includes(options.capability ?? 'core')) fail('invalid_capability', 'Capability must be core or scan.', 2);
   if (!['release', 'dev'].includes(options.profile ?? 'release')) fail('invalid_profile', 'Profile must be release or dev.', 2);
+  if (options.requirePrebuilt && (options.allowDirty || options.buildFromSource || options.profile === 'dev')) {
+    fail('invalid_arguments', '--require-prebuilt requires a clean release checkout and excludes --allow-dirty and --build-from-source.', 2);
+  }
   if ((options.capability ?? 'core') === 'core') {
     if (['engineIds', 'dataDir', 'managedRuntimeBundle', 'localImageDirectory'].some(key => options[key] !== undefined)) {
       fail('invalid_arguments', 'Engine and runtime-source options belong to --capability scan preparation; core run passes CLI options after --.', 2);
@@ -345,7 +349,17 @@ async function safeStat(path) {
   try { return await lstat(path); } catch (error) { if (error.code === 'ENOENT') return undefined; throw error; }
 }
 
-async function directoryChain(path, create = false) {
+async function existingCacheParent(cacheDir) {
+  let current = dirname(cacheDir);
+  while (!(await safeStat(current))) {
+    const parent = dirname(current);
+    if (parent === current) fail('cache_parent_not_writable', 'The cache volume is unavailable. Choose an existing local drive.');
+    current = parent;
+  }
+  return current;
+}
+
+async function directoryChain(path, create = false, leafAccess = 'ancestor') {
   const absolute = resolve(path);
   const parsed = parse(absolute);
   let current = parsed.root;
@@ -370,7 +384,11 @@ async function directoryChain(path, create = false) {
       }
     } else windowsRequests.push({ path: current, kind: 'directory', access: 'ancestor' });
   }
-  if (process.platform === 'win32') await auditWindowsCachePaths(windowsRequests);
+  if (process.platform === 'win32') {
+    // Only the complete chain has a leaf. Before mkdir every existing path is an ancestor.
+    windowsRequests.at(-1).access = leafAccess;
+    await auditWindowsCachePaths(windowsRequests);
+  }
   return true;
 }
 
@@ -381,13 +399,12 @@ function assertPrivate(stat, path) {
 }
 
 async function privateDirectory(path, create = false) {
-  if (!(await directoryChain(path, create))) return false;
-  if (process.platform === 'win32') await auditWindowsCachePaths([{ path: resolve(path), kind: 'directory', access: 'private' }]);
-  else assertPrivate(await lstat(path), path);
+  if (!(await directoryChain(path, create, 'private'))) return false;
+  if (process.platform !== 'win32') assertPrivate(await lstat(path), path);
   return true;
 }
 
-async function regularBytes(path, limit = MAX_RECEIPT_BYTES, allowHardlinks = false) {
+async function readRegular(path, limit = MAX_RECEIPT_BYTES, { digestOnly = false, allowHardlinks = false } = {}) {
   const before = await lstat(path);
   if (!before.isFile() || before.isSymbolicLink() || (!allowHardlinks && before.nlink !== 1) || before.size > limit) {
     fail('unsafe_cache_file', `Expected a bounded regular file without links: ${path}`);
@@ -398,18 +415,34 @@ async function regularBytes(path, limit = MAX_RECEIPT_BYTES, allowHardlinks = fa
     if (!opened.isFile() || (!allowHardlinks && opened.nlink !== 1) || opened.dev !== before.dev || opened.ino !== before.ino || opened.size !== before.size) {
       fail('cache_file_changed', 'A cache file changed while it was being opened.');
     }
-    const bytes = await handle.readFile();
-    const after = await handle.stat();
-    if (bytes.length > limit || after.size !== opened.size || after.mtimeMs !== opened.mtimeMs || after.ctimeMs !== opened.ctimeMs) {
+    const digest = digestOnly ? createHash('sha256') : null;
+    const buffer = Buffer.allocUnsafe(digest ? Math.min(opened.size, 1024 * 1024) : opened.size);
+    let offset = 0;
+    while (offset < opened.size) {
+      const length = Math.min(buffer.length, opened.size - offset);
+      const { bytesRead } = await handle.read(buffer, digest ? 0 : offset, length, offset);
+      if (!bytesRead) fail('cache_file_changed', 'A cache file ended before its expected size.');
+      if (digest) digest.update(buffer.subarray(0, bytesRead));
+      offset += bytesRead;
+    }
+    const after = await lstat(path);
+    if (after.dev !== opened.dev || after.ino !== opened.ino || after.size !== opened.size
+        || after.mode !== opened.mode || after.nlink !== opened.nlink
+        || after.mtimeMs !== opened.mtimeMs || after.ctimeMs !== opened.ctimeMs) {
       fail('cache_file_changed', 'A cache file changed while it was being read.');
     }
-    return bytes;
+    return digest ? { sha256: digest.digest('hex'), size: opened.size, mode: opened.mode } : buffer;
   } finally { await handle.close(); }
 }
 
 async function readJson(path) {
-  try { return JSON.parse((await regularBytes(path)).toString('utf8')); }
-  catch (error) {
+  try {
+    const record = JSON.parse((await readRegular(path)).toString('utf8'));
+    if (record === null || typeof record !== 'object' || Array.isArray(record)) {
+      fail('invalid_cache_metadata', `Expected a cache metadata object: ${path}`);
+    }
+    return record;
+  } catch (error) {
     if (error instanceof BootstrapError || error.code === 'ENOENT') throw error;
     fail('invalid_cache_metadata', `Invalid cache metadata: ${path}`);
   }
@@ -426,18 +459,37 @@ function validateCacheLocation(cacheDir, sourceRoot) {
   return root;
 }
 
+async function existingCache(root) {
+  if (!(await privateDirectory(root))) return false;
+  const marker = join(root, MARKER);
+  if (!(await safeStat(marker))) fail('unowned_cache_directory', 'The existing directory is not a scanner bootstrap cache; choose a new directory.');
+  if (process.platform === 'win32') await auditWindowsCachePaths([{ path: marker, kind: 'file', access: 'private' }]);
+  if ((await readJson(marker)).schema_version !== MARKER_SCHEMA) fail('invalid_cache_metadata', 'Unsupported cache marker.');
+  return true;
+}
+
 async function initializeCache(cacheDir, sourceRoot) {
   const root = validateCacheLocation(cacheDir, sourceRoot);
-  const exists = await safeStat(root);
-  if (exists) {
+  if (!(await existingCache(root))) {
+    await directoryChain(dirname(root), true);
+    try {
+      await mkdir(root, { mode: 0o700 });
+    } catch (error) {
+      if (error.code === 'EEXIST') fail('cache_busy', 'The cache directory appeared during setup. Retry with the same path.', 3);
+      if (['EACCES', 'EPERM'].includes(error.code)) fail('cache_parent_not_writable', `Cannot create cache directory: ${root}`);
+      throw error;
+    }
     await privateDirectory(root);
-    if (!(await safeStat(join(root, MARKER)))) fail('unowned_cache_directory', 'The existing directory is not a scanner bootstrap cache; choose a new directory.');
-    if (process.platform === 'win32') await auditWindowsCachePaths([{ path: join(root, MARKER), kind: 'file', access: 'private' }]);
-    const marker = await readJson(join(root, MARKER));
-    if (marker.schema_version !== MARKER_SCHEMA) fail('invalid_cache_metadata', 'Unsupported cache marker.');
-  } else {
-    await privateDirectory(root, true);
-    await writeFile(join(root, MARKER), `${JSON.stringify({ schema_version: MARKER_SCHEMA })}\n`, { flag: 'wx', mode: 0o600 });
+    const marker = join(root, MARKER);
+    try {
+      await writeFile(marker, `${JSON.stringify({ schema_version: MARKER_SCHEMA })}\n`, { flag: 'wx', mode: 0o600 });
+    } catch (error) {
+      if (error.code !== 'EEXIST') {
+        await rm(marker, { force: true });
+        await rmdir(root);
+      }
+      throw error;
+    }
   }
   for (const name of ['entries', 'locks', 'staging', 'ready']) await privateDirectory(join(root, name), true);
   return root;
@@ -458,12 +510,29 @@ async function acquireLock(root, key) {
     throw error;
   }
   const owner = { schema_version: 'ai-security-scanner.bootstrap-lock/v1', token: randomUUID(), pid: process.pid, hostname: hostname(), created_at: new Date().toISOString() };
-  await writeFile(join(path, 'owner.json'), `${JSON.stringify(owner)}\n`, { flag: 'wx', mode: 0o600 });
+  const ownerPath = join(path, 'owner.json');
+  let created;
+  try {
+    const file = await open(ownerPath, 'wx', 0o600);
+    try {
+      created = await file.stat();
+      await file.writeFile(`${JSON.stringify(owner)}\n`);
+    } finally { await file.close(); }
+  } catch (error) {
+    // A failed write can leave partial JSON. Never delete a replacement owner.
+    const current = await safeStat(ownerPath);
+    if (current) {
+      if (!created || current.dev !== created.dev || current.ino !== created.ino) throw error;
+      await unlink(ownerPath);
+    }
+    await rmdir(path);
+    throw error;
+  }
   return async () => {
     await privateDirectory(path);
-    const current = await readJson(join(path, 'owner.json'));
+    const current = await readJson(ownerPath);
     if (current.token !== owner.token) fail('cache_lock_changed', 'The cache lock changed; it was not removed.');
-    await unlink(join(path, 'owner.json'));
+    await unlink(ownerPath);
     await rmdir(path);
   };
 }
@@ -476,13 +545,16 @@ async function releaseBundleState(cacheDir, entry, sourceRoot) {
   if (!entry) return 'unsupported';
   try {
     const root = validateCacheLocation(cacheDir, sourceRoot);
-    if (!(await privateDirectory(root)) || (await readJson(join(root, MARKER))).schema_version !== MARKER_SCHEMA) return 'downloadable';
+    if (!(await existingCache(root))) return 'downloadable';
     const bundles = join(root, 'managed-bundles');
     const final = join(bundles, entry.manifest_sha256);
     if (!(await privateDirectory(bundles)) || !(await privateDirectory(final))) return 'downloadable';
-    if (hash(await regularBytes(join(final, 'manifest.json'), 262144)) === entry.manifest_sha256) return 'cached';
-  } catch { /* Doctor only reports a safe, readable cache hit. */ }
-  return 'downloadable';
+    await verifyReleaseBundle(final, entry.manifest_sha256);
+    return 'cached';
+  } catch {
+    // Preparation can replace a damaged entry. Doctor must leave it untouched.
+    return 'downloadable';
+  }
 }
 
 async function obtainReleaseBundle(root, entry, deps) {
@@ -574,34 +646,51 @@ async function runCommand(program, args, { cwd, env, capture = true, timeout = 3
   return await new Promise((resolvePromise, reject) => {
     // A command that can be interrupted leads its own process group on Unix, so
     // stopping it also stops the compilers it started.
-    const grouped = Boolean(signal) && process.platform !== 'win32';
+    const grouped = Boolean(signal || timeout) && process.platform !== 'win32';
     const child = spawn(program, args, { cwd, env, shell: false, windowsHide: true, detached: grouped, stdio: capture ? [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'] : ['ignore', process.stderr, process.stderr] });
-    const abort = () => {
-      const name = signal.reason?.signal || 'SIGTERM';
-      try { if (grouped && child.pid) process.kill(-child.pid, name); else child.kill(name); } catch { child.kill(name); }
+    const stop = name => {
+      if (grouped && child.pid) {
+        try { process.kill(-child.pid, name); return; } catch { /* Already exited or group unavailable. */ }
+      }
+      child.kill(name);
     };
+    const abort = () => stop(signal.reason?.signal || 'SIGTERM');
     if (signal?.aborted) abort(); else signal?.addEventListener('abort', abort, { once: true });
-    let stdout = '';
-    let stderr = '';
-    let oversized = false;
-    const timer = timeout ? setTimeout(() => child.kill(), timeout) : undefined;
+    const stdout = [];
+    const stderr = [];
+    let size = 0;
+    let failure;
+    const refuse = (code, message) => {
+      if (failure) return;
+      failure = new BootstrapError(code, message);
+      stop('SIGKILL');
+    };
+    const timer = timeout ? setTimeout(() => refuse('tool_timeout', 'Tool exceeded the bootstrap deadline.'), timeout) : undefined;
     timer?.unref();
     if (input !== undefined) {
       child.stdin.on('error', () => {}); // Early verifier failure is reported by its exit status.
       child.stdin.end(input);
     }
-    for (const [stream, append] of [[child.stdout, value => { stdout += value; }], [child.stderr, value => { stderr += value; }]]) {
+    for (const [stream, chunks] of [[child.stdout, stdout], [child.stderr, stderr]]) {
       stream?.on('data', bytes => {
-        append(bytes.toString('utf8'));
-        if (stdout.length + stderr.length > MAX_RECEIPT_BYTES) { oversized = true; child.kill(); }
+        if (failure) return;
+        size += bytes.length;
+        if (size > MAX_RECEIPT_BYTES) refuse('tool_output_limit', 'Tool output exceeded the bootstrap limit.');
+        else chunks.push(bytes);
       });
     }
-    child.once('error', error => { clearTimeout(timer); signal?.removeEventListener('abort', abort); reject(error.code === 'ENOENT' ? new BootstrapError('tool_unavailable', `${program} was not found on PATH.`) : error); });
-    child.once('close', (code, childSignal) => {
+    const cleanup = () => {
       clearTimeout(timer);
       signal?.removeEventListener('abort', abort);
-      if (oversized) reject(new BootstrapError('tool_output_limit', 'Tool output exceeded the bootstrap limit.'));
-      else resolvePromise({ code, signal: childSignal, stdout: stdout.trim(), stderr: stderr.trim() });
+    };
+    child.once('error', error => {
+      cleanup();
+      reject(error.code === 'ENOENT' ? new BootstrapError('tool_unavailable', `${program} was not found on PATH.`) : error);
+    });
+    child.once('close', (code, childSignal) => {
+      cleanup();
+      if (failure) reject(failure);
+      else resolvePromise({ code, signal: childSignal, stdout: Buffer.concat(stdout).toString('utf8').trim(), stderr: Buffer.concat(stderr).toString('utf8').trim() });
     });
   });
 }
@@ -633,7 +722,7 @@ async function validatePinnedInputs(sourceRoot, revision, manifest) {
   }));
   let changed = false;
   for (const [path, file] of files) {
-    const bytes = await regularBytes(join(sourceRoot, path), 32 * 1024 * 1024);
+    const bytes = await readRegular(join(sourceRoot, path), 32 * 1024 * 1024);
     if (file.sha256 && hash(bytes) !== file.sha256) fail('source_changed', 'The controlled source changed while its Git identity was being checked.');
     const entry = entries.get(path);
     const object = createHash('sha1').update(`blob ${bytes.length}\0`).update(bytes).digest('hex');
@@ -729,8 +818,8 @@ async function executableIdentity(program, environment) {
   for (const candidate of candidates) {
     if (!(await safeStat(candidate))) continue;
     const resolved = await realpath(candidate);
-    const bytes = await regularBytes(resolved, 512 * 1024 * 1024, true);
-    return { path: resolved, sha256: hash(bytes) };
+    const { sha256 } = await readRegular(resolved, 512 * 1024 * 1024, { digestOnly: true, allowHardlinks: true });
+    return { path: resolved, sha256 };
   }
   fail('tool_unavailable', `The required build tool is not on PATH: ${program}`);
 }
@@ -739,7 +828,7 @@ async function runtimeReferences(sourceRoot) {
   const files = ['runtime/upstreams.lock.json', 'runtime/managed-egress-gateway.json', 'engines/catalog.json', 'engines/upstreams.lock.json'];
   const references = [];
   for (const path of files) {
-    if (await safeStat(join(sourceRoot, path))) references.push({ path, sha256: hash(await regularBytes(join(sourceRoot, path), 32 * 1024 * 1024)) });
+    if (await safeStat(join(sourceRoot, path))) references.push({ path, sha256: hash(await readRegular(join(sourceRoot, path), 32 * 1024 * 1024)) });
   }
   return { prepared: false, lock_references: references, reason: 'Core preparation does not prepare scanner helpers, runtime images, or provider execution.' };
 }
@@ -857,10 +946,16 @@ function onlinePrepareHint(localBuildMessage) {
   return `This checkout has a prebuilt scanner core: run prepare once without --offline to download it. To build offline instead: ${localBuildMessage}`;
 }
 
+function prebuiltUnavailable(hasPin) {
+  fail('prebuilt_core_unavailable', hasPin
+    ? 'Run prepare --require-prebuilt once without --offline to download the pinned core.'
+    : 'No pinned core matches this checkout and platform. Use a supported skill release.');
+}
+
 async function recipeDigest(sourceRoot) {
   const inputs = [];
   for (const path of RECIPE_FILES) {
-    inputs.push({ path, sha256: hash(await regularBytes(join(sourceRoot, path), 2 * 1024 * 1024)) });
+    inputs.push({ path, sha256: hash(await readRegular(join(sourceRoot, path), 2 * 1024 * 1024)) });
   }
   return hash(canonical({ version: RECIPE, inputs }));
 }
@@ -932,10 +1027,9 @@ async function artifactRecord(entry, binary, platform) {
   const name = `${binary}${platform === 'win32' ? '.exe' : ''}`;
   const path = `bin/${name}`;
   const absolute = join(entry, 'bin', name);
-  const bytes = await regularBytes(absolute, 1024 * 1024 * 1024);
-  const stat = await lstat(absolute);
-  if (bytes.length === 0 || (platform !== 'win32' && (stat.mode & 0o111) === 0)) fail('invalid_artifact', 'The core artifact is empty or is not executable.');
-  return { name: binary, path, sha256: hash(bytes), size: bytes.length };
+  const { size, mode, sha256 } = await readRegular(absolute, 1024 * 1024 * 1024, { digestOnly: true });
+  if (size === 0 || (platform !== 'win32' && (mode & 0o111) === 0)) fail('invalid_artifact', 'The core artifact is empty or is not executable.');
+  return { name: binary, path, sha256, size };
 }
 
 async function verifyEntryFiles(entry, expected, deps) {
@@ -971,7 +1065,13 @@ async function verifyEntryFiles(entry, expected, deps) {
 async function verifyEntry(entry, expected, deps) {
   const receipt = await verifyEntryFiles(entry, expected, deps);
   const executable = join(entry, 'bin', `${CORE_BIN}${deps.platform === 'win32' ? '.exe' : ''}`);
+  const before = await lstat(executable, { bigint: true });
   const identity = await readAndValidateEntryIdentity(executable, expected, deps);
+  const after = await lstat(executable, { bigint: true });
+  if (before.dev !== after.dev || before.ino !== after.ino || before.size !== after.size
+      || before.ctimeNs !== after.ctimeNs || before.mtimeNs !== after.mtimeNs) {
+    fail('cache_file_changed', 'The cached executable changed during its identity check.');
+  }
   if (canonical(identity) !== canonical(receipt.build_identity)) fail('artifact_identity_mismatch', 'The cached binary identity changed since its receipt was recorded.');
   return { receipt, executable };
 }
@@ -982,25 +1082,39 @@ async function publishReady(root, expected, receipt) {
   const existing = await safeStat(destination);
   if (existing && (!existing.isFile() || existing.isSymbolicLink() || existing.nlink !== 1)) fail('unsafe_cache_file', 'The ready pointer is not a regular cache file.');
   const temporary = join(root, 'ready', `.${randomUUID()}.json`);
-  await writeFile(temporary, `${JSON.stringify({ schema_version: 'ai-security-scanner.bootstrap-ready/v1', cache_key: expected.key, receipt_sha256: receipt.receipt_sha256 })}\n`, { flag: 'wx', mode: 0o600 });
-  try { await rename(temporary, destination); } finally { await rm(temporary, { force: true }); }
+  let staged = false;
+  try {
+    await writeFile(temporary, `${JSON.stringify({ schema_version: 'ai-security-scanner.bootstrap-ready/v1', cache_key: expected.key, receipt_sha256: receipt.receipt_sha256 })}\n`, { flag: 'wx', mode: 0o600 });
+    staged = true;
+    await rename(temporary, destination);
+  } catch (error) {
+    // An exclusive-create collision belongs to someone else.
+    if (staged || error.code !== 'EEXIST') await rm(temporary, { force: true });
+    throw error;
+  }
+}
+
+async function inspectCheckout(options, deps) {
+  const sourceRoot = await realpath(deps.sourceRoot);
+  const status = await deps.inspectSource(sourceRoot, options.revision);
+  const manifest = await deps.collectInputManifest(sourceRoot);
+  if (!SHA256.test(manifest.inputDigest ?? '')) fail('invalid_input_manifest', 'The controlled source input manifest has no valid digest.');
+  const inputDirty = await deps.validatePinnedInputs(sourceRoot, options.revision, manifest);
+  const source = { ...status, input_dirty: inputDirty, dirty: status.dirty || inputDirty };
+  if (source.dirty && !options.allowDirty) fail('dirty_source', 'The source checkout differs from the pinned Git tree; use a clean checkout or explicitly choose --allow-dirty for development.', 2);
+  return { sourceRoot, source, manifest };
 }
 
 export async function loadPreparedBootstrap(options, overrides = {}) {
   validateOptions(options);
   const deps = dependencies(overrides);
-  const sourceRoot = await realpath(deps.sourceRoot);
+  const { sourceRoot, source, manifest } = await inspectCheckout(options, deps);
   const configuration = buildConfiguration(options);
-  const source = await deps.inspectSource(sourceRoot, options.revision);
-  const manifest = await deps.collectInputManifest(sourceRoot);
-  if (!SHA256.test(manifest.inputDigest ?? '')) fail('invalid_input_manifest', 'The controlled source input manifest has no valid digest.');
-  source.input_dirty = await deps.validatePinnedInputs(sourceRoot, options.revision, manifest);
-  source.dirty ||= source.input_dirty;
-  if (source.dirty && !options.allowDirty) fail('dirty_source', 'The source checkout differs from the pinned Git tree; use a clean checkout or explicitly choose --allow-dirty for development.', 2);
   const notPrepared = () => fail('core_not_prepared', 'No prepared scanner core matches this checkout. Run prepare with the same --revision, --cache-dir and --profile first.', 2);
   // Looking for a prepared core never creates a cache.
-  if (!(await safeStat(validateCacheLocation(options.cacheDir, sourceRoot)))) notPrepared();
-  const root = await initializeCache(options.cacheDir, sourceRoot);
+  const root = validateCacheLocation(options.cacheDir, sourceRoot);
+  if (!(await existingCache(root)) || !(await privateDirectory(join(root, 'ready')))
+      || !(await privateDirectory(join(root, 'entries')))) notPrepared();
   const prefix = `${configuration.capability}-${configuration.profile}-`;
   const names = (await readdir(join(root, 'ready'))).filter(name => name.startsWith(prefix) && /^[a-zA-Z0-9_-]+\.json$/.test(name.slice(prefix.length))).sort();
   if (!names.length) notPrepared();
@@ -1008,7 +1122,7 @@ export async function loadPreparedBootstrap(options, overrides = {}) {
   const pointer = await readJson(join(root, 'ready', names[0]));
   if (pointer.schema_version !== 'ai-security-scanner.bootstrap-ready/v1' || !SHA256.test(pointer.cache_key ?? '') || !SHA256.test(pointer.receipt_sha256 ?? '')) fail('invalid_cache_metadata', 'Invalid ready pointer.');
   const entry = join(root, 'entries', pointer.cache_key);
-  await privateDirectory(entry);
+  if (!(await privateDirectory(entry))) notPrepared();
   const receipt = await readJson(join(entry, 'receipt.json'));
   const identity = receipt.cache_identity;
   if (!identity || receipt.receipt_sha256 !== pointer.receipt_sha256) fail('cache_receipt_mismatch', 'The ready pointer does not match its receipt.');
@@ -1033,6 +1147,7 @@ export async function loadPreparedBootstrap(options, overrides = {}) {
       notPrepared();
     }
   }
+  if (options.requirePrebuilt && !prebuilt) notPrepared();
   const expected = { key: pointer.cache_key, cacheIdentity: identity, configuration, toolchain: identity.toolchain, manifest, ...(prebuilt ? { prebuilt } : {}) };
   const verified = await verifyEntry(entry, expected, { ...deps, environment: withoutProductSourceOverrides(deps.environment) });
   return { schema_version: RESULT_SCHEMA, cache_hit: true, cache_key: pointer.cache_key, requested_source: source,
@@ -1040,15 +1155,14 @@ export async function loadPreparedBootstrap(options, overrides = {}) {
     executable: verified.executable, receipt: verified.receipt };
 }
 
-async function downloadPrebuiltCore(entry, staging, signal, deps) {
+async function downloadPrebuiltCore(entry, downloaded, signal, deps) {
   const source = entry.release_source;
-  const downloaded = join(staging, 'download');
   const sizeLabel = source.bytes >= 1_000_000
     ? `${Math.round(source.bytes / 1e6)} MB (${source.bytes} bytes)`
     : `${source.bytes} bytes`;
   deps.stderr.write(`Downloading prebuilt scanner core for release ${entry.product_version} (${sizeLabel})...\n`);
   try {
-    await downloadReleaseBundle(source, downloaded, { fetch: deps.fetch, signal });
+    await downloadReleaseBundle(source, downloaded, { fetch: deps.fetch, signal, executable: true });
   } catch (error) {
     if (signal.aborted) throw new BootstrapError('interrupted', 'Core preparation was interrupted.', signal.reason.exitCode);
     if (error.code === 'size') fail('prebuilt_core_size_mismatch', `The downloaded prebuilt scanner core did not match its pinned size (${source.bytes} bytes) and was discarded. ${buildFromSourceHint()}`);
@@ -1056,24 +1170,17 @@ async function downloadPrebuiltCore(entry, staging, signal, deps) {
     fail('prebuilt_core_download_failed', `Could not download the prebuilt scanner core (${error.message || 'download failed'}). Check the network connection and run prepare again, ${buildFromSourceHint('or pass')}`);
   }
   if (signal.aborted) throw new BootstrapError('interrupted', 'Core preparation was interrupted.', signal.reason.exitCode);
-  const bytes = await regularBytes(downloaded, 1024 * 1024 * 1024);
-  if (bytes.length !== source.bytes || hash(bytes) !== source.sha256) {
+  const { size, sha256 } = await readRegular(downloaded, 1024 * 1024 * 1024, { digestOnly: true });
+  if (size !== source.bytes || sha256 !== source.sha256) {
     fail('prebuilt_core_digest_mismatch', `The downloaded prebuilt scanner core did not match its pinned size and checksum. ${buildFromSourceHint()}`);
   }
-  return bytes;
 }
 
 export async function prepareBootstrap(options, overrides = {}) {
   validateOptions(options);
   const deps = dependencies(overrides);
-  const sourceRoot = await realpath(deps.sourceRoot);
+  const { sourceRoot, source, manifest } = await inspectCheckout(options, deps);
   const configuration = buildConfiguration(options);
-  const source = await deps.inspectSource(sourceRoot, options.revision);
-  const manifest = await deps.collectInputManifest(sourceRoot);
-  if (!SHA256.test(manifest.inputDigest ?? '')) fail('invalid_input_manifest', 'The controlled source input manifest has no valid digest.');
-  source.input_dirty = await deps.validatePinnedInputs(sourceRoot, options.revision, manifest);
-  source.dirty ||= source.input_dirty;
-  if (source.dirty && !options.allowDirty) fail('dirty_source', 'The source checkout differs from the pinned Git tree; use a clean checkout or explicitly choose --allow-dirty for development.', 2);
   const recipeSha256 = await recipeDigest(sourceRoot);
   const prebuiltEligible = configuration.profile === 'release' && !source.dirty && options.buildFromSource !== true;
   const prebuiltCandidate = prebuiltEligible
@@ -1092,6 +1199,7 @@ export async function prepareBootstrap(options, overrides = {}) {
   if (usePrebuilt) {
     expected = prebuiltSpec.expected;
   } else {
+    if (options.requirePrebuilt) prebuiltUnavailable(Boolean(prebuiltCandidate));
     let toolchain;
     try {
       toolchain = await deps.inspectToolchain(deps);
@@ -1151,9 +1259,10 @@ export async function prepareBootstrap(options, overrides = {}) {
       const complete = join(staging, 'entry');
       await privateDirectory(join(complete, 'bin'), true);
       if (usePrebuilt) {
-        const bytes = await downloadPrebuiltCore(prebuiltCandidate, staging, controller.signal, deps);
+        // The cache entry could have disappeared while acquiring the lock.
+        if (options.offline) prebuiltUnavailable(true);
         const name = `${CORE_BIN}${deps.platform === 'win32' ? '.exe' : ''}`;
-        await writeFile(join(complete, 'bin', name), bytes, { flag: 'wx', mode: 0o700 });
+        await downloadPrebuiltCore(prebuiltCandidate, join(complete, 'bin', name), controller.signal, deps);
       } else {
         const snapshot = join(staging, 'source');
         await privateDirectory(snapshot, true);
@@ -1172,7 +1281,7 @@ export async function prepareBootstrap(options, overrides = {}) {
           // Cargo may hardlink this public output to target/.../deps. Both paths
           // belong to this controlled build; the published cache receives bytes
           // in a new, single-link file and retains strict link checks on reuse.
-          const bytes = await regularBytes(built, 1024 * 1024 * 1024, true);
+          const bytes = await readRegular(built, 1024 * 1024 * 1024, { allowHardlinks: true });
           await writeFile(join(complete, 'bin', name), bytes, { flag: 'wx', mode: 0o700 });
         }
       }
@@ -1287,22 +1396,16 @@ export async function prepareBootstrap(options, overrides = {}) {
   return result;
 }
 
-// Read-only. A cache that is missing or unusable is reported by the doctor's
-// cache check; this only says whether this pin's entry is absent, usable, or
-// present but refused. `prepare` never downloads over an existing entry.
+// Only a missing cache or entry permits a download. Preparation will not
+// replace an entry that failed inspection.
 async function prebuiltCoreCacheState(cacheDir, sourceRoot, entry, manifest, configuration, deps) {
-  let root;
-  let spec;
   try {
-    root = validateCacheLocation(cacheDir, sourceRoot);
-    if (!(await privateDirectory(root)) || (await readJson(join(root, MARKER))).schema_version !== MARKER_SCHEMA) return { state: 'absent' };
-    spec = prebuiltCoreBuildSpec(entry, manifest, await recipeDigest(sourceRoot), configuration, deps);
-    if (!(await safeStat(join(root, 'entries', spec.key)))) return { state: 'absent' };
-  } catch {
-    return { state: 'absent' };
-  }
-  try {
-    await verifyEntryFiles(join(root, 'entries', spec.key), spec.expected, deps);
+    const root = validateCacheLocation(cacheDir, sourceRoot);
+    if (!(await existingCache(root))) return { state: 'absent' };
+    const spec = prebuiltCoreBuildSpec(entry, manifest, await recipeDigest(sourceRoot), configuration, deps);
+    const directory = join(root, 'entries', spec.key);
+    if (!(await safeStat(directory))) return { state: 'absent' };
+    await verifyEntryFiles(directory, spec.expected, deps);
     return { state: 'usable' };
   } catch (error) {
     return { state: 'refused', error };
@@ -1321,25 +1424,16 @@ export async function doctorBootstrap(options, overrides = {}) {
     if (Number(deps.nodeVersion.split('.')[0]) < 24) fail('node_version', 'Node.js 24 or newer is required.');
     return `v${deps.nodeVersion}`;
   });
-  let sourceRoot;
-  let source;
-  let manifest;
-  let sourceChecked = false;
+  let checkout;
   await check('source', async () => {
-    sourceRoot = await realpath(deps.sourceRoot);
-    source = await deps.inspectSource(sourceRoot, options.revision);
-    manifest = await deps.collectInputManifest(sourceRoot);
-    if (!SHA256.test(manifest.inputDigest ?? '')) fail('invalid_input_manifest', 'The controlled source input manifest has no valid digest.');
-    source.input_dirty = await deps.validatePinnedInputs(sourceRoot, options.revision, manifest);
-    source.dirty ||= source.input_dirty;
-    sourceChecked = true;
-    if (source.dirty && !options.allowDirty) fail('dirty_source', 'The pinned source has changes; --allow-dirty is development-only.');
-    return source;
+    checkout = await inspectCheckout(options, deps);
+    return checkout.source;
   });
   let prebuiltApplies = false;
   let prebuiltNeedsOnlinePrepare = false;
   let prebuiltSourceState = 'not_selected';
-  if (sourceChecked && !source.dirty && (options.profile ?? 'release') === 'release' && options.buildFromSource !== true) {
+  if (checkout && !checkout.source.dirty && (options.profile ?? 'release') === 'release' && options.buildFromSource !== true) {
+    const { sourceRoot, manifest } = checkout;
     try {
       const entry = selectPrebuiltCore(deps.prebuiltCores, manifest.inputDigest, deps.platform, deps.arch);
       const cached = entry
@@ -1347,6 +1441,7 @@ export async function doctorBootstrap(options, overrides = {}) {
         : undefined;
       if (!entry) {
         prebuiltSourceState = 'not_listed';
+        if (options.requirePrebuilt) prebuiltUnavailable(false);
       } else if (cached.state === 'usable') {
         prebuiltSourceState = 'cached';
         prebuiltApplies = true;
@@ -1357,11 +1452,12 @@ export async function doctorBootstrap(options, overrides = {}) {
         checks.push({
           name: 'prebuilt_core',
           ready: false,
-          reason: `The cached prebuilt scanner core cannot be used: ${cached.error.message} Choose a new --cache-dir, or pass --build-from-source.`,
+          reason: `The cached prebuilt scanner core cannot be used: ${cached.error.message} Choose a new --cache-dir${options.requirePrebuilt ? '' : ', or pass --build-from-source'}.`,
           ...(cached.error instanceof BootstrapError ? { error: cached.error.code } : {}),
         });
       } else if (options.offline === true) {
         prebuiltSourceState = 'not_selected';
+        if (options.requirePrebuilt) prebuiltUnavailable(true);
         prebuiltNeedsOnlinePrepare = true;
       } else {
         prebuiltSourceState = 'downloadable';
@@ -1376,42 +1472,39 @@ export async function doctorBootstrap(options, overrides = {}) {
       });
     }
   }
-  let localBuildState = 'unavailable';
-  const optionalFields = prebuiltApplies ? { required: false } : {};
-  try {
-    const { compiler, linker, ...rustIdentity } = await deps.inspectToolchain(deps);
-    localBuildState = 'available';
-    checks.push({ name: 'rust_toolchain', ready: true, ...optionalFields, detail: rustIdentity });
-    checks.push({ name: 'native_compiler_and_linker', ready: true, ...optionalFields, detail: { compiler, linker } });
-  } catch (error) {
-    const reason = prebuiltNeedsOnlinePrepare ? onlinePrepareHint(error.message) : error.message;
-    checks.push(error.rustIdentity
-      ? { name: 'rust_toolchain', ready: true, ...optionalFields, detail: error.rustIdentity }
-      : { name: 'rust_toolchain', ready: false, ...optionalFields, reason });
-    checks.push({ name: 'native_compiler_and_linker', ready: false, ...optionalFields, reason: error.rustIdentity ? reason : 'Rust toolchain identification must succeed first.' });
+  let localBuildState = 'not_selected';
+  if (!options.requirePrebuilt) {
+    localBuildState = 'unavailable';
+    const optionalFields = prebuiltApplies ? { required: false } : {};
+    try {
+      const { compiler, linker, ...rustIdentity } = await deps.inspectToolchain(deps);
+      localBuildState = 'available';
+      checks.push({ name: 'rust_toolchain', ready: true, ...optionalFields, detail: rustIdentity });
+      checks.push({ name: 'native_compiler_and_linker', ready: true, ...optionalFields, detail: { compiler, linker } });
+    } catch (error) {
+      const reason = prebuiltNeedsOnlinePrepare ? onlinePrepareHint(error.message) : error.message;
+      checks.push(error.rustIdentity
+        ? { name: 'rust_toolchain', ready: true, ...optionalFields, detail: error.rustIdentity }
+        : { name: 'rust_toolchain', ready: false, ...optionalFields, reason });
+      checks.push({ name: 'native_compiler_and_linker', ready: false, ...optionalFields, reason: error.rustIdentity ? reason : 'Rust toolchain identification must succeed first.' });
+    }
   }
   await check('cache', async () => {
     const cacheDir = validateCacheLocation(options.cacheDir, await realpath(deps.sourceRoot));
-    let ancestor = dirname(cacheDir);
-    while (!(await safeStat(ancestor))) ancestor = dirname(ancestor);
+    const ancestor = await existingCacheParent(cacheDir);
     await directoryChain(ancestor);
     if (process.platform !== 'win32') {
       try { await access(ancestor, constants.W_OK | constants.X_OK); } catch { fail('cache_parent_not_writable', `Cache parent is not writable: ${ancestor}`); }
     }
-    if (!prebuiltApplies) await auditCargoConfiguration(cacheDir, controlledBuildEnvironment(deps.environment));
-    const stat = await safeStat(cacheDir);
-    if (stat) {
-      await privateDirectory(cacheDir);
-      if (process.platform === 'win32') await auditWindowsCachePaths([{ path: join(cacheDir, MARKER), kind: 'file', access: 'private' }]);
-      if ((await readJson(join(cacheDir, MARKER))).schema_version !== MARKER_SCHEMA) fail('invalid_cache_metadata', 'The directory is not a recognized bootstrap cache.');
-    } else if (process.platform === 'win32') {
-      let parent = dirname(cacheDir);
-      while (!(await safeStat(parent))) parent = dirname(parent);
+    if (!options.requirePrebuilt && !prebuiltApplies) await auditCargoConfiguration(cacheDir, controlledBuildEnvironment(deps.environment));
+    const exists = await existingCache(cacheDir);
+    if (!exists && process.platform === 'win32') {
+      const parent = await existingCacheParent(cacheDir);
       // Node's mode argument does not set Windows ACLs. Require a private
       // parent whose inherited permissions can safely create the new cache.
       await auditWindowsCachePaths([{ path: parent, kind: 'directory', access: 'private' }]);
     }
-    return { path: cacheDir, exists: Boolean(stat), creates_data: false };
+    return { path: cacheDir, exists, creates_data: false };
   });
   await check('requested_capability', async () => {
     if (options.capability === 'scan') fail('runtime_preparation_required', 'Selected engine readiness requires explicit prepare --capability scan; doctor does not start runtimes or retrieve images.');
@@ -1558,6 +1651,17 @@ export async function invokeRuntimePreparation(executable, options, { environmen
   return value;
 }
 
+// The CLI dispatches directly after admission. Callers holding a previously
+// returned result must use runPrepared, which revalidates it at time of use.
+export async function runBootstrap(options, overrides = {}) {
+  const { args, parentControl } = preparedCommandArguments(options.cliArguments);
+  const result = await loadPreparedBootstrap(options, overrides);
+  process.stderr.write(`Scanner core reused: ${result.cache_key}\n`);
+  return invokeCoreCommand(overrides.commandExecutable ?? result.executable, args, {
+    environment: overrides.environment, parentControl, argvPrefix: overrides.argvPrefix,
+  });
+}
+
 export async function runPrepared(result, argv, overrides = {}) {
   const { args, parentControl } = preparedCommandArguments(argv);
   const deps = dependencies(overrides);
@@ -1570,7 +1674,7 @@ export async function runPrepared(result, argv, overrides = {}) {
     ...(result.receipt.cache_identity.prebuilt ? { prebuilt: result.receipt.cache_identity.prebuilt } : {}),
   };
   const verified = await verifyEntry(result.entry_directory, expected, { ...deps, environment: withoutProductSourceOverrides(deps.environment) });
-  return invokeCoreCommand(overrides.commandExecutable ?? verified.executable, args, { environment: withoutProductSourceOverrides(deps.environment), parentControl, argvPrefix: overrides.argvPrefix ?? [] });
+  return invokeCoreCommand(overrides.commandExecutable ?? verified.executable, args, { environment: deps.environment, parentControl, argvPrefix: overrides.argvPrefix ?? [] });
 }
 
 export function invokeCoreCommand(executable, args, { environment = process.env, parentControl = false, argvPrefix = [] } = {}) {
@@ -1580,7 +1684,7 @@ export function invokeCoreCommand(executable, args, { environment = process.env,
   // Windows job teardown). The child stays referenced until close.
   return new Promise((resolvePromise, reject) => {
     const child = spawn(executable, [...argvPrefix, ...args], {
-      shell: false, env: environment, windowsHide: true,
+      shell: false, env: withoutProductSourceOverrides(environment), windowsHide: true,
       stdio: parentControl ? ['pipe', 'inherit', 'inherit'] : 'inherit',
       detached: parentControl,
     });
@@ -1602,23 +1706,33 @@ export function invokeCoreCommand(executable, args, { environment = process.env,
 
 export function preparedCommandArguments(argv) {
   const command = validateRunArguments(argv);
-  const action = command.slice(globalOptionEnd(command, 1))[0];
+  const action = command[parseGlobalOptions(command, 1).end];
   const parentControl = (command[0] === 'scan' && ['run', 'recover'].includes(action))
     || (command[0] === 'runtime' && action === 'prepare');
   const flag = '--bootstrap-control-stdin';
   return { args: parentControl && !argv.includes(flag) ? [...argv, flag] : [...argv], parentControl };
 }
 
-function globalOptionEnd(argv, start = 0) {
+function parseGlobalOptions(argv, start) {
+  let explicitData = false;
   let index = start;
   for (; index < argv.length; index += 1) {
     const argument = argv[index];
     if (argument === '--json') continue;
-    if (['--data-dir', '--managed-runtime-bundle', '--release-approved-local-image-directory'].includes(argument)) { index += 1; continue; }
-    if (['--data-dir=', '--managed-runtime-bundle=', '--release-approved-local-image-directory='].some(prefix => argument.startsWith(prefix))) continue;
+    if (argument.startsWith('--data-dir=')) {
+      if (argument.slice('--data-dir='.length).length > 0) explicitData = true;
+      continue;
+    }
+    if (['--data-dir', '--managed-runtime-bundle', '--release-approved-local-image-directory'].includes(argument)) {
+      const value = argv[++index];
+      if (start === 0 && (!value || value.startsWith('--'))) fail('invalid_arguments', `Missing value for ${argument}.`, 2);
+      if (argument === '--data-dir') explicitData = true;
+      continue;
+    }
+    if (argument.startsWith('--managed-runtime-bundle=') || argument.startsWith('--release-approved-local-image-directory=')) continue;
     break;
   }
-  return index;
+  return { end: index, explicitData };
 }
 
 export function validateRunArguments(argv) {
@@ -1630,25 +1744,9 @@ export function validateRunArguments(argv) {
   if (independent.some(shape => canonical(shape) === canonical(argv))) return [];
   // Require the data choice before the subcommand, so a path/value named
   // --data-dir or build-identity cannot masquerade as a global option.
-  let explicitData = false;
-  for (let index = 0; index < argv.length; index += 1) {
-    const argument = argv[index];
-    if (argument === '--json') continue;
-    if (argument.startsWith('--data-dir=')) {
-      if (argument.slice('--data-dir='.length).length > 0) explicitData = true;
-      continue;
-    }
-    if (['--data-dir', '--managed-runtime-bundle', '--release-approved-local-image-directory'].includes(argument)) {
-      const value = argv[++index];
-      if (!value || value.startsWith('--')) fail('invalid_arguments', `Missing value for ${argument}.`, 2);
-      if (argument === '--data-dir') explicitData = true;
-      continue;
-    }
-    if (argument.startsWith('--managed-runtime-bundle=') || argument.startsWith('--release-approved-local-image-directory=')) continue;
-    break;
-  }
-  const tail = argv.slice(globalOptionEnd(argv));
+  const { end, explicitData } = parseGlobalOptions(argv, 0);
+  const tail = argv.slice(end);
   if (tail[0] === 'archive' && ['verify', 'restore-preview', 'restore'].includes(tail[1])) return tail;
   if (!explicitData) fail('explicit_data_directory_required', 'Pass --data-dir DIR before the CLI subcommand to select its data explicitly; bootstrap does not default to existing desktop data.', 2);
-  return argv.slice(globalOptionEnd(argv));
+  return tail;
 }

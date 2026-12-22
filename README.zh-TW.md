@@ -8,13 +8,30 @@
 
 目前 v0.7.1 桌面版會依選定項目使用適合的安全工具，整理檢查結果。可以先從一個資料夾或網站開始，也可以一次檢查公司環境中的多個系統。
 
-**最新發布版本是 Linux、macOS、Windows 的 v0.7.1 桌面版**，也是初學者的預設入口。公開的操作 skill 協助安裝應用程式、確認準備狀態、引導在視窗中掃描及保存報告。
+**用 Codex 或 Claude Code 檢查本機資料夾是否含有密鑰。** [技能預覽版](docs/release/skill-v0.8.0-preview.1.md) 在 Linux x86_64 和 Windows x64 使用 Gitleaks。其他檢查或 macOS 請使用桌面版 v0.7.1。
 
 ## 介面語言
 
 桌面安裝版包含日文介面，可在 **設定 → 日本語** 選擇，重新啟動後仍會保留。未翻譯的說明會顯示英文；日文介面匯出的 HTML 報告目前使用英文。另有 [日文 README](README.ja.md) 與[日文網站](https://ted-h-com.github.io/ai-security-scanner/?lang=ja)。
 
-## 完成第一次掃描
+## 用 AI 助手完成第一次掃描（Linux 與 Windows 預覽）
+
+準備 Node.js 24 和 Git。將掃描器與待檢查的專案分開存放。確認 HEAD 與[發布說明](https://github.com/TED-H-com/ai-security-scanner/releases/tag/skill-v0.8.0-preview.1)中的完整提交碼一致，再以該碼取代 `FULL_COMMIT`，並將 `PRIVATE_CACHE` 換成兩個專案以外的私人目錄。
+
+```sh
+git clone --branch skill-v0.8.0-preview.1 --depth 1 https://github.com/TED-H-com/ai-security-scanner.git scanner-preview
+cd scanner-preview
+git rev-parse HEAD
+node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMIT --cache-dir PRIVATE_CACHE
+```
+
+在助手中開啟 `scanner-preview`，輸入以下要求。
+
+> 使用 ai-security-scanner 預覽版檢查我指定的資料夾是否含有密鑰。先列出確切範圍讓我核准，完成後儲存已遮蔽敏感資訊的 HTML 報告。
+
+[啟動程式](docs/skill-bootstrap.md) 會驗證 v0.7.1 核心並準備 Gitleaks。由你本人核准後，前景掃描會把結果交給共用報告。使用 `--require-prebuilt` 時，找不到相符版本就會停止。Linux 上驗證 287 個建置輸入的 7 次實測中位數從 2.85 秒降至 2.23 秒。
+
+## 用桌面版完成第一次掃描
 
 1. [下載 v0.7.1](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.7.1)，依你的 Windows、macOS 或 Linux 電腦[完成安裝](docs/getting-started.zh-TW.md#安裝)。程式會準備掃描工具，不需要另外安裝 Docker。
 2. 開啟程式，選擇**掃描公司環境**、**檢查網站**或**檢查程式碼或 AI 專案**，加入想檢查的資料夾、網址或內部系統。
@@ -34,11 +51,21 @@
 - [報告保存與離線重播](docs/report-snapshots.md)：保存報告、取回原始檔案，並使用完全相容的報告產生器重播。
 - [完整私密案件封存](docs/case-archives.md)：建立、驗證並將案件、證據、保存報告與已記錄稽核歷史還原至新工作區；還原的稽核維持唯讀。
 
-**尚未完成**
+### 開發版的驗證範圍
 
-- 真實宿主驗收已在一個 Linux 宿主以合成專案完成，從空的固定版本 bootstrap 快取一路到還原。GitHub 代管的執行機現在每週以從原始碼建置的核心重跑實際掃描（[工作流程](.github/workflows/host-acceptance.yml)）。在 Linux 上，同一案件含兩個自有資產（一個放有測試用秘密、一個乾淨），完成 Gitleaks 掃描、報告、封存與還原，報告顯示一個資產有問題、一個資產乾淨。同一案件接著加入第三個含已知不安全 Python 程式碼的資產並執行實際 Semgrep 掃描，結果只落在該資產。在 Windows 上，從固定封存下載的執行環境可以啟動、完成 Gitleaks 掃描，並保存可一致重播的報告。GitHub 的 macOS 執行機無法啟動受管理執行環境（`vfkit exited unexpectedly`，缺少巢狀虛擬化），因此實體 Mac、其他資產類型與其餘掃描工具仍待驗證。
-- 預設 skill 仍使用已發布桌面版，尚未切換。
-- Linux x86_64、macOS 與 Windows x64 已有執行環境下載來源；從下載套件啟動執行環境已在一台 Linux 主機與 GitHub 的 Windows 執行機驗證，macOS 實機驗收仍待完成。macOS 與 Windows 的 CI 現在也會執行程式庫測試，以及使用測試替身的前景掃描與引擎準備測試。實際掃描工具已在 GitHub 的 Windows 執行機上驗證，Mac 上仍未驗證。
+預設入口仍是桌面版。上方標籤版預覽會使用相符的已發布核心。若開發分支的原生程式碼有變更，請依[建置需求](docs/skill-bootstrap.md)準備環境，使用獨立的私有快取，將 `DEV_REV` 換成已核對的完整提交雜湊。準備引擎前，可先離線核對核心身分。
+
+```sh
+node scripts/skill/bootstrap.mjs prepare --revision DEV_REV --cache-dir DEV_CACHE --profile dev --build-from-source
+node scripts/skill/bootstrap.mjs run --revision DEV_REV --cache-dir DEV_CACHE --profile dev --offline -- --json build-identity
+```
+
+啟動程式會核對來源快照和快取檔案。下載或寫入快取中斷後可以重試。桌面版按需載入其他頁面，頁面載入失敗時可以重新載入。進度、報告和匯出共用檢查狀態，既有的歷史報告仍可讀取。
+
+- Linux 的三資產測試中，Gitleaks 在第一個資料夾找到一筆模擬密鑰，第二個資料夾為零。Semgrep 的三筆發現只出現在第三個資產。還原後的發現、證據和報告一致，掃描授權維持停用。
+- [代管主機驗收](.github/workflows/host-acceptance.yml)也在 Windows 實際執行了 Gitleaks。三個平台的套件均通過下載和完整性檢查。GitHub 的 Mac 缺少啟動受管執行環境所需的虛擬化能力。模擬測試已通過，Mac 真機掃描仍待驗證。
+
+Linux x64 上，Chromium 首頁載入的 JavaScript 從 1,793,191 降到 1,014,369 位元組，減少 43.4%。解壓 32 MiB 的模擬執行環境檔案從 126.65 降到 76.42 毫秒，程序峰值記憶體從 87,924 降到 69,620 KiB。解壓數據取自記憶體檔案系統，兩版各執行七次取中位數，不含網路和掃描時間。
 
 [開發狀態](docs/development-status.zh-TW.md)
 
@@ -123,9 +150,9 @@ Windows 使用者現在可以啟動網站掃描的**頁面回應檢查（ZAP）*
 
 ### 先看看報告長什麼樣
 
-[打開範例報告](https://ted-h-com.github.io/ai-security-scanner/samples/v0.4.0/sample-report-redacted-zh-TW.html)，或[選擇其他語言與顯示方式](https://ted-h-com.github.io/ai-security-scanner/sample-reports.html?lang=zh-TW)。
+[打開範例報告](https://ted-h-com.github.io/ai-security-scanner/samples/v0.7.1/sample-report-redacted-zh-TW.html)，或[選擇其他語言與顯示方式](https://ted-h-com.github.io/ai-security-scanner/sample-reports.html?lang=zh-TW)。
 
-範例使用模擬資料，包含 25 個工具的 62 筆發現與 42 筆盤點紀錄。它用來展示報告，不代表任何真實公司的安全狀況。盤點紀錄會另外列出，不算成安全問題。[範例製作方式](docs/samples/v0.4.0/README.zh-TW.md)。
+範例使用模擬資料，包含 25 個工具的 62 筆發現與 42 筆盤點紀錄。它用來展示報告，不代表任何真實公司的安全狀況。盤點紀錄會另外列出，不算成安全問題。[範例製作方式](docs/samples/v0.7.1/README.zh-TW.md)。
 
 想看真實掃描，請看[修正專案後再檢查一次](https://ted-h-com.github.io/ai-security-scanner/check-fixes-demo.html?lang=zh-TW)：修正前 13 個問題、修正後 8 個，以及兩次之間的變化。
 

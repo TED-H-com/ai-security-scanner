@@ -65,9 +65,8 @@ test("the Microsoft 365 steps ask for exactly the read permissions the sign-in r
 });
 
 test("temporary access grants the same Microsoft 365 reads the sign-in requires", () => {
-  const start = executorSource.indexOf("fn microsoft365_application_permissions()");
-  assert.notEqual(start, -1, "executor.rs should define microsoft365_application_permissions");
-  const granted = quotedStrings(executorSource.slice(start, executorSource.indexOf("\n}\n", start)));
+  assert.match(executorSource, /let required_permissions = microsoft365_required_permissions\(\);\s+let role_ids = resolve_graph_app_role_ids\(&graph_resource, &required_permissions\)/u);
+  const granted = quotedStrings(rustFunctionBody("microsoft365_required_permissions"));
   const template = JSON.parse(read("../../bootstrap/microsoft365-readonly-permissions.json"));
   assert.deepEqual(granted, [...MICROSOFT_365_READ_PERMISSIONS]);
   assert.deepEqual(template.application_permissions, [...MICROSOFT_365_READ_PERMISSIONS]);

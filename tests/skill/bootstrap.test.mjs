@@ -1461,3 +1461,322 @@ test('a linked cached bundle is replaced without following the link', { skip: pr
   assert.equal(await readFile(join(outside, 'keep'), 'utf8'), 'safe');
   assert.ok((await lstat(second.runtime_bundle.path)).isDirectory());
 });
+
+test('doctor, prepare and run reject the same invalid source before touching a cache', async t => {
+  const { options, deps, state } = await fixture(t);
+  for (const [code, request, overrides] of [
+    ['revision_mismatch', { ...options, revision: 'b'.repeat(40) }, {}],
+    ['invalid_input_manifest', options, { collectInputManifest: async () => ({ inputDigest: 'bad' }) }],
+    ['dirty_source', options, { validatePinnedInputs: async () => true }],
+  ]) {
+    const inputs = { ...deps, ...overrides };
+    const report = await doctorBootstrap(request, inputs);
+    assert.equal(report.ready, false);
+    assert.equal(report.checks.find(check => check.name === 'source').error, code);
+    for (const operation of [prepareBootstrap, bootstrapCore.loadPreparedBootstrap]) {
+      await assert.rejects(operation(request, inputs), { code });
+    }
+    await assert.rejects(lstat(options.cacheDir), { code: 'ENOENT' });
+  }
+  assert.equal(state.builds, 0);
+});
+
+test('a changed controlled input is recorded even when Git status is clean in development', async t => {
+  const f = await fixture(t);
+  const options = { ...f.options, allowDirty: true };
+  const inputs = { ...f.deps, validatePinnedInputs: async () => true };
+  const report = await doctorBootstrap(options, inputs);
+  const source = report.checks.find(check => check.name === 'source').detail;
+  assert.equal(source.dirty, true);
+  assert.equal(source.input_dirty, true);
+  const prepared = await prepareBootstrap(options, inputs);
+  const loaded = await bootstrapCore.loadPreparedBootstrap(options, inputs);
+  assert.deepEqual(prepared.requested_source, source);
+  assert.deepEqual(loaded.requested_source, source);
+  assert.equal(loaded.cache_key, prepared.cache_key);
+});
+
+test('Git probes preserve split UTF-8 and enforce the combined byte limit', { skip: process.platform === 'win32' }, async t => {
+  const f = await fixture(t);
+  const { inspectSource, ...deps } = f.deps;
+  const git = join(f.root, 'git');
+  await writeFile(git, `#!${process.execPath}
+    if (process.argv.includes('rev-parse')) console.log('${revision}');
+    else if (require('node:fs').existsSync(__filename + '.large')) {
+      process.stderr.write('界'.repeat(250000));
+      process.stdout.write('界'.repeat(100000));
+    } else {
+      const data = Buffer.from('M 報告');
+      process.stdout.write(data.subarray(0, 3));
+      setTimeout(() => process.stdout.write(data.subarray(3)), 80);
+    }
+  `, { mode: 0o700 });
+  const previous = process.env.PATH;
+  process.env.PATH = f.root;
+  try {
+    const result = await doctorBootstrap({ ...f.options, allowDirty: true }, deps);
+    assert.equal(result.checks.find(check => check.name === 'source').detail.status_sha256, digest('M 報告'));
+    await writeFile(git + '.large', '');
+    await assert.rejects(prepareBootstrap(f.options, deps), { code: 'tool_output_limit' });
+  } finally {
+    process.env.PATH = previous;
+  }
+});
+
+test('a partial owner write releases the new cache lock and a retry can prepare', async t => {
+  const f = await fixture(t);
+  const fs = (await import('node:fs/promises')).default;
+  const { syncBuiltinESMExports } = await import('node:module');
+  const { open } = fs;
+  const full = Object.assign(new Error('fixture disk full'), { code: 'ENOSPC' });
+  t.mock.method(fs, 'open', async (path, ...args) => {
+    const file = await open(path, ...args);
+    if (basename(path) === 'owner.json' && args[0] === 'wx') {
+      file.writeFile = async () => { await file.write('{'); throw full; };
+    }
+    return file;
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(prepareBootstrap(f.options, f.deps), { code: 'ENOSPC' });
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+  assert.deepEqual(await readdir(join(f.options.cacheDir, 'locks')), []);
+  await prepareBootstrap(f.options, f.deps);
+  assert.equal(f.state.builds, 1);
+});
+
+test('a multi-chunk executable is hashed in full without reading it into one buffer', async t => {
+  const f = await fixture(t);
+  f.state.runtimeScript = '// ' + 'a'.repeat(3 * 1024 * 1024 + 17);
+  const result = await prepareBootstrap(f.options, f.deps);
+  const bytes = await readFile(result.executable);
+  assert.equal(result.receipt.artifacts[0].sha256, digest(bytes));
+  const fs = (await import('node:fs/promises')).default;
+  const { syncBuiltinESMExports } = await import('node:module');
+  const open = fs.open;
+  t.mock.method(fs, 'open', async (path, ...args) => {
+    const file = await open(path, ...args);
+    if (path === result.executable) file.readFile = () => assert.fail('whole executable buffered');
+    return file;
+  });
+  syncBuiltinESMExports();
+  try {
+    await bootstrapCore.loadPreparedBootstrap(f.options, f.deps);
+    bytes[bytes.length - 1] ^= 1;
+    await writeFile(result.executable, bytes);
+    await assert.rejects(bootstrapCore.loadPreparedBootstrap(f.options, f.deps), { code: 'artifact_digest_mismatch' });
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+});
+
+test('immediate run validates the cached core once and refuses a change during its identity probe', async t => {
+  const f = await fixture(t);
+  const result = await prepareBootstrap(f.options, f.deps);
+  const options = { ...f.options, command: 'run', cliArguments: ['--data-dir', join(f.root, 'data'), '17'] };
+  const deps = { ...f.deps, commandExecutable: process.execPath, argvPrefix: [result.executable] };
+  const before = f.state.identities;
+  assert.equal(await bootstrapCore.runBootstrap(options, deps), 17);
+  assert.equal(f.state.identities - before, 1);
+  await assert.rejects(bootstrapCore.runBootstrap(options, {
+    ...deps,
+    readIdentity: async executable => {
+      const identity = await deps.readIdentity(executable);
+      await writeFile(executable, 'changed while running the identity probe');
+      return identity;
+    },
+  }), { code: 'cache_file_changed' });
+});
+
+test('malformed cache objects produce classified errors before probing executable identity', async t => {
+  const f = await fixture(t);
+  const prepared = await prepareBootstrap(f.options, f.deps);
+  const count = f.state.identities;
+  const ready = join(f.options.cacheDir, 'ready');
+  const files = [
+    join(f.options.cacheDir, '.ai-security-scanner-bootstrap.json'),
+    join(ready, (await readdir(ready))[0]),
+    prepared.receipt_path,
+  ];
+  for (const file of files) {
+    const original = await readFile(file);
+    for (const invalid of ['null', '[]', 'true', '"text"']) {
+      await writeFile(file, invalid);
+      await assert.rejects(bootstrapCore.loadPreparedBootstrap(f.options, f.deps), { code: 'invalid_cache_metadata' });
+    }
+    await writeFile(file, original);
+  }
+  assert.equal(f.state.identities, count);
+});
+
+test('run lookup leaves absent preparation directories absent, including on a stale ready pointer', async t => {
+  const f = await fixture(t);
+  const result = await prepareBootstrap(f.options, f.deps);
+  const lookup = () => bootstrapCore.loadPreparedBootstrap(f.options, f.deps);
+  for (const name of ['locks', 'staging']) await rm(join(f.options.cacheDir, name), { recursive: true });
+  assert.equal((await lookup()).cache_key, result.cache_key);
+  await rm(result.entry_directory, { recursive: true });
+  await assert.rejects(lookup(), { code: 'core_not_prepared' });
+  await rm(join(f.options.cacheDir, 'ready'), { recursive: true });
+  await assert.rejects(lookup(), { code: 'core_not_prepared' });
+  assert.deepEqual((await readdir(f.options.cacheDir)).sort(), ['.ai-security-scanner-bootstrap.json', 'entries']);
+});
+
+test('a full disk cannot strand a temporary pointer or replace the last usable one', async t => {
+  const f = await fixture(t);
+  const first = await prepareBootstrap(f.options, f.deps);
+  const dir = join(f.options.cacheDir, 'ready');
+  const names = await readdir(dir);
+  const before = await readFile(join(dir, names[0]));
+  const fs = (await import('node:fs/promises')).default;
+  const { syncBuiltinESMExports } = await import('node:module');
+  const original = fs.writeFile;
+  t.mock.method(fs, 'writeFile', async (path, data, options) => {
+    if (typeof path !== 'string' || dirname(path) !== dir) return original(path, data, options);
+    await original(path, '{', options);
+    throw Object.assign(new Error('fixture disk full'), { code: 'ENOSPC' });
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(prepareBootstrap(f.options, f.deps), { code: 'ENOSPC' });
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+  assert.deepEqual(await readdir(dir), names);
+  assert.deepEqual(await readFile(join(dir, names[0])), before);
+  assert.equal((await bootstrapCore.loadPreparedBootstrap(f.options, f.deps)).cache_key, first.cache_key);
+});
+
+test('cache initialization yields to a competing directory creator without claiming it', async t => {
+  const f = await fixture(t);
+  const fs = (await import('node:fs/promises')).default;
+  const { syncBuiltinESMExports } = await import('node:module');
+  const original = fs.mkdir;
+  t.mock.method(fs, 'mkdir', async (path, options) => {
+    if (path === f.options.cacheDir) {
+      await original(path, options);
+      await writeFile(join(path, 'unrelated'), 'keep me');
+    }
+    return original(path, options);
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(prepareBootstrap(f.options, f.deps), { code: 'cache_busy' });
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+  assert.deepEqual(await readdir(f.options.cacheDir), ['unrelated']);
+});
+
+test('partial marker failure leaves a fresh cache path available for retry', async t => {
+  const f = await fixture(t);
+  const fs = (await import('node:fs/promises')).default;
+  const { syncBuiltinESMExports } = await import('node:module');
+  const original = fs.writeFile;
+  t.mock.method(fs, 'writeFile', async (path, data, options) => {
+    if (basename(path) !== '.ai-security-scanner-bootstrap.json') return original(path, data, options);
+    await original(path, '{', options);
+    throw Object.assign(new Error('fixture quota'), { code: 'EDQUOT' });
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(prepareBootstrap(f.options, f.deps), { code: 'EDQUOT' });
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+  await assert.rejects(lstat(f.options.cacheDir), { code: 'ENOENT' });
+  assert.equal((await prepareBootstrap(f.options, f.deps)).cache_hit, false);
+});
+
+test('doctor refuses a corrupt cached payload even when the manifest is intact, without starting repair', async t => {
+  const f = await releaseFixture(t);
+  const prepared = await prepareBootstrap(f.options, f.deps);
+  const file = join(prepared.runtime_bundle.path, 'bin', 'tool');
+  const bytes = await readFile(file);
+  bytes[0] ^= 1;
+  await writeFile(file, bytes);
+  const before = [f.fetches(), f.calls.length];
+  const doctor = await doctorBootstrap(f.options, f.deps);
+  assert.equal(doctor.runtime_sources.release_bundle, 'downloadable');
+  assert.deepEqual([f.fetches(), f.calls.length], before);
+  assert.deepEqual(await readFile(file), bytes);
+});
+
+test('doctor terminates when even the root of the cache volume is unavailable', async t => {
+  const f = await fixture(t);
+  const fs = (await import('node:fs/promises')).default;
+  const { syncBuiltinESMExports } = await import('node:module');
+  const original = fs.lstat;
+  const ancestors = new Set();
+  for (let path = f.root; !ancestors.has(path); path = dirname(path)) ancestors.add(path);
+  let rootReads = 0;
+  t.mock.method(fs, 'lstat', async (path, ...args) => {
+    if (!ancestors.has(path)) return original(path, ...args);
+    if (dirname(path) === path && ++rootReads > 1) throw new Error('repeated root lookup');
+    throw Object.assign(new Error('missing drive'), { code: 'ENOENT' });
+  });
+  syncBuiltinESMExports();
+  try {
+    const result = await doctorBootstrap(f.options, f.deps);
+    assert.equal(result.ready, false);
+    assert.equal(result.checks.find(check => check.name === 'cache').error, 'cache_parent_not_writable');
+    assert.equal(rootReads, 1);
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+});
+
+test('a single Windows ACL snapshot distinguishes traversal from private leaf access', () => {
+  const parent = win32.dirname(aclPath);
+  const requests = [
+    { path: parent, kind: 'directory', access: 'ancestor' },
+    { path: aclPath, kind: 'directory', access: 'private' },
+  ];
+  const snapshot = aclFixture([allow(aclUser)]);
+  const traversal = allow(aclOther, 0x1200ad);
+  snapshot.records.push({ ...snapshot.records[0], path: parent, aces: [traversal] });
+  assert.doesNotThrow(() => assertWindowsAclSnapshot(snapshot, requests));
+  snapshot.records[0].aces.push(traversal);
+  assert.throws(() => assertWindowsAclSnapshot(snapshot, requests), { code: 'unsafe_windows_cache_acl' });
+  snapshot.records[0].aces.pop();
+  snapshot.records[1].aces.push(allow(aclOther, 0x10000));
+  assert.throws(() => assertWindowsAclSnapshot(snapshot, requests), { code: 'unsafe_windows_cache_acl' });
+});
+
+test('a cached core with changed links or mode during hashing is never probed', async t => {
+  const f = await fixture(t);
+  const prepared = await prepareBootstrap(f.options, f.deps);
+  const fs = (await import('node:fs/promises')).default;
+  const { syncBuiltinESMExports } = await import('node:module');
+  const { open, lstat } = fs;
+  const before = f.state.identities;
+  for (const field of ['mode', 'nlink']) {
+    let hashing = false;
+    t.mock.method(fs, 'open', async (path, ...args) => {
+      const file = await open(path, ...args);
+      if (path === prepared.executable) hashing = true;
+      return file;
+    });
+    t.mock.method(fs, 'lstat', async (path, ...args) => {
+      const stat = await lstat(path, ...args);
+      if (hashing && path === prepared.executable) stat[field] = field === 'nlink' ? 2 : stat.mode ^ 0o100;
+      return stat;
+    });
+    syncBuiltinESMExports();
+    try {
+      await assert.rejects(bootstrapCore.loadPreparedBootstrap(f.options, f.deps), { code: 'cache_file_changed' });
+      assert.equal(f.state.identities, before);
+    } finally {
+      t.mock.restoreAll();
+      syncBuiltinESMExports();
+    }
+  }
+});

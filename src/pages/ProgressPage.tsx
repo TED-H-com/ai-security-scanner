@@ -63,7 +63,7 @@ import type {
   ScanRun,
 } from "../types";
 import "./page-technical-details.css";
-import { displayTechnicalDetail } from "./pageTechnicalDetails";
+import { displaySafeTechnicalDetail as displayTechnicalDetail } from "../technicalDetails";
 import { localizedEngineWarning } from "../engineWarningPresentation.ts";
 
 interface ProgressPageProps {

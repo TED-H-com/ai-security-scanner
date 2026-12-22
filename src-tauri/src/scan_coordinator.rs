@@ -2258,21 +2258,6 @@ pub(crate) fn requested_or_latest_run(
         .ok_or_else(|| AppError::InvalidRequest("case has no scan run".into()))
 }
 
-pub(crate) fn durable_run_has_final_outcome(run: &ScanRun) -> bool {
-    run.is_terminal_no_checks()
-        || (!run.engine_runs.is_empty()
-            && run.engine_runs.iter().all(|engine_run| {
-                matches!(
-                    engine_run.status,
-                    EngineRunStatus::NotExecuted
-                        | EngineRunStatus::Completed
-                        | EngineRunStatus::PartiallyCompleted
-                        | EngineRunStatus::Failed
-                        | EngineRunStatus::Cancelled
-                )
-            }))
-}
-
 pub(crate) fn durable_run_needs_background_cleanup(run: &ScanRun) -> bool {
     run.engine_runs.iter().any(|engine_run| {
         matches!(
@@ -2440,7 +2425,7 @@ pub(crate) fn apply_no_worker_durable_cancel(
         .iter()
         .find(|run| run.id == run_id)
         .ok_or_else(|| AppError::InvalidRequest(format!("scan run not found: {run_id}")))?;
-    if durable_run_has_final_outcome(current_run) {
+    if current_run.has_final_outcome() {
         return Ok(NoWorkerCancelAdmission::DurableFinal(durable));
     }
     if needs_cleanup {
@@ -2485,7 +2470,7 @@ pub(crate) fn coordinate_no_worker_cancel(
                 AppError::InvalidRequest(format!("scan run not found: {}", key.scan_run_id))
             })?;
         let admission = if run_is_exact_localhost_quick_scan(run) {
-            if durable_run_has_final_outcome(run) {
+            if run.has_final_outcome() {
                 NoWorkerCancelAdmission::DurableFinal(durable)
             } else {
                 let prepared =
@@ -5896,14 +5881,7 @@ pub(crate) fn persist_terminal_job_state_reconciliation(
                     engine_snapshot.engine_id
                 ))
             })?;
-        if matches!(
-            engine_run.status,
-            EngineRunStatus::Completed
-                | EngineRunStatus::PartiallyCompleted
-                | EngineRunStatus::Failed
-                | EngineRunStatus::Cancelled
-                | EngineRunStatus::NotExecuted
-        ) {
+        if engine_run.status.is_terminal() {
             continue;
         }
         let token = engine_run.resume_token.as_deref().ok_or_else(|| {
@@ -6752,7 +6730,7 @@ pub(crate) mod tests {
             .iter()
             .find(|run| run.id == execution.scan_run_id)
             .unwrap();
-        assert!(durable_run_has_final_outcome(before_run));
+        assert!(before_run.has_final_outcome());
         assert_eq!(
             unfinished_clean_naabu_between_batch_cancel_target(before_run).unwrap(),
             Some((execution.engine_run_id.clone(), execution.attempt))

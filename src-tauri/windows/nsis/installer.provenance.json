@@ -6,6 +6,6 @@
   "upstreamPath": "crates/tauri-bundler/src/bundle/windows/nsis/installer.nsi",
   "upstreamUrl": "https://raw.githubusercontent.com/tauri-apps/tauri/tauri-cli-v2.12.4/crates/tauri-bundler/src/bundle/windows/nsis/installer.nsi",
   "upstreamSha256": "d00089d3b1a2c4a30d7b6e098079100cb8f25e980f84d4515aca4597b95e967d",
-  "patchContract": "ai-security-scanner.windows-runtime-cache-prerequisite-version-neutral-repair-and-bounded-uninstall/v8",
-  "vendoredSha256": "11ec7d38d1588c6f654c62f7fc87c5a5d82d24d2b26fffbe0715a292b42d255a"
+  "patchContract": "ai-security-scanner.windows-runtime-cache-prerequisite-version-neutral-repair-and-bounded-uninstall/v9",
+  "vendoredSha256": "0b1375802687c6726876fbdc5ecf0e3ff6d38b960dc4a1e55962043b9556b319"
 }
