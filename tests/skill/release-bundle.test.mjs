@@ -424,3 +424,28 @@ test('cancelling a cache walk closes its directory without materializing the lis
     syncBuiltinESMExports();
   }
 });
+
+test('a previously hashed manifest must still match when payload verification finishes', async t => {
+  const f = await fixture(t);
+  const p = packageFixture();
+  await extract(f, p.bytes);
+  const fs = (await import('node:fs/promises')).default;
+  const { syncBuiltinESMExports } = await import('node:module');
+  const { open } = fs;
+  let changed = false;
+  t.mock.method(fs, 'open', async (path, ...options) => {
+    if (path === join(f.bundle, 'notes.txt')) {
+      await writeFile(join(f.bundle, 'manifest.json'), '{}');
+      changed = true;
+    }
+    return open(path, ...options);
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(verifyReleaseBundle(f.bundle, p.manifestSha), { code: 'bundle', message: 'bundle entry changed' });
+    assert.equal(changed, true);
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+});

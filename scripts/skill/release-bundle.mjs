@@ -296,9 +296,8 @@ export async function extractReleaseBundle(packageFile, kind, innerPath, destina
   }
 }
 
-async function fileBytes(path, limit, signal, retainBytes = false) {
+async function fileBytes(path, before, limit, signal, retainBytes = false) {
   checkAbort(signal);
-  const before = await lstat(path);
   if (!before.isFile() || before.isSymbolicLink() || before.nlink !== 1 || before.size > limit) reject('bundle', 'invalid bundle file');
   const handle = await open(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
   try {
@@ -312,9 +311,7 @@ async function fileBytes(path, limit, signal, retainBytes = false) {
       hasher.update(chunk);
       if (retainBytes) chunks.push(chunk);
     }
-    const after = await lstat(path);
-    if (after.dev !== opened.dev || after.ino !== opened.ino || after.nlink !== 1
-        || size !== opened.size || after.size !== opened.size || after.mtimeMs !== opened.mtimeMs || after.ctimeMs !== opened.ctimeMs) reject('bundle', 'bundle file changed');
+    if (size !== opened.size) reject('bundle', 'bundle file changed');
     checkAbort(signal);
     return { size, sha256: hasher.digest('hex'), bytes: retainBytes ? Buffer.concat(chunks) : undefined, mode: opened.mode };
   } finally { await handle.close(); }
@@ -325,7 +322,9 @@ export async function verifyReleaseBundle(dir, manifestSha256, signal) {
     if (!SHA256.test(manifestSha256)) reject('bundle', 'invalid manifest digest');
     const root = await lstat(dir);
     if (!root.isDirectory() || root.isSymbolicLink()) reject('bundle', 'invalid bundle directory');
-    const manifestFile = await fileBytes(join(dir, 'manifest.json'), 262144, signal, true);
+    const manifestPath = join(dir, 'manifest.json');
+    const manifestStat = await lstat(manifestPath);
+    const manifestFile = await fileBytes(manifestPath, manifestStat, 262144, signal, true);
     if (manifestFile.sha256 !== manifestSha256) reject('bundle', 'manifest digest mismatch');
     const manifest = JSON.parse(manifestFile.bytes.toString('utf8'));
     if (!Array.isArray(manifest.files) || manifest.files.length > MAX_ENTRIES) reject('bundle', 'invalid manifest files');
@@ -339,6 +338,7 @@ export async function verifyReleaseBundle(dir, manifestSha256, signal) {
       if (bundleSize > MAX_BUNDLE_BYTES) reject('bundle', 'runtime data too large');
       expected.set(item.path, item);
     }
+    const inspected = new Map([[dir, root], [manifestPath, manifestStat]]);
     let count = 0;
     async function walk(current, prefix = '') {
       checkAbort(signal);
@@ -349,12 +349,13 @@ export async function verifyReleaseBundle(dir, manifestSha256, signal) {
         const full = join(current, name);
         const item = await lstat(full);
         if (++count > MAX_ENTRIES || item.isSymbolicLink()) reject('bundle', 'invalid bundle entry');
+        if (path === 'manifest.json') continue;
+        inspected.set(full, item);
         if (item.isDirectory()) await walk(full, path);
         else if (item.isFile()) {
-          if (path === 'manifest.json') continue;
           const wanted = expected.get(path);
           if (!wanted) reject('bundle', 'unexpected bundle file');
-          const actual = await fileBytes(full, wanted.size_bytes, signal);
+          const actual = await fileBytes(full, item, wanted.size_bytes, signal);
           if (actual.size !== wanted.size_bytes || actual.sha256 !== wanted.sha256 || (process.platform !== 'win32' && Boolean(actual.mode & 0o100) !== wanted.executable)) reject('bundle', 'bundle file mismatch');
           expected.delete(path);
         } else reject('bundle', 'invalid bundle entry');
@@ -362,6 +363,14 @@ export async function verifyReleaseBundle(dir, manifestSha256, signal) {
     }
     await walk(dir);
     if (expected.size) reject('bundle', 'missing bundle file');
+    // Include earlier files and directory membership in the final identity check.
+    for (const [path, before] of inspected) {
+      checkAbort(signal);
+      const after = await lstat(path);
+      if (after.dev !== before.dev || after.ino !== before.ino || after.mode !== before.mode
+          || after.nlink !== before.nlink || after.size !== before.size || after.mtimeMs !== before.mtimeMs
+          || after.ctimeMs !== before.ctimeMs) reject('bundle', 'bundle entry changed');
+    }
   } catch (error) {
     if (signal?.aborted || isDiskError(error) || error instanceof ReleaseBundleError) throw error;
     throw new ReleaseBundleError('bundle', 'bundle verification failed');
