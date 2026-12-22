@@ -1609,23 +1609,33 @@ export function invokeCoreCommand(executable, args, { environment = process.env,
 
 export function preparedCommandArguments(argv) {
   const command = validateRunArguments(argv);
-  const action = command.slice(globalOptionEnd(command, 1))[0];
+  const action = command[parseGlobalOptions(command, 1).end];
   const parentControl = (command[0] === 'scan' && ['run', 'recover'].includes(action))
     || (command[0] === 'runtime' && action === 'prepare');
   const flag = '--bootstrap-control-stdin';
   return { args: parentControl && !argv.includes(flag) ? [...argv, flag] : [...argv], parentControl };
 }
 
-function globalOptionEnd(argv, start = 0) {
+function parseGlobalOptions(argv, start) {
+  let explicitData = false;
   let index = start;
   for (; index < argv.length; index += 1) {
     const argument = argv[index];
     if (argument === '--json') continue;
-    if (['--data-dir', '--managed-runtime-bundle', '--release-approved-local-image-directory'].includes(argument)) { index += 1; continue; }
-    if (['--data-dir=', '--managed-runtime-bundle=', '--release-approved-local-image-directory='].some(prefix => argument.startsWith(prefix))) continue;
+    if (argument.startsWith('--data-dir=')) {
+      if (argument.slice('--data-dir='.length).length > 0) explicitData = true;
+      continue;
+    }
+    if (['--data-dir', '--managed-runtime-bundle', '--release-approved-local-image-directory'].includes(argument)) {
+      const value = argv[++index];
+      if (start === 0 && (!value || value.startsWith('--'))) fail('invalid_arguments', `Missing value for ${argument}.`, 2);
+      if (argument === '--data-dir') explicitData = true;
+      continue;
+    }
+    if (argument.startsWith('--managed-runtime-bundle=') || argument.startsWith('--release-approved-local-image-directory=')) continue;
     break;
   }
-  return index;
+  return { end: index, explicitData };
 }
 
 export function validateRunArguments(argv) {
@@ -1637,25 +1647,9 @@ export function validateRunArguments(argv) {
   if (independent.some(shape => canonical(shape) === canonical(argv))) return [];
   // Require the data choice before the subcommand, so a path/value named
   // --data-dir or build-identity cannot masquerade as a global option.
-  let explicitData = false;
-  for (let index = 0; index < argv.length; index += 1) {
-    const argument = argv[index];
-    if (argument === '--json') continue;
-    if (argument.startsWith('--data-dir=')) {
-      if (argument.slice('--data-dir='.length).length > 0) explicitData = true;
-      continue;
-    }
-    if (['--data-dir', '--managed-runtime-bundle', '--release-approved-local-image-directory'].includes(argument)) {
-      const value = argv[++index];
-      if (!value || value.startsWith('--')) fail('invalid_arguments', `Missing value for ${argument}.`, 2);
-      if (argument === '--data-dir') explicitData = true;
-      continue;
-    }
-    if (argument.startsWith('--managed-runtime-bundle=') || argument.startsWith('--release-approved-local-image-directory=')) continue;
-    break;
-  }
-  const tail = argv.slice(globalOptionEnd(argv));
+  const { end, explicitData } = parseGlobalOptions(argv, 0);
+  const tail = argv.slice(end);
   if (tail[0] === 'archive' && ['verify', 'restore-preview', 'restore'].includes(tail[1])) return tail;
   if (!explicitData) fail('explicit_data_directory_required', 'Pass --data-dir DIR before the CLI subcommand to select its data explicitly; bootstrap does not default to existing desktop data.', 2);
-  return argv.slice(globalOptionEnd(argv));
+  return tail;
 }
