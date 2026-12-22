@@ -706,6 +706,19 @@ pub enum EngineRunStatus {
     Cancelled,
 }
 
+impl EngineRunStatus {
+    pub(crate) fn is_terminal(&self) -> bool {
+        match self {
+            Self::NotExecuted
+            | Self::Completed
+            | Self::PartiallyCompleted
+            | Self::Failed
+            | Self::Cancelled => true,
+            Self::Queued | Self::Preparing | Self::Running | Self::Paused => false,
+        }
+    }
+}
+
 /// The immutable kind of work represented by an [`EngineRun`].
 ///
 /// Historical case files predate this discriminator, so a missing value must

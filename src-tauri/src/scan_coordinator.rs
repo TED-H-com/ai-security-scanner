@@ -5896,14 +5896,7 @@ pub(crate) fn persist_terminal_job_state_reconciliation(
                     engine_snapshot.engine_id
                 ))
             })?;
-        if matches!(
-            engine_run.status,
-            EngineRunStatus::Completed
-                | EngineRunStatus::PartiallyCompleted
-                | EngineRunStatus::Failed
-                | EngineRunStatus::Cancelled
-                | EngineRunStatus::NotExecuted
-        ) {
+        if engine_run.status.is_terminal() {
             continue;
         }
         let token = engine_run.resume_token.as_deref().ok_or_else(|| {
