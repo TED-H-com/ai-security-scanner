@@ -349,6 +349,16 @@ async function safeStat(path) {
   try { return await lstat(path); } catch (error) { if (error.code === 'ENOENT') return undefined; throw error; }
 }
 
+async function existingCacheParent(cacheDir) {
+  let current = dirname(cacheDir);
+  while (!(await safeStat(current))) {
+    const parent = dirname(current);
+    if (parent === current) fail('cache_parent_not_writable', 'The cache volume is unavailable. Choose an existing local drive.');
+    current = parent;
+  }
+  return current;
+}
+
 async function directoryChain(path, create = false) {
   const absolute = resolve(path);
   const parsed = parse(absolute);
@@ -1483,8 +1493,7 @@ export async function doctorBootstrap(options, overrides = {}) {
   }
   await check('cache', async () => {
     const cacheDir = validateCacheLocation(options.cacheDir, await realpath(deps.sourceRoot));
-    let ancestor = dirname(cacheDir);
-    while (!(await safeStat(ancestor))) ancestor = dirname(ancestor);
+    const ancestor = await existingCacheParent(cacheDir);
     await directoryChain(ancestor);
     if (process.platform !== 'win32') {
       try { await access(ancestor, constants.W_OK | constants.X_OK); } catch { fail('cache_parent_not_writable', `Cache parent is not writable: ${ancestor}`); }
@@ -1492,8 +1501,7 @@ export async function doctorBootstrap(options, overrides = {}) {
     if (!options.requirePrebuilt && !prebuiltApplies) await auditCargoConfiguration(cacheDir, controlledBuildEnvironment(deps.environment));
     const exists = await existingCache(cacheDir);
     if (!exists && process.platform === 'win32') {
-      let parent = dirname(cacheDir);
-      while (!(await safeStat(parent))) parent = dirname(parent);
+      const parent = await existingCacheParent(cacheDir);
       // Node's mode argument does not set Windows ACLs. Require a private
       // parent whose inherited permissions can safely create the new cache.
       await auditWindowsCachePaths([{ path: parent, kind: 'directory', access: 'private' }]);

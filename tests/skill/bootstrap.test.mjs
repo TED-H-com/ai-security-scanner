@@ -1708,3 +1708,28 @@ test('doctor refuses a corrupt cached payload even when the manifest is intact, 
   assert.deepEqual([f.fetches(), f.calls.length], before);
   assert.deepEqual(await readFile(file), bytes);
 });
+
+test('doctor terminates when even the root of the cache volume is unavailable', async t => {
+  const f = await fixture(t);
+  const fs = (await import('node:fs/promises')).default;
+  const { syncBuiltinESMExports } = await import('node:module');
+  const original = fs.lstat;
+  const ancestors = new Set();
+  for (let path = f.root; !ancestors.has(path); path = dirname(path)) ancestors.add(path);
+  let rootReads = 0;
+  t.mock.method(fs, 'lstat', async (path, ...args) => {
+    if (!ancestors.has(path)) return original(path, ...args);
+    if (dirname(path) === path && ++rootReads > 1) throw new Error('repeated root lookup');
+    throw Object.assign(new Error('missing drive'), { code: 'ENOENT' });
+  });
+  syncBuiltinESMExports();
+  try {
+    const result = await doctorBootstrap(f.options, f.deps);
+    assert.equal(result.ready, false);
+    assert.equal(result.checks.find(check => check.name === 'cache').error, 'cache_parent_not_writable');
+    assert.equal(rootReads, 1);
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+});
