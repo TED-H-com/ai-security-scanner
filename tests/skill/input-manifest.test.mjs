@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, realpath, rm, symlink, writeFile } from "node:fs/promises";
 import { spawnSync } from "node:child_process";
 import os from "node:os";
 import path from "node:path";
@@ -15,7 +15,7 @@ async function put(root, name, contents = "fixture\n") {
 }
 
 async function fixture(t) {
-  const temporary = await mkdtemp(path.join(os.tmpdir(), "scanner-build-inputs-"));
+  const temporary = await realpath(await mkdtemp(path.join(os.tmpdir(), "scanner-build-inputs-")));
   t.after(() => rm(temporary, { recursive: true, force: true }));
   const source = path.join(temporary, "source");
   for (const name of ["Cargo.toml", "Cargo.lock", "src-tauri/Cargo.toml", "README.md", "vendor/glib-0.18.5/Cargo.toml", ...CORE_RESOURCE_PATHS]) {
