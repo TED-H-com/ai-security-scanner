@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, mkdir, readFile, readdir, rm, writeFile, chmod, symlink } from 'node:fs/promises';
+import { link, mkdtemp, mkdir, readFile, readdir, rm, writeFile, chmod, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -375,5 +375,18 @@ test('download releases reader locks after success and after rejecting oversized
     if (fail) await assert.rejects(transfer, { code: 'size' });
     else await transfer;
     assert.equal(response.body.locked, false);
+  }
+});
+
+test('bundle validation refuses both linked manifests and payloads even when their bytes still match', async t => {
+  const p = packageFixture();
+  for (const name of ['manifest.json', 'notes.txt']) {
+    const f = await fixture(t);
+    await extract(f, p.bytes);
+    const outside = join(f.root, 'outside');
+    const file = join(f.bundle, name);
+    await link(file, outside);
+    await assert.rejects(verifyReleaseBundle(f.bundle, p.manifestSha), { code: 'bundle' });
+    assert.deepEqual(await readFile(file), await readFile(outside));
   }
 });

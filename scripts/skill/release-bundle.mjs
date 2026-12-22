@@ -295,26 +295,27 @@ export async function extractReleaseBundle(packageFile, kind, innerPath, destina
   }
 }
 
-async function fileBytes(path, limit, signal) {
+async function fileBytes(path, limit, signal, retainBytes = false) {
   checkAbort(signal);
   const before = await lstat(path);
-  if (!before.isFile() || before.isSymbolicLink() || before.size > limit) reject('bundle', 'invalid bundle file');
+  if (!before.isFile() || before.isSymbolicLink() || before.nlink !== 1 || before.size > limit) reject('bundle', 'invalid bundle file');
   const handle = await open(path, constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0));
   try {
     const opened = await handle.stat();
-    if (!opened.isFile() || opened.dev !== before.dev || opened.ino !== before.ino || opened.size !== before.size) reject('bundle', 'bundle file changed');
+    if (!opened.isFile() || opened.nlink !== 1 || opened.dev !== before.dev || opened.ino !== before.ino || opened.size !== before.size) reject('bundle', 'bundle file changed');
     const hasher = createHash('sha256');
     const chunks = []; let size = 0;
     for await (const chunk of handle.createReadStream({ autoClose: false, signal })) {
       size += chunk.length;
       if (size > limit || size > opened.size) reject('bundle', 'bundle file too large');
       hasher.update(chunk);
-      if (limit === 262144) chunks.push(chunk);
+      if (retainBytes) chunks.push(chunk);
     }
-    const after = await handle.stat();
-    if (size !== opened.size || after.size !== opened.size || after.mtimeMs !== opened.mtimeMs || after.ctimeMs !== opened.ctimeMs) reject('bundle', 'bundle file changed');
+    const after = await lstat(path);
+    if (after.dev !== opened.dev || after.ino !== opened.ino || after.nlink !== 1
+        || size !== opened.size || after.size !== opened.size || after.mtimeMs !== opened.mtimeMs || after.ctimeMs !== opened.ctimeMs) reject('bundle', 'bundle file changed');
     checkAbort(signal);
-    return { size, sha256: hasher.digest('hex'), bytes: chunks.length ? Buffer.concat(chunks) : Buffer.alloc(0), mode: opened.mode };
+    return { size, sha256: hasher.digest('hex'), bytes: retainBytes ? Buffer.concat(chunks) : undefined, mode: opened.mode };
   } finally { await handle.close(); }
 }
 
@@ -323,7 +324,7 @@ export async function verifyReleaseBundle(dir, manifestSha256, signal) {
     if (!SHA256.test(manifestSha256)) reject('bundle', 'invalid manifest digest');
     const root = await lstat(dir);
     if (!root.isDirectory() || root.isSymbolicLink()) reject('bundle', 'invalid bundle directory');
-    const manifestFile = await fileBytes(join(dir, 'manifest.json'), 262144, signal);
+    const manifestFile = await fileBytes(join(dir, 'manifest.json'), 262144, signal, true);
     if (manifestFile.sha256 !== manifestSha256) reject('bundle', 'manifest digest mismatch');
     const manifest = JSON.parse(manifestFile.bytes.toString('utf8'));
     if (!Array.isArray(manifest.files) || manifest.files.length > MAX_ENTRIES) reject('bundle', 'invalid manifest files');
