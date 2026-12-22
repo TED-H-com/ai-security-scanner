@@ -8,7 +8,7 @@ import {
   doctorBootstrap, loadPreparedBootstrap, parseBootstrapArguments, prepareBootstrap,
 } from '../../scripts/skill/bootstrap-core.mjs';
 import { PREBUILT_CORES } from '../../scripts/skill/prebuilt-cores.mjs';
-import { digest, fixture, revision } from './bootstrap-fixture.mjs';
+import { digest, fixture, revision, toolchain } from './bootstrap-fixture.mjs';
 import { chunkedResponse } from './release-bundle-fixture.mjs';
 
 function makeBinary(identity) {
@@ -135,6 +135,47 @@ test('--build-from-source is accepted by doctor, prepare, and run and documented
   }
   const help = execFileSync(process.execPath, ['scripts/skill/bootstrap.mjs', '--help'], { encoding: 'utf8' });
   assert.match(help, /--build-from-source/);
+});
+
+test('--require-prebuilt is exclusive with source and development options', () => {
+  for (const command of ['doctor', 'prepare', 'run']) {
+    const base = [command, '--revision', revision, '--cache-dir', '/cache', '--require-prebuilt'];
+    assert.equal(parseBootstrapArguments(base).requirePrebuilt, true);
+    for (const extra of [['--build-from-source'], ['--allow-dirty'], ['--profile', 'dev'], ['--require-prebuilt']]) {
+      assert.throws(() => parseBootstrapArguments([...base, ...extra]), { code: 'invalid_arguments', exitCode: 2 });
+    }
+  }
+  assert.match(execFileSync(process.execPath, ['scripts/skill/bootstrap.mjs', '--help'], { encoding: 'utf8' }), /--require-prebuilt/);
+});
+
+test('--require-prebuilt refuses missing pins and offline cache misses even when local builds work', async t => {
+  const f = await prebuiltFixture(t);
+  for (const offline of [false, true]) {
+    const options = { ...f.releaseOptions, requirePrebuilt: true, offline };
+    const deps = { ...f.deps, prebuiltCores: offline ? [f.entry] : [] };
+    const doctor = await doctorBootstrap(options, deps);
+    assert.equal(doctor.ready, false);
+    assert.equal(doctor.checks.find(check => check.name === 'prebuilt_core').error, 'prebuilt_core_unavailable');
+    await assert.rejects(prepareBootstrap(options, deps), { code: 'prebuilt_core_unavailable' });
+    await assert.rejects(lstat(options.cacheDir), { code: 'ENOENT' });
+  }
+  assert.equal(f.state.builds, 0);
+});
+
+test('--require-prebuilt accepts verified downloads and offline reuse but refuses local ready pointers before execution', async t => {
+  const f = await prebuiltFixture(t, { targets: { [process.arch]: toolchain.target } });
+  const options = { ...f.releaseOptions, requirePrebuilt: true };
+  await prepareBootstrap({ ...f.releaseOptions, buildFromSource: true }, f.deps);
+  await assert.rejects(loadPreparedBootstrap(options, f.noToolchainDeps), { code: 'core_not_prepared' });
+  assert.equal(f.prebuiltState.readIdentities, 0);
+  assert.equal((await doctorBootstrap(options, f.noToolchainDeps)).ready, true);
+  const prepared = await prepareBootstrap(options, f.noToolchainDeps);
+  assert.equal(prepared.core_source, 'prebuilt_release');
+  const offline = { ...options, offline: true };
+  assert.equal((await doctorBootstrap(offline, f.noToolchainDeps)).ready, true);
+  assert.equal((await prepareBootstrap(offline, f.noToolchainDeps)).cache_hit, true);
+  assert.equal((await loadPreparedBootstrap(offline, f.noToolchainDeps)).cache_key, prepared.cache_key);
+  assert.equal(f.prebuiltState.fetches, 1);
 });
 
 test('prebuilt core prepares without a toolchain, hits cache on reuse, and loads for run', async t => {

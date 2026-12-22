@@ -185,6 +185,7 @@ export function parseBootstrapArguments(argv) {
     if (argument === '--allow-dirty') options.allowDirty = true;
     else if (argument === '--offline') options.offline = true;
     else if (argument === '--build-from-source') options.buildFromSource = true;
+    else if (argument === '--require-prebuilt') options.requirePrebuilt = true;
     else if (['--revision', '--cache-dir', '--capability', '--profile', '--engine', '--data-dir', '--managed-runtime-bundle', '--release-approved-local-image-directory'].includes(argument)) {
       const value = args[++index];
       if (!value || value.startsWith('--')) fail('invalid_arguments', `Missing value for ${argument}.`, 2);
@@ -201,6 +202,9 @@ function validateOptions(options) {
   if (!options.cacheDir || typeof options.cacheDir !== 'string' || options.cacheDir.includes('\0')) fail('invalid_cache_path', 'An explicit cache directory is required.', 2);
   if (!['core', 'scan'].includes(options.capability ?? 'core')) fail('invalid_capability', 'Capability must be core or scan.', 2);
   if (!['release', 'dev'].includes(options.profile ?? 'release')) fail('invalid_profile', 'Profile must be release or dev.', 2);
+  if (options.requirePrebuilt && (options.allowDirty || options.buildFromSource || options.profile === 'dev')) {
+    fail('invalid_arguments', '--require-prebuilt requires a clean release checkout and excludes --allow-dirty and --build-from-source.', 2);
+  }
   if ((options.capability ?? 'core') === 'core') {
     if (['engineIds', 'dataDir', 'managedRuntimeBundle', 'localImageDirectory'].some(key => options[key] !== undefined)) {
       fail('invalid_arguments', 'Engine and runtime-source options belong to --capability scan preparation; core run passes CLI options after --.', 2);
@@ -874,6 +878,12 @@ function onlinePrepareHint(localBuildMessage) {
   return `This checkout has a prebuilt scanner core: run prepare once without --offline to download it. To build offline instead: ${localBuildMessage}`;
 }
 
+function prebuiltUnavailable(hasPin) {
+  fail('prebuilt_core_unavailable', hasPin
+    ? 'Run prepare --require-prebuilt once without --offline to download the pinned core.'
+    : 'No pinned core matches this checkout and platform. Use a supported skill release.');
+}
+
 async function recipeDigest(sourceRoot) {
   const inputs = [];
   for (const path of RECIPE_FILES) {
@@ -1055,6 +1065,7 @@ export async function loadPreparedBootstrap(options, overrides = {}) {
       notPrepared();
     }
   }
+  if (options.requirePrebuilt && !prebuilt) notPrepared();
   const expected = { key: pointer.cache_key, cacheIdentity: identity, configuration, toolchain: identity.toolchain, manifest, ...(prebuilt ? { prebuilt } : {}) };
   const verified = await verifyEntry(entry, expected, { ...deps, environment: withoutProductSourceOverrides(deps.environment) });
   return { schema_version: RESULT_SCHEMA, cache_hit: true, cache_key: pointer.cache_key, requested_source: source,
@@ -1108,6 +1119,7 @@ export async function prepareBootstrap(options, overrides = {}) {
   if (usePrebuilt) {
     expected = prebuiltSpec.expected;
   } else {
+    if (options.requirePrebuilt) prebuiltUnavailable(Boolean(prebuiltCandidate));
     let toolchain;
     try {
       toolchain = await deps.inspectToolchain(deps);
@@ -1167,6 +1179,8 @@ export async function prepareBootstrap(options, overrides = {}) {
       const complete = join(staging, 'entry');
       await privateDirectory(join(complete, 'bin'), true);
       if (usePrebuilt) {
+        // The cache entry could have disappeared while acquiring the lock.
+        if (options.offline) prebuiltUnavailable(true);
         const bytes = await downloadPrebuiltCore(prebuiltCandidate, staging, controller.signal, deps);
         const name = `${CORE_BIN}${deps.platform === 'win32' ? '.exe' : ''}`;
         await writeFile(join(complete, 'bin', name), bytes, { flag: 'wx', mode: 0o700 });
@@ -1354,6 +1368,7 @@ export async function doctorBootstrap(options, overrides = {}) {
         : undefined;
       if (!entry) {
         prebuiltSourceState = 'not_listed';
+        if (options.requirePrebuilt) prebuiltUnavailable(false);
       } else if (cached.state === 'usable') {
         prebuiltSourceState = 'cached';
         prebuiltApplies = true;
@@ -1364,11 +1379,12 @@ export async function doctorBootstrap(options, overrides = {}) {
         checks.push({
           name: 'prebuilt_core',
           ready: false,
-          reason: `The cached prebuilt scanner core cannot be used: ${cached.error.message} Choose a new --cache-dir, or pass --build-from-source.`,
+          reason: `The cached prebuilt scanner core cannot be used: ${cached.error.message} Choose a new --cache-dir${options.requirePrebuilt ? '' : ', or pass --build-from-source'}.`,
           ...(cached.error instanceof BootstrapError ? { error: cached.error.code } : {}),
         });
       } else if (options.offline === true) {
         prebuiltSourceState = 'not_selected';
+        if (options.requirePrebuilt) prebuiltUnavailable(true);
         prebuiltNeedsOnlinePrepare = true;
       } else {
         prebuiltSourceState = 'downloadable';
@@ -1383,19 +1399,22 @@ export async function doctorBootstrap(options, overrides = {}) {
       });
     }
   }
-  let localBuildState = 'unavailable';
-  const optionalFields = prebuiltApplies ? { required: false } : {};
-  try {
-    const { compiler, linker, ...rustIdentity } = await deps.inspectToolchain(deps);
-    localBuildState = 'available';
-    checks.push({ name: 'rust_toolchain', ready: true, ...optionalFields, detail: rustIdentity });
-    checks.push({ name: 'native_compiler_and_linker', ready: true, ...optionalFields, detail: { compiler, linker } });
-  } catch (error) {
-    const reason = prebuiltNeedsOnlinePrepare ? onlinePrepareHint(error.message) : error.message;
-    checks.push(error.rustIdentity
-      ? { name: 'rust_toolchain', ready: true, ...optionalFields, detail: error.rustIdentity }
-      : { name: 'rust_toolchain', ready: false, ...optionalFields, reason });
-    checks.push({ name: 'native_compiler_and_linker', ready: false, ...optionalFields, reason: error.rustIdentity ? reason : 'Rust toolchain identification must succeed first.' });
+  let localBuildState = 'not_selected';
+  if (!options.requirePrebuilt) {
+    localBuildState = 'unavailable';
+    const optionalFields = prebuiltApplies ? { required: false } : {};
+    try {
+      const { compiler, linker, ...rustIdentity } = await deps.inspectToolchain(deps);
+      localBuildState = 'available';
+      checks.push({ name: 'rust_toolchain', ready: true, ...optionalFields, detail: rustIdentity });
+      checks.push({ name: 'native_compiler_and_linker', ready: true, ...optionalFields, detail: { compiler, linker } });
+    } catch (error) {
+      const reason = prebuiltNeedsOnlinePrepare ? onlinePrepareHint(error.message) : error.message;
+      checks.push(error.rustIdentity
+        ? { name: 'rust_toolchain', ready: true, ...optionalFields, detail: error.rustIdentity }
+        : { name: 'rust_toolchain', ready: false, ...optionalFields, reason });
+      checks.push({ name: 'native_compiler_and_linker', ready: false, ...optionalFields, reason: error.rustIdentity ? reason : 'Rust toolchain identification must succeed first.' });
+    }
   }
   await check('cache', async () => {
     const cacheDir = validateCacheLocation(options.cacheDir, await realpath(deps.sourceRoot));
@@ -1405,7 +1424,7 @@ export async function doctorBootstrap(options, overrides = {}) {
     if (process.platform !== 'win32') {
       try { await access(ancestor, constants.W_OK | constants.X_OK); } catch { fail('cache_parent_not_writable', `Cache parent is not writable: ${ancestor}`); }
     }
-    if (!prebuiltApplies) await auditCargoConfiguration(cacheDir, controlledBuildEnvironment(deps.environment));
+    if (!options.requirePrebuilt && !prebuiltApplies) await auditCargoConfiguration(cacheDir, controlledBuildEnvironment(deps.environment));
     const stat = await safeStat(cacheDir);
     if (stat) {
       await privateDirectory(cacheDir);

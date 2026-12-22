@@ -64,3 +64,18 @@ test("sync refuses redirected destination directories", { skip: process.platform
   await symlink(outside, destination, "dir");
   await assert.rejects(syncSkills({ repositoryRoot: root, check: false }), /Refusing a skill symlink/);
 });
+
+test("each host gives agents the pinned preview commands and preserves user authorization", async () => {
+  for (const directory of HOST_SKILLS) {
+    const skill = await readFile(new URL(`../../${directory}/SKILL.md`, import.meta.url), "utf8");
+    for (const verb of ["doctor", "prepare", "run"]) {
+      const line = skill.split("\n").find(text => text.startsWith(`node scripts/skill/bootstrap.mjs ${verb} `));
+      assert.ok(line, `${directory} missing ${verb}`);
+      for (const flag of ["--revision", "--require-prebuilt", "--cache-dir"]) assert.ok(line.includes(flag));
+      assert.doesNotMatch(line, /--allow-dirty|--build-from-source/);
+    }
+    assert.match(skill, /Only the user can approve/i);
+    assert.match(skill, /scan run --case-id CASE_ID --engine gitleaks --wait/);
+    assert.match(skill, /export create --case-id CASE_ID --run-id RUN_ID --format html --redaction standard/);
+  }
+});
