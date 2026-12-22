@@ -1,4 +1,15 @@
 import type { UnlistenFn } from "@tauri-apps/api/event";
+import { observePromiseWithin } from "./boundedReadOnly.ts";
+
+const MAX_PENDING_EVENTS = 64;
+const STARTUP_TIMEOUT_MS = 30_000;
+
+async function awaitStartup<T>(startup: Promise<T>): Promise<T> {
+  const result = await observePromiseWithin(startup, STARTUP_TIMEOUT_MS);
+  if (result.outcome === "timed_out") throw new Error("Native status registration timed out");
+  if (result.outcome === "failed") throw result.error;
+  return result.value;
+}
 
 // Tauri currently returns an async function despite the void unlisten signature.
 async function releaseListener(unlisten: UnlistenFn) {
@@ -55,7 +66,10 @@ export function subscribeAllThenReconcile(
   options: SubscriptionReconciliationOptions,
 ): SubscriptionReconciliation {
   const listeners = registerListeners(options.subscriptions);
-  const ready = listeners.ready
+  const closed = new Promise<void>((resolve) => {
+    listeners.signal.addEventListener("abort", () => resolve(), { once: true });
+  });
+  const ready = awaitStartup(Promise.race([listeners.ready, closed]))
     .then(async () => {
       if (!listeners.signal.aborted) await options.reconcile();
     })
@@ -81,11 +95,18 @@ export async function subscribeBufferedEvents<EventName extends string, Payload,
   let closed = false;
   let contextReady = false;
   let context: Context;
+  let overflow!: (reason: Error) => void;
+  const overflowed = new Promise<never>((_, reject) => { overflow = reject; });
   const buffered: Array<{ eventName: EventName; payload: Payload }> = [];
   const listeners = registerListeners(options.eventNames.map((eventName) =>
     () => options.listen(eventName, (payload) => {
       if (closed) return;
       if (!contextReady) {
+        if (buffered.length >= MAX_PENDING_EVENTS) {
+          closed = true;
+          overflow(new Error("Native status has too many pending case events"));
+          return;
+        }
         buffered.push({ eventName, payload });
         return;
       }
@@ -109,7 +130,7 @@ export async function subscribeBufferedEvents<EventName extends string, Payload,
   });
   try {
     const startup = Promise.all([listeners.ready, Promise.resolve().then(options.loadContext)]);
-    const result = await Promise.race([startup, cancelled]);
+    const result = await awaitStartup(Promise.race([startup, cancelled, overflowed]));
     if (!result || closed) return close;
     context = result[1];
     contextReady = true;

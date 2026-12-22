@@ -208,3 +208,36 @@ test("closing the desktop cancels pending scan setup without waiting for manifes
   assert.equal(emitted, 0);
   assert.equal(cleaned, 2);
 });
+
+test("startup rejects excess case snapshots and releases both listeners", { timeout: 2000 }, async () => {
+  const never = deferred<string>();
+  let cleaned = 0;
+  const subscription = subscribeBufferedEvents({
+    eventNames: ["progress", "finished"],
+    listen: async (event, emit) => {
+      if (event === "progress") for (let i = 0; i < 65; i++) emit(i);
+      return () => { cleaned += 1; };
+    },
+    loadContext: () => never.promise,
+    adapt: () => 1,
+    handle: () => assert.fail("overflow cannot be reported as complete"),
+  });
+  await assert.rejects(subscription, /too many pending/u);
+  assert.equal(cleaned, 2);
+});
+
+test("a stalled native listener times out and is removed if it eventually registers", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const late = deferred<() => void>();
+  let cleaned = 0;
+  const lifecycle = subscribeAllThenReconcile({
+    subscriptions: [async () => () => { cleaned += 1; }, () => late.promise],
+    reconcile: async () => assert.fail("not ready"),
+  });
+  t.mock.timers.tick(30000);
+  await assert.rejects(lifecycle.ready, /timed out/u);
+  assert.equal(cleaned, 1);
+  late.resolve(() => { cleaned += 1; });
+  await new Promise<void>((resolve) => setImmediate(resolve));
+  assert.equal(cleaned, 2);
+});
