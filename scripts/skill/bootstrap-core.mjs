@@ -462,12 +462,29 @@ async function acquireLock(root, key) {
     throw error;
   }
   const owner = { schema_version: 'ai-security-scanner.bootstrap-lock/v1', token: randomUUID(), pid: process.pid, hostname: hostname(), created_at: new Date().toISOString() };
-  await writeFile(join(path, 'owner.json'), `${JSON.stringify(owner)}\n`, { flag: 'wx', mode: 0o600 });
+  const ownerPath = join(path, 'owner.json');
+  let created;
+  try {
+    const file = await open(ownerPath, 'wx', 0o600);
+    try {
+      created = await file.stat();
+      await file.writeFile(`${JSON.stringify(owner)}\n`);
+    } finally { await file.close(); }
+  } catch (error) {
+    // A failed write can leave partial JSON. Never delete a replacement owner.
+    const current = await safeStat(ownerPath);
+    if (current) {
+      if (!created || current.dev !== created.dev || current.ino !== created.ino) throw error;
+      await unlink(ownerPath);
+    }
+    await rmdir(path);
+    throw error;
+  }
   return async () => {
     await privateDirectory(path);
-    const current = await readJson(join(path, 'owner.json'));
+    const current = await readJson(ownerPath);
     if (current.token !== owner.token) fail('cache_lock_changed', 'The cache lock changed; it was not removed.');
-    await unlink(join(path, 'owner.json'));
+    await unlink(ownerPath);
     await rmdir(path);
   };
 }

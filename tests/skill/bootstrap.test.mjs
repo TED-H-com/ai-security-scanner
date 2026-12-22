@@ -1522,3 +1522,28 @@ test('Git probes preserve split UTF-8 and enforce the combined byte limit', { sk
     process.env.PATH = previous;
   }
 });
+
+test('a partial owner write releases the new cache lock and a retry can prepare', async t => {
+  const f = await fixture(t);
+  const fs = (await import('node:fs/promises')).default;
+  const { syncBuiltinESMExports } = await import('node:module');
+  const { open } = fs;
+  const full = Object.assign(new Error('fixture disk full'), { code: 'ENOSPC' });
+  t.mock.method(fs, 'open', async (path, ...args) => {
+    const file = await open(path, ...args);
+    if (basename(path) === 'owner.json' && args[0] === 'wx') {
+      file.writeFile = async () => { await file.write('{'); throw full; };
+    }
+    return file;
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(prepareBootstrap(f.options, f.deps), { code: 'ENOSPC' });
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+  assert.deepEqual(await readdir(join(f.options.cacheDir, 'locks')), []);
+  await prepareBootstrap(f.options, f.deps);
+  assert.equal(f.state.builds, 1);
+});
