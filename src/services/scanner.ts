@@ -69,6 +69,7 @@ import {
   normalizeDemoExportInput,
   projectDemoSelectedRun,
 } from "../demoExportProjection";
+import { createInFlightReadCoalescer, settleReadOnlyWithin } from "./boundedReadOnly";
 import { subscribeBufferedEvents } from "./bufferedEventSubscription";
 import {
   adaptLocalNetworkCandidateInventory,
@@ -242,14 +243,13 @@ const demoRuntimeSetupStatus = (): ManagedRuntimeSetupStatus => ({
   ),
 });
 
-const getNativeManifests = async (): Promise<NativeEngineManifest[]> => {
-  try {
-    return await invoke<NativeEngineManifest[]>(COMMANDS.listEngineManifests);
-  } catch {
-    // A usable case snapshot should stay native even if the optional registry view fails.
-    return [];
-  }
-};
+const manifestReads = createInFlightReadCoalescer<string, NativeEngineManifest[]>();
+
+const getNativeManifests = () => manifestReads.read(COMMANDS.listEngineManifests, async () => {
+  // Keep optional registry work within the desktop snapshot deadline.
+  const result = await settleReadOnlyWithin(invoke<NativeEngineManifest[]>(COMMANDS.listEngineManifests), 5_000);
+  return result.outcome === "completed" ? result.value : [];
+});
 
 const actionResult = async (
   command: string,
