@@ -2033,7 +2033,7 @@ fn microsoft_requested_scopes(profile: ProviderSourceProfile) -> Vec<String> {
     }
 }
 
-fn microsoft365_required_permissions() -> Vec<String> {
+pub(crate) fn microsoft365_required_permissions() -> Vec<String> {
     [
         "AdministrativeUnit.Read.All",
         "Application.Read.All",

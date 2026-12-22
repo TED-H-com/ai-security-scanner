@@ -18,11 +18,11 @@ use crate::source_authorization::provider::{
     MicrosoftNativeAuthorizationConfig, PollAuthorization, ProviderHttp, ProviderHttpMethod,
     aws_query_encode, aws_signed_request, aws_simulation_decisions, bearer_get, bearer_header,
     begin_aws_native_authorization, bounded_expiry, decode_success_json, device_poll_retry,
-    ensure_status, execute_json, form_request, json_request, poll_aws_role_credentials,
-    provider_token_lifetime_is_valid, random_bytes, request, resolve_aws_session_role,
-    serializable_json_request, validate_device_response, verify_bootstrap_aws_credentials,
-    verify_bootstrap_azure_token, verify_bootstrap_gcp_token, verify_bootstrap_microsoft365_token,
-    xml_first,
+    ensure_status, execute_json, form_request, json_request, microsoft365_required_permissions,
+    poll_aws_role_credentials, provider_token_lifetime_is_valid, random_bytes, request,
+    resolve_aws_session_role, serializable_json_request, validate_device_response,
+    verify_bootstrap_aws_credentials, verify_bootstrap_azure_token, verify_bootstrap_gcp_token,
+    verify_bootstrap_microsoft365_token, xml_first,
 };
 use base64::Engine as _;
 use chrono::{DateTime, Duration, Utc};
@@ -4294,7 +4294,7 @@ fn execute_microsoft365(
         MicrosoftAdminPurpose::Microsoft365,
     )?;
     let graph_resource = microsoft_graph_resource_service_principal(http, &admin.graph_token)?;
-    let required_permissions = microsoft365_application_permissions();
+    let required_permissions = microsoft365_required_permissions();
     let role_ids = resolve_graph_app_role_ids(&graph_resource, &required_permissions)?;
     let required_resource_access = role_ids
         .values()
@@ -5244,31 +5244,6 @@ fn assign_microsoft_graph_app_role(
         ));
     }
     Ok(created.id)
-}
-
-fn microsoft365_application_permissions() -> Vec<String> {
-    [
-        "AdministrativeUnit.Read.All",
-        "Application.Read.All",
-        "AuditLog.Read.All",
-        "Directory.Read.All",
-        "Domain.Read.All",
-        "Group.Read.All",
-        "IdentityRiskEvent.Read.All",
-        "Organization.Read.All",
-        "Policy.Read.All",
-        "PrivilegedAccess.Read.AzureADGroup",
-        "PrivilegedEligibilitySchedule.Read.AzureADGroup",
-        "Reports.Read.All",
-        "RoleManagement.Read.Directory",
-        "RoleManagementPolicy.Read.AzureADGroup",
-        "RoleManagementPolicy.Read.Directory",
-        "SecurityEvents.Read.All",
-        "User.Read.All",
-    ]
-    .into_iter()
-    .map(str::to_owned)
-    .collect()
 }
 
 fn require_bootstrap_token_lifetime(expires_in: u32) -> AppResult<()> {
