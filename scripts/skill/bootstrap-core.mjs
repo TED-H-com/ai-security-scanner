@@ -1048,8 +1048,16 @@ async function publishReady(root, expected, receipt) {
   const existing = await safeStat(destination);
   if (existing && (!existing.isFile() || existing.isSymbolicLink() || existing.nlink !== 1)) fail('unsafe_cache_file', 'The ready pointer is not a regular cache file.');
   const temporary = join(root, 'ready', `.${randomUUID()}.json`);
-  await writeFile(temporary, `${JSON.stringify({ schema_version: 'ai-security-scanner.bootstrap-ready/v1', cache_key: expected.key, receipt_sha256: receipt.receipt_sha256 })}\n`, { flag: 'wx', mode: 0o600 });
-  try { await rename(temporary, destination); } finally { await rm(temporary, { force: true }); }
+  let staged = false;
+  try {
+    await writeFile(temporary, `${JSON.stringify({ schema_version: 'ai-security-scanner.bootstrap-ready/v1', cache_key: expected.key, receipt_sha256: receipt.receipt_sha256 })}\n`, { flag: 'wx', mode: 0o600 });
+    staged = true;
+    await rename(temporary, destination);
+  } catch (error) {
+    // An exclusive-create collision belongs to someone else.
+    if (staged || error.code !== 'EEXIST') await rm(temporary, { force: true });
+    throw error;
+  }
 }
 
 async function inspectCheckout(options, deps) {

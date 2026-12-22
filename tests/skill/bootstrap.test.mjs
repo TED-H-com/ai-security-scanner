@@ -1625,3 +1625,29 @@ test('run lookup leaves absent preparation directories absent, including on a st
   await assert.rejects(lookup(), { code: 'core_not_prepared' });
   assert.deepEqual((await readdir(f.options.cacheDir)).sort(), ['.ai-security-scanner-bootstrap.json', 'entries']);
 });
+
+test('a full disk cannot strand a temporary pointer or replace the last usable one', async t => {
+  const f = await fixture(t);
+  const first = await prepareBootstrap(f.options, f.deps);
+  const dir = join(f.options.cacheDir, 'ready');
+  const names = await readdir(dir);
+  const before = await readFile(join(dir, names[0]));
+  const fs = (await import('node:fs/promises')).default;
+  const { syncBuiltinESMExports } = await import('node:module');
+  const original = fs.writeFile;
+  t.mock.method(fs, 'writeFile', async (path, data, options) => {
+    if (typeof path !== 'string' || dirname(path) !== dir) return original(path, data, options);
+    await original(path, '{', options);
+    throw Object.assign(new Error('fixture disk full'), { code: 'ENOSPC' });
+  });
+  syncBuiltinESMExports();
+  try {
+    await assert.rejects(prepareBootstrap(f.options, f.deps), { code: 'ENOSPC' });
+  } finally {
+    t.mock.restoreAll();
+    syncBuiltinESMExports();
+  }
+  assert.deepEqual(await readdir(dir), names);
+  assert.deepEqual(await readFile(join(dir, names[0])), before);
+  assert.equal((await bootstrapCore.loadPreparedBootstrap(f.options, f.deps)).cache_key, first.cache_key);
+});
