@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { link, mkdtemp, mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import test from "node:test";
@@ -78,4 +78,16 @@ test("each host gives agents the pinned preview commands and preserves user auth
     assert.match(skill, /scan run --case-id CASE_ID --engine gitleaks --wait/);
     assert.match(skill, /export create --case-id CASE_ID --run-id RUN_ID --format html --redaction standard/);
   }
+});
+
+test("repair replaces the host entry without modifying another name for its inode", async (t) => {
+  const root = await fixture(t);
+  await syncSkills({ repositoryRoot: root, check: false });
+  const destination = join(root, HOST_SKILLS[1], "SKILL.md");
+  const other = join(root, "unrelated.md");
+  await writeFile(destination, "private draft");
+  await link(destination, other);
+  await syncSkills({ repositoryRoot: root, check: false });
+  assert.equal(await readFile(other, "utf8"), "private draft");
+  assert.deepEqual((await syncSkills({ repositoryRoot: root })).differences, []);
 });
