@@ -1495,3 +1495,30 @@ test('a changed controlled input is recorded even when Git status is clean in de
   assert.deepEqual(loaded.requested_source, source);
   assert.equal(loaded.cache_key, prepared.cache_key);
 });
+
+test('Git probes preserve split UTF-8 and enforce the combined byte limit', { skip: process.platform === 'win32' }, async t => {
+  const f = await fixture(t);
+  const { inspectSource, ...deps } = f.deps;
+  const git = join(f.root, 'git');
+  await writeFile(git, `#!${process.execPath}
+    if (process.argv.includes('rev-parse')) console.log('${revision}');
+    else if (require('node:fs').existsSync(__filename + '.large')) {
+      process.stderr.write('界'.repeat(250000));
+      process.stdout.write('界'.repeat(100000));
+    } else {
+      const data = Buffer.from('M 報告');
+      process.stdout.write(data.subarray(0, 3));
+      setTimeout(() => process.stdout.write(data.subarray(3)), 80);
+    }
+  `, { mode: 0o700 });
+  const previous = process.env.PATH;
+  process.env.PATH = f.root;
+  try {
+    const result = await doctorBootstrap({ ...f.options, allowDirty: true }, deps);
+    assert.equal(result.checks.find(check => check.name === 'source').detail.status_sha256, digest('M 報告'));
+    await writeFile(git + '.large', '');
+    await assert.rejects(prepareBootstrap(f.options, deps), { code: 'tool_output_limit' });
+  } finally {
+    process.env.PATH = previous;
+  }
+});

@@ -574,34 +574,51 @@ async function runCommand(program, args, { cwd, env, capture = true, timeout = 3
   return await new Promise((resolvePromise, reject) => {
     // A command that can be interrupted leads its own process group on Unix, so
     // stopping it also stops the compilers it started.
-    const grouped = Boolean(signal) && process.platform !== 'win32';
+    const grouped = Boolean(signal || timeout) && process.platform !== 'win32';
     const child = spawn(program, args, { cwd, env, shell: false, windowsHide: true, detached: grouped, stdio: capture ? [input === undefined ? 'ignore' : 'pipe', 'pipe', 'pipe'] : ['ignore', process.stderr, process.stderr] });
-    const abort = () => {
-      const name = signal.reason?.signal || 'SIGTERM';
-      try { if (grouped && child.pid) process.kill(-child.pid, name); else child.kill(name); } catch { child.kill(name); }
+    const stop = name => {
+      if (grouped && child.pid) {
+        try { process.kill(-child.pid, name); return; } catch { /* Already exited or group unavailable. */ }
+      }
+      child.kill(name);
     };
+    const abort = () => stop(signal.reason?.signal || 'SIGTERM');
     if (signal?.aborted) abort(); else signal?.addEventListener('abort', abort, { once: true });
-    let stdout = '';
-    let stderr = '';
-    let oversized = false;
-    const timer = timeout ? setTimeout(() => child.kill(), timeout) : undefined;
+    const stdout = [];
+    const stderr = [];
+    let size = 0;
+    let failure;
+    const refuse = (code, message) => {
+      if (failure) return;
+      failure = new BootstrapError(code, message);
+      stop('SIGKILL');
+    };
+    const timer = timeout ? setTimeout(() => refuse('tool_timeout', 'Tool exceeded the bootstrap deadline.'), timeout) : undefined;
     timer?.unref();
     if (input !== undefined) {
       child.stdin.on('error', () => {}); // Early verifier failure is reported by its exit status.
       child.stdin.end(input);
     }
-    for (const [stream, append] of [[child.stdout, value => { stdout += value; }], [child.stderr, value => { stderr += value; }]]) {
+    for (const [stream, chunks] of [[child.stdout, stdout], [child.stderr, stderr]]) {
       stream?.on('data', bytes => {
-        append(bytes.toString('utf8'));
-        if (stdout.length + stderr.length > MAX_RECEIPT_BYTES) { oversized = true; child.kill(); }
+        if (failure) return;
+        size += bytes.length;
+        if (size > MAX_RECEIPT_BYTES) refuse('tool_output_limit', 'Tool output exceeded the bootstrap limit.');
+        else chunks.push(bytes);
       });
     }
-    child.once('error', error => { clearTimeout(timer); signal?.removeEventListener('abort', abort); reject(error.code === 'ENOENT' ? new BootstrapError('tool_unavailable', `${program} was not found on PATH.`) : error); });
-    child.once('close', (code, childSignal) => {
+    const cleanup = () => {
       clearTimeout(timer);
       signal?.removeEventListener('abort', abort);
-      if (oversized) reject(new BootstrapError('tool_output_limit', 'Tool output exceeded the bootstrap limit.'));
-      else resolvePromise({ code, signal: childSignal, stdout: stdout.trim(), stderr: stderr.trim() });
+    };
+    child.once('error', error => {
+      cleanup();
+      reject(error.code === 'ENOENT' ? new BootstrapError('tool_unavailable', `${program} was not found on PATH.`) : error);
+    });
+    child.once('close', (code, childSignal) => {
+      cleanup();
+      if (failure) reject(failure);
+      else resolvePromise({ code, signal: childSignal, stdout: Buffer.concat(stdout).toString('utf8').trim(), stderr: Buffer.concat(stderr).toString('utf8').trim() });
     });
   });
 }
