@@ -1305,6 +1305,15 @@ impl ScanRun {
                 .is_some_and(ScanRequestOutcome::is_no_checks_completed)
     }
 
+    pub(crate) fn has_final_outcome(&self) -> bool {
+        self.is_terminal_no_checks()
+            || (!self.engine_runs.is_empty()
+                && self
+                    .engine_runs
+                    .iter()
+                    .all(|task| task.status.is_terminal()))
+    }
+
     pub fn frozen_ai_system_applicability(&self) -> AiSystemApplicabilityAnswer {
         match self.ai_system_applicability {
             AiSystemApplicabilityAnswer::Unknown if self.ai_system_applicable => {

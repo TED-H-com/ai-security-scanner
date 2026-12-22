@@ -768,7 +768,7 @@ mod desktop_nonblocking_source_invariants {
             .find("service.cancel_no_worker_scan_work(")
             .expect("single atomic service transition");
         let generic_final = apply
-            .find("durable_run_has_final_outcome(current_run)")
+            .find("current_run.has_final_outcome()")
             .expect("generic terminal shortcut");
         assert!(normalized < atomic && siblings < atomic && atomic < generic_final);
         assert!(apply.contains("NoWorkerCancelAdmission::DurableUnchanged(durable)"));
