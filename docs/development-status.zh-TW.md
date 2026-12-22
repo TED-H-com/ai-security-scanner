@@ -2,17 +2,17 @@
 
 [English](development-status.md) · [文件](README.zh-TW.md)
 
-更新：2026-11-21。
+更新：2026-12-21。
 
-**最新發布版本是 Linux、macOS、Windows 的 v0.7.0 桌面版**，也是初學者的預設入口。公開的操作 skill 協助安裝應用程式、確認準備狀態、引導在視窗中掃描及保存報告。
+**最新發布版本是 Linux、macOS、Windows 的 v0.7.1 桌面版**，也是初學者的預設入口。公開的操作 skill 協助安裝應用程式、確認準備狀態、引導在視窗中掃描及保存報告。
 
 ## 開發中的新功能
 
-以下能力已包含於 v0.7.0 核心，完整 skill 主入口仍在開發中：
+以下能力已包含於 v0.7.1 核心，完整 skill 主入口仍在開發中：
 
 - [Skill 主流程](skill-bootstrap.md)：固定來源 bootstrap 與所選掃描引擎的準備。
 - [重用已安裝的桌面執行環境](skill-bootstrap.md)：在 Linux x86_64、macOS 與 Windows x64 重用可辨識的桌面執行環境，不需 Docker 或 Podman 即可準備掃描。
-- [預建核心](skill-bootstrap.md#prebuilt-core-from-a-pinned-release)：乾淨的 checkout 與建置輸入相符時，`prepare` 可在 Linux x86_64、macOS 與 Windows x64 下載並驗證已固定的 v0.7.0 CLI。
+- [預建核心](skill-bootstrap.md#prebuilt-core-from-a-pinned-release)：乾淨的 checkout 與建置輸入相符時，`prepare` 可在 Linux x86_64、macOS 與 Windows x64 下載並驗證已固定的 v0.7.1 CLI。
 - [前景掃描與復原](foreground-scans.md)：執行已核准的檢查、讀取保存狀態並復原已擷取的結果。
 - [Cloudflare 原始碼稽核](cloudflare-provider.md)：由宿主執行準備、記錄派工與輸出、檢查點、驗證、定稿、案件入案及共用報告整合；不再繼續的稽核可明示終止。
 - [未完成稽核檢查](results-and-exports.zh-TW.md#未開始或未完成的原始碼稽核)：準備受阻與已終止稽核，會在案件、桌面結果與共用報告中列為未開始或失敗的檢查。
@@ -29,6 +29,10 @@
 以下日期章節保留各階段當時的觀察。[產品規格](product-spec.md)定義產品行為；[遷移計畫](plans/skill-first-cloudflare-migration.md)與[報告及封存契約](specs/report-fidelity-and-archive.md)說明已採納的工作。可用內容請見[發布狀態](release-model.zh-TW.md)。
 
 CI 文件與契約測試目前共 132 項。
+
+## 12 月 19 日已發布的 v0.7.1 預建核心
+
+Linux x86_64、macOS 與 Windows x64 的 v0.7.1 公開 CLI 已完成釘選，Linux 改用 v0.7.1 桌面安裝檔中重新建置的掃描執行環境，Windows 執行環境封存未變。公開下載流程已在 Linux、Apple silicon Mac、Intel Mac 與 Windows 通過，詳見[發布紀錄](release/v0.7.1.md#繁體中文)。
 
 ## 11 月 21 日原生公開下載驗收
 
@@ -543,7 +547,9 @@ Linux 通過 2,153 項 Rust 測試：1,611 項核心單元、74 項 CLI 單元�
 
 ## 現況
 
-- [v0.7.0 報告保存與案件封存](release/v0.7.0.md#繁體中文)為目前桌面 stable／latest，提供 Windows、macOS 與 Linux 安裝版。包含報告快照、完整案件封存、前景執行與 Cloudflare 原始碼稽核支援；完整 skill 主入口仍在開發中。
+- [v0.7.1 更安全的掃描目標與 Windows 掃描修正](release/v0.7.1.md#繁體中文)為目前桌面 stable／latest，提供 Windows、macOS 與 Linux 安裝版。拒絕會被解析成其他位址的掃描目標，並修正 Windows 資料資料夾路徑較長時遺失發現的問題；完整 skill 主入口仍在開發中。
+
+- [v0.7.0 報告保存與案件封存](release/v0.7.0.md#繁體中文)為較早的正式版，新增報告快照、完整案件封存、前景執行與 Cloudflare 原始碼稽核支援。
 
 - [v0.6.2 Windows 網站掃描修正](release/v0.6.2.md#繁體中文)為較早的正式版。修正 Windows 上無法啟動「頁面回應檢查（ZAP）」的問題，並包含 v0.6.1 安全性更新；實際驗證狀態見發布紀錄。
 
@@ -582,7 +588,7 @@ Linux 通過 2,153 項 Rust 測試：1,611 項核心單元、74 項 CLI 單元�
 ## 維護入口
 
 - [引擎參考](engines/README.zh-TW.md)與[全部映像檔建置更新筆記](engines/image-build-index.md)
-- [發布流程](releasing.zh-TW.md)與[本版發布紀錄](release/v0.7.0.md#繁體中文)
+- [發布流程](releasing.zh-TW.md)與[本版發布紀錄](release/v0.7.1.md#繁體中文)
 - [現行產品檢視](product-audit.md)與[掃描範圍](scanning-scope.zh-TW.md)
 
 掃描只使用明確授權範圍；憑證不透過聊天或指令參數傳遞。版本、發布、簽章與包裝由產品負責人決定。
