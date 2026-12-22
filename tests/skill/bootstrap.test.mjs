@@ -1750,3 +1750,33 @@ test('a single Windows ACL snapshot distinguishes traversal from private leaf ac
   snapshot.records[1].aces.push(allow(aclOther, 0x10000));
   assert.throws(() => assertWindowsAclSnapshot(snapshot, requests), { code: 'unsafe_windows_cache_acl' });
 });
+
+test('a cached core with changed links or mode during hashing is never probed', async t => {
+  const f = await fixture(t);
+  const prepared = await prepareBootstrap(f.options, f.deps);
+  const fs = (await import('node:fs/promises')).default;
+  const { syncBuiltinESMExports } = await import('node:module');
+  const { open, lstat } = fs;
+  const before = f.state.identities;
+  for (const field of ['mode', 'nlink']) {
+    let hashing = false;
+    t.mock.method(fs, 'open', async (path, ...args) => {
+      const file = await open(path, ...args);
+      if (path === prepared.executable) hashing = true;
+      return file;
+    });
+    t.mock.method(fs, 'lstat', async (path, ...args) => {
+      const stat = await lstat(path, ...args);
+      if (hashing && path === prepared.executable) stat[field] = field === 'nlink' ? 2 : stat.mode ^ 0o100;
+      return stat;
+    });
+    syncBuiltinESMExports();
+    try {
+      await assert.rejects(bootstrapCore.loadPreparedBootstrap(f.options, f.deps), { code: 'cache_file_changed' });
+      assert.equal(f.state.identities, before);
+    } finally {
+      t.mock.restoreAll();
+      syncBuiltinESMExports();
+    }
+  }
+});

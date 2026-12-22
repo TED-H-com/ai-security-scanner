@@ -427,6 +427,7 @@ async function readRegular(path, limit = MAX_RECEIPT_BYTES, { digestOnly = false
     }
     const after = await lstat(path);
     if (after.dev !== opened.dev || after.ino !== opened.ino || after.size !== opened.size
+        || after.mode !== opened.mode || after.nlink !== opened.nlink
         || after.mtimeMs !== opened.mtimeMs || after.ctimeMs !== opened.ctimeMs) {
       fail('cache_file_changed', 'A cache file changed while it was being read.');
     }
