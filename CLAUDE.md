@@ -24,7 +24,7 @@ For app UI changes, reuse the existing tokens and components documented in [`DES
 
 ## Owner authority
 
-Do not initiate or expand version classification, release qualification, packaging, signing, publication, or compliance work unless the product owner explicitly requests it in the current task. Existing release records are historical context, not standing instructions or a backlog. See [publication status and release definitions](docs/release-model.md) when describing the public operator skill, development core or a proposed preview; those definitions do not authorize publication.
+Do not initiate or expand version classification, release qualification, packaging, signing, publication, or compliance work unless the product owner explicitly requests it in the current task. Existing release records are historical context, not standing instructions or a backlog. See [publication status and release definitions](docs/release-model.md) when describing the public operator skill, development core or the local Gitleaks preview; those definitions do not authorize publication.
 
 Security boundaries still apply: never invent authorization, widen a scan target, handle credentials through chat or command arguments, run destructive checks, or hide incomplete coverage.
 
@@ -32,4 +32,4 @@ Security boundaries still apply: never invent authorization, widen a scan target
 
 The owner-directed next phase is [skill-first execution and Cloudflare integration](docs/plans/skill-first-cloudflare-migration.md). Implement one skill entry, a pinned source/bootstrap, the shared report, and complete archive/restore. Do not require installers or release publication to complete that work. Preserve existing scanner behavior and desktop/data compatibility.
 
-When someone asks to install, run, or try the scanner, use the `ai-security-scanner` skill. For the [local Gitleaks preview](docs/release/skill-v0.8.0-preview.1.md), follow the fixed checkout and `--require-prebuilt` commands in the skill. The user alone approves the exact scope. Preserve desktop v0.7.1 for macOS and other checks. See [foreground scans](docs/foreground-scans.md) and [bootstrap](docs/skill-bootstrap.md). Keep the canonical skill, both host copies and usage guides in sync.
+When someone asks to install, run, or try the scanner, use the `ai-security-scanner` skill. Start beginners with stable desktop v0.8.0. When the user selects [Gitleaks preview 2](docs/release/skill-v0.8.0-preview.2.md) in Codex or Claude Code on Linux x86_64 or Windows x64, follow the fixed checkout and `--require-prebuilt` commands in the skill. The user alone approves the exact scope. Limit the preview to approved local folders. Use desktop for macOS and all other checks. See [foreground scans](docs/foreground-scans.md) and [bootstrap](docs/skill-bootstrap.md). Keep the canonical skill, both host copies and usage guides in sync.

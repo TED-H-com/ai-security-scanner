@@ -143,11 +143,29 @@ test('guide search, categories, hash links and language changes work together', 
   dom.window.close();
 });
 
+test('desktop, assistant preview and frozen reports keep distinct versions in every language', async () => {
+  const home = await page('index.html');
+  const samples = await page('sample-reports.html');
+  const doc = home.window.document;
+  const desktop = doc.querySelector<HTMLAnchorElement>('.hero a.button-primary')!;
+  const preview = doc.querySelector<HTMLAnchorElement>('#skill-development a.button-primary')!;
+  assert.ok(desktop.href.endsWith('/releases/tag/v0.8.0'));
+  assert.ok(preview.href.endsWith('/releases/tag/skill-v0.8.0-preview.2'));
+  for (const locale of ['en', 'zh', 'ja']) {
+    assert.ok(desktop.querySelector('.lang-' + locale)!.textContent.includes('v0.8.0'));
+    assert.match(doc.querySelector('#skill-development h3 .lang-' + locale)!.textContent, /v0\.8\.0 .*2$/u);
+    assert.ok(samples.window.document.querySelector('.showcase-lead .lang-' + locale)!.textContent.includes('v0.7.1'));
+  }
+  home.window.close();
+  samples.window.close();
+});
+
 test('homepage language switch points both downloads at the selected report language', async () => {
   const dom = await page('index.html');
   const doc = dom.window.document;
   const downloads = [...doc.querySelectorAll<HTMLAnchorElement>('#sample-reports a[download]')];
   assert.equal(downloads.length,2);
+  assert.ok(downloads.every(a=>a.href.includes('/samples/v0.7.1/')));
   assert.ok(downloads.every(a=>a.href.endsWith('-en.html')));
   doc.querySelector<HTMLButtonElement>('[data-language="zh-TW"]')!.click();
   assert.ok(downloads.every(a=>a.href.endsWith('-zh-TW.html')));

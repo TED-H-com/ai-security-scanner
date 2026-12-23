@@ -1,6 +1,6 @@
 # Foreground scans
 
-For the [Gitleaks preview](release/skill-v0.8.0-preview.1.md), run these commands through the verified bootstrap. The examples below also cover development capabilities.
+For [Gitleaks preview 2](release/skill-v0.8.0-preview.2.md), run these commands through the pinned bootstrap with `--require-prebuilt`. The examples below also cover development capabilities.
 
 This source checkout adds foreground execution through the same coordinator and
 scanner adapters as the desktop. The published desktop remains the default

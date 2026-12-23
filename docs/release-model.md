@@ -2,18 +2,18 @@
 
 [繁體中文](release-model.zh-TW.md) · [Documentation](README.md)
 
-With Codex or Claude Code, choose the [skill preview](release/skill-v0.8.0-preview.1.md) for local Gitleaks checks on Linux x86_64 or Windows x64. You approve the scope. Use **desktop v0.7.1** for other checks and macOS.
+**Start with desktop v0.8.0, the stable release for Linux, macOS and Windows.** On Linux x86_64 or Windows x64, you can also use [skill preview 2](release/skill-v0.8.0-preview.2.md) in Codex or Claude Code to check a local folder you approve for secrets with Gitleaks. Use desktop for macOS and all other checks.
 
 ## Available today
 
-| Delivery | Verified state | What users get |
+| Delivery | Availability | What users get |
 | --- | --- | --- |
-| Desktop | [v0.7.1 stable](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.7.1), published December 18, 2026 | Windows, macOS and Linux installers; the existing desktop scan and report path. |
+| Desktop | [v0.8.0 stable](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.0), published December 23, 2026 | Windows, macOS and Linux installers; the existing desktop scan and report path. |
 | Repository operator skill | [Instructions are public](https://github.com/TED-H-com/ai-security-scanner/blob/main/.codex/skills/ai-security-scanner/SKILL.md), with a matching Claude Code copy | Helps install and operate the desktop, inspect results and export reports. This is a published repository skill. |
-| Skill preview | [Pinned source and verification](release/skill-v0.8.0-preview.1.md) | Run Gitleaks on an approved folder using the verified v0.7.1 core and export the shared report. |
+| Skill preview | [v0.8.0 preview 2](release/skill-v0.8.0-preview.2.md) | Run Gitleaks on an approved folder using the pinned v0.8.0 core and export the shared report. |
 | Plugin directory listing | Not established by the repository publication | A separate distribution channel; do not describe the repository skill as a listed or reviewed plugin without a listing. |
 
-The [v0.7.1 delivery record](release/v0.7.1.md) identifies the exact released source, files and verification. Source publication and a downloadable core do not by themselves establish a supported skill-first beginner journey.
+The [v0.8.0 delivery record](release/v0.8.0.md) identifies the exact released source, files and verification. Source publication and a downloadable core do not by themselves establish a supported skill-first beginner journey.
 
 ## Recommended terminology
 
@@ -42,8 +42,6 @@ and [Plugin architecture](https://developers.openai.com/plugins/concepts/plugins
 
 ## Readiness of the new path
 
-With Codex or Claude Code, choose the [skill preview](release/skill-v0.8.0-preview.1.md) for local Gitleaks checks on Linux x86_64 or Windows x64. You approve the scope. Use **desktop v0.7.1** for other checks and macOS.
-
 Current source includes foreground execution/recovery, selected scanner image
 preparation, shared report snapshots, combined original attachments, and complete
 archive/restore for the existing case domain. Cloudflare source audits run
@@ -66,7 +64,7 @@ Before calling the complete new skill path stable:
 
 These are the accepted product outcomes, not a requirement to maximize test
 counts or ship every platform before a deliberately narrower preview. The owner
-selects the release scope, version and date. **Desktop v0.7.1 is stable**; **the complete skill-first entry remains in development**. Older release tags and updater files retain their original identities.
+selects the release scope, version and date. **Desktop v0.8.0 is stable**; **the complete skill-first entry remains in development**. Older release tags and updater files retain their original identities.
 
 ## Recording the next delivery
 

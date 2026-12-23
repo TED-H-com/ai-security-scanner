@@ -2,24 +2,24 @@
 
 [繁體中文](development-status.zh-TW.md) · [Documentation](README.md)
 
-_Updated 2026-12-21._
+_Updated 2026-12-23._
 
-With a supported local coding assistant, choose the [skill preview](release/skill-v0.8.0-preview.1.md) for local Gitleaks checks on Linux x86_64 or Windows x64. You approve the scope. Use **desktop v0.7.1** for other checks and macOS.
+**Start with desktop v0.8.0, the stable release for Linux, macOS and Windows.** On Linux x86_64 or Windows x64, you can also use [skill preview 2](release/skill-v0.8.0-preview.2.md) with a supported local coding assistant to check a local folder you approve for secrets with Gitleaks. Use desktop for macOS and all other checks.
 
 ## New in development
 
-These capabilities are included in the v0.7.1 core. The complete skill-first entry remains in development:
+These capabilities are included in the v0.8.0 core. The complete skill-first entry remains in development:
 
 - [Skill-first execution](skill-bootstrap.md): pinned source bootstrap and preparation of selected scanner engines.
 - [Installed desktop runtime reuse](skill-bootstrap.md): prepare scans without Docker or Podman using a recognized desktop runtime on Linux x86_64, macOS and Windows x64.
-- [Prebuilt core](skill-bootstrap.md#prebuilt-core-from-a-pinned-release): `prepare` downloads and verifies the pinned v0.7.1 CLI on Linux x86_64, macOS and Windows x64 when the clean checkout has matching build inputs.
+- [Prebuilt core](skill-bootstrap.md#prebuilt-core-from-a-pinned-release): `prepare` downloads and verifies the pinned v0.8.0 CLI on Linux x86_64, macOS and Windows x64 when the clean checkout has matching build inputs.
 - [Foreground scans and recovery](foreground-scans.md): run approved checks, read saved status and recover captured results.
 - [Cloudflare source audits](cloudflare-provider.md): host-led preparation, recorded assignments and outputs, checkpoints, validation, sealing, case admission and shared reporting, with explicit termination when an audit will not continue.
 - [Unfinished audit checks](results-and-exports.md#source-audits-that-did-not-finish): blocked preparation and terminated audits appear as not-started or failed check rows in the case, desktop Results and shared report.
 - [Saved reports and offline replay](report-snapshots.md): preserve reports, retrieve their original files and replay them with an exactly compatible renderer.
 - [Complete private case archives](case-archives.md): create, verify and restore cases, evidence, saved reports and recorded audit history into a new workspace; restored audits remain read-only.
 
-**Not finished**
+**Earlier development checks and remaining gaps**
 
 - Real-host acceptance has covered one Linux host on a synthetic repository, from an empty pinned-bootstrap cache through restore. GitHub's hosted runners now repeat real scans every week from a source-built core ([workflow](../.github/workflows/host-acceptance.yml)). On Linux, one case with two owned assets, one holding a test secret and one clean, goes through the Gitleaks scan, report, archive and restore, and the report shows one asset with problems and one clean. The same case then adds a third asset with known-insecure Python and runs a real Semgrep scan, whose findings land only on that asset. On Windows, the runtime downloaded from the pinned archive starts, runs the Gitleaks scan and saves a report that replays identically. GitHub's macOS runners cannot start the managed runtime (`vfkit exited unexpectedly`; they lack nested virtualization), so a real Mac remains untested, as do other asset kinds and the remaining scanners.
 - The default skill has not switched from the released desktop.
@@ -1103,7 +1103,9 @@ cargo test --locked -p ai-security-scanner --no-default-features --features cli 
 
 ## At a glance
 
-- [v0.7.1 safer scan targets and a Windows scan fix](release/v0.7.1.md) is the current stable/latest desktop release for Windows, macOS and Linux. It refuses scan targets that resolvers would read as another address and keeps Windows findings when the data folder path is long. The complete skill-first entry remains in development.
+- [v0.8.0 faster startup and consistent scan outcomes](release/v0.8.0.md) is the current stable/latest desktop release for Windows, macOS and Linux. Reports, archives and exports show the same final outcome for a scan. On Windows, cancelling a container runtime command or reaching its timeout stops the whole process tree.
+
+- [v0.7.1 safer scan targets and a Windows scan fix](release/v0.7.1.md) is an earlier stable release. It refuses scan targets that resolvers would read as another address and keeps Windows findings when the data folder path is long.
 
 - [v0.7.0 saved reports and portable cases](release/v0.7.0.md) is an earlier stable release. It added report snapshots, complete case archives, foreground execution and Cloudflare source-audit support.
 

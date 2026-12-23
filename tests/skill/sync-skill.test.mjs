@@ -68,16 +68,20 @@ test("sync refuses redirected destination directories", { skip: process.platform
 test("each host gives agents the pinned preview commands and preserves user authorization", async () => {
   for (const directory of HOST_SKILLS) {
     const skill = await readFile(new URL(`../../${directory}/SKILL.md`, import.meta.url), "utf8");
-    const checkout = skill.match(/^git checkout --detach ([a-f0-9]{40})$/mu);
-    assert.equal(checkout?.[1], "556286f89fdee6a02af6bad3c224ed2ee75767e0");
-    assert.ok(skill.includes("git clone --no-checkout --depth 1 --single-branch --branch skill-v0.8.0-preview.1 https://github.com/TED-H-com/ai-security-scanner.git"));
-    assert.ok(skill.indexOf("git rev-parse HEAD") < skill.indexOf(checkout[0]));
-    assert.ok(skill.indexOf(checkout[0]) < skill.indexOf("node scripts/skill/bootstrap.mjs doctor"));
+    const tag = "skill-v0.8.0-preview.2";
+    const repo = "https://github.com/TED-H-com/ai-security-scanner";
+    assert.ok(skill.includes(`${repo}/releases/tag/${tag}`));
+    assert.ok(skill.includes(`git clone --no-checkout --depth 1 --single-branch --branch ${tag} ${repo}.git`));
+    const preview = skill.slice(skill.indexOf("git rev-parse HEAD"), skill.indexOf("node scripts/skill/bootstrap.mjs doctor"));
+    assert.match(preview, /^git rev-parse HEAD$/mu);
+    assert.match(preview, /Set REV to the full 40-character source commit in the preview release notes/u);
+    assert.match(preview, /Stop if the commit is missing or .* differs from REV/u);
+    assert.match(preview, /^git checkout --detach REV\ngit status --porcelain$/mu);
     assert.ok(skill.includes("--revision DEV_REV --cache-dir DEV_CACHE --profile dev --build-from-source"));
     for (const verb of ["doctor", "prepare", "run"]) {
       const line = skill.split("\n").find(text => text.startsWith(`node scripts/skill/bootstrap.mjs ${verb} `));
       assert.ok(line, `${directory} missing ${verb}`);
-      for (const flag of ["--revision", "--require-prebuilt", "--cache-dir"]) assert.ok(line.includes(flag));
+      for (const flag of ["--revision REV ", "--require-prebuilt", "--cache-dir"]) assert.ok(line.includes(flag));
       assert.doesNotMatch(line, /--allow-dirty|--build-from-source/);
     }
     assert.match(skill, /Only the user can approve/i);

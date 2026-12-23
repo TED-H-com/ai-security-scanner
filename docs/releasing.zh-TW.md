@@ -8,9 +8,9 @@
 
 ## 目前發布版本
 
-[v0.7.1](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.7.1) 是目前 **stable／latest** 桌面版，涵蓋 **Linux、macOS、Windows**，拒絕會被解析成其他位址的掃描目標，並修正 Windows 在資料資料夾路徑較長時的掃描問題。精確來源、候選與發布流程、實際成品及查核結果，見[交付紀錄](release/v0.7.1.md#繁體中文)與[發布證據](release/v0.7.1-publication.json)。
+[v0.8.0](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.0) 是目前 **Linux、macOS、Windows** 的 **stable／latest** 桌面版。桌面版開啟更快，已保存的報告、封存與匯出檔都會顯示一致的掃描最終結果。Windows 上的容器執行環境指令逾時或取消時會停止整個程序樹。精確來源、候選與發布流程、實際成品及查核結果，見[交付紀錄](release/v0.8.0.md#繁體中文)與[發布證據](release/v0.8.0-publication.json)。
 
-Windows 安裝檔未簽章，macOS 未公證；完整 skill 主入口仍在開發中。歷史發布檔案與觀察維持原樣。
+Windows 安裝檔未簽章，macOS 應用程式未公證。桌面版仍是初學者的預設入口。[技能預覽版 2](release/skill-v0.8.0-preview.2.md) 僅供 Linux x86_64 和 Windows x64 使用者透過 Gitleaks 檢查已核准的本機資料夾。歷史發布檔案與觀察維持原樣。
 
 ## 版本身分
 

@@ -2,24 +2,24 @@
 
 [English](development-status.md) · [文件](README.zh-TW.md)
 
-更新：2026-12-21。
+更新：2026-12-23。
 
-使用支援的本機程式助手時，可選擇[技能預覽版](release/skill-v0.8.0-preview.1.md)，在 Linux x86_64 或 Windows x64 檢查本機資料夾是否含有密鑰。由你本人核准範圍。其他檢查與 macOS 請使用 **v0.7.1 桌面版**。
+**第一次掃描請使用 v0.8.0 桌面正式版。** 在 Linux x86_64 或 Windows x64 上，也可透過支援的本機程式助手使用[技能預覽版 2](release/skill-v0.8.0-preview.2.md)，由 Gitleaks 檢查你核准的本機資料夾是否含有密鑰。macOS 和其他檢查請使用桌面版。
 
 ## 開發中的新功能
 
-以下能力已包含於 v0.7.1 核心，完整 skill 主入口仍在開發中：
+以下能力已包含於 v0.8.0 核心，完整 skill 主入口仍在開發中：
 
 - [Skill 主流程](skill-bootstrap.md)：固定來源 bootstrap 與所選掃描引擎的準備。
 - [重用已安裝的桌面執行環境](skill-bootstrap.md)：在 Linux x86_64、macOS 與 Windows x64 重用可辨識的桌面執行環境，不需 Docker 或 Podman 即可準備掃描。
-- [預建核心](skill-bootstrap.md#prebuilt-core-from-a-pinned-release)：乾淨的 checkout 與建置輸入相符時，`prepare` 可在 Linux x86_64、macOS 與 Windows x64 下載並驗證已固定的 v0.7.1 CLI。
+- [預建核心](skill-bootstrap.md#prebuilt-core-from-a-pinned-release)：乾淨的 checkout 與建置輸入相符時，`prepare` 可在 Linux x86_64、macOS 與 Windows x64 下載並驗證已固定的 v0.8.0 CLI。
 - [前景掃描與復原](foreground-scans.md)：執行已核准的檢查、讀取保存狀態並復原已擷取的結果。
 - [Cloudflare 原始碼稽核](cloudflare-provider.md)：由宿主執行準備、記錄派工與輸出、檢查點、驗證、定稿、案件入案及共用報告整合；不再繼續的稽核可明示終止。
 - [未完成稽核檢查](results-and-exports.zh-TW.md#未開始或未完成的原始碼稽核)：準備受阻與已終止稽核，會在案件、桌面結果與共用報告中列為未開始或失敗的檢查。
 - [報告保存與離線重播](report-snapshots.md)：保存報告、取回原始檔案，並使用完全相容的報告產生器重播。
 - [完整私密案件封存](case-archives.md)：建立、驗證並將案件、證據、保存報告與已記錄稽核歷史還原至新工作區；還原的稽核維持唯讀。
 
-**尚未完成**
+**先前開發版本的驗收與待驗證項目**
 
 - 真實宿主驗收已在一個 Linux 宿主以合成專案完成，從空的固定版本 bootstrap 快取一路到還原。GitHub 代管的執行機現在每週以從原始碼建置的核心重跑實際掃描（[工作流程](../.github/workflows/host-acceptance.yml)）。在 Linux 上，同一案件含兩個自有資產（一個放有測試用秘密、一個乾淨），完成 Gitleaks 掃描、報告、封存與還原，報告顯示一個資產有問題、一個資產乾淨。同一案件接著加入第三個含已知不安全 Python 程式碼的資產並執行實際 Semgrep 掃描，結果只落在該資產。在 Windows 上，從固定封存下載的執行環境可以啟動、完成 Gitleaks 掃描，並保存可一致重播的報告。GitHub 的 macOS 執行機無法啟動受管理執行環境（`vfkit exited unexpectedly`，缺少巢狀虛擬化），因此實體 Mac、其他資產類型與其餘掃描工具仍待驗證。
 - 預設 skill 仍使用已發布桌面版，尚未切換。
@@ -547,7 +547,9 @@ Linux 通過 2,153 項 Rust 測試：1,611 項核心單元、74 項 CLI 單元�
 
 ## 現況
 
-- [v0.7.1 更安全的掃描目標與 Windows 掃描修正](release/v0.7.1.md#繁體中文)為目前桌面 stable／latest，提供 Windows、macOS 與 Linux 安裝版。拒絕會被解析成其他位址的掃描目標，並修正 Windows 資料資料夾路徑較長時遺失發現的問題；完整 skill 主入口仍在開發中。
+- [v0.8.0 更快啟動與一致的掃描結果](release/v0.8.0.md#繁體中文)為目前 Windows、macOS 與 Linux 的桌面 stable／latest。報告、封存與匯出檔會顯示一致的掃描最終結果。Windows 上的容器執行環境指令逾時或取消時會停止整個程序樹。
+
+- [v0.7.1 更安全的掃描目標與 Windows 掃描修正](release/v0.7.1.md#繁體中文)為較早的正式版。拒絕會被解析成其他位址的掃描目標，並修正 Windows 資料資料夾路徑較長時遺失發現的問題。
 
 - [v0.7.0 報告保存與案件封存](release/v0.7.0.md#繁體中文)為較早的正式版，新增報告快照、完整案件封存、前景執行與 Cloudflare 原始碼稽核支援。
 
@@ -588,7 +590,7 @@ Linux 通過 2,153 項 Rust 測試：1,611 項核心單元、74 項 CLI 單元�
 ## 維護入口
 
 - [引擎參考](engines/README.zh-TW.md)與[全部映像檔建置更新筆記](engines/image-build-index.md)
-- [發布流程](releasing.zh-TW.md)與[本版發布紀錄](release/v0.7.1.md#繁體中文)
+- [發布流程](releasing.zh-TW.md)與[本版發布紀錄](release/v0.8.0.md#繁體中文)
 - [現行產品檢視](product-audit.md)與[掃描範圍](scanning-scope.zh-TW.md)
 
 掃描只使用明確授權範圍；憑證不透過聊天或指令參數傳遞。版本、發布、簽章與包裝由產品負責人決定。

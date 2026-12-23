@@ -1,6 +1,8 @@
 # Pinned source bootstrap
 
-For the [agent preview](release/skill-v0.8.0-preview.1.md), pass `--require-prebuilt` to `doctor`, `prepare` and `run`. This requires a clean checkout and release profile. It excludes `--allow-dirty` and `--build-from-source`. Doctor skips compiler checks. On an offline cache miss, prepare once online with the same pin. A local build cannot satisfy this option.
+Start with **desktop v0.8.0**. On Linux x86_64 and Windows x64, [skill preview 2](release/skill-v0.8.0-preview.2.md) lets Codex or Claude Code run Gitleaks on a local folder you approve. Use desktop for macOS and all other checks.
+
+For the preview, pass `--require-prebuilt` to `doctor`, `prepare` and `run`. This requires a clean checkout and release profile. It excludes `--allow-dirty` and `--build-from-source`. Doctor skips compiler checks. On an offline cache miss, prepare once online with the same pin. A local build cannot satisfy this option.
 
 ## Development checkout
 
@@ -23,7 +25,7 @@ audit or import findings into a case.
 
 ## Delivery status
 
-The remaining examples describe development mode. The public desktop operator skill and the new core path have [different publication states](release-model.md). A dirty checkout receipt records actual input hashes but is not a retrievable release revision. Use a committed, accessible, verified pin for a future preview; keep `--allow-dirty` for explicitly selected development work. The [prebuilt core](#prebuilt-core-from-a-pinned-release) pins the verified v0.7.1 CLI for Linux x86_64, macOS and Windows x64; a clean checkout with matching build inputs can prepare the core without a Rust or C toolchain.
+The preview uses the [prebuilt v0.8.0 core](#prebuilt-core-from-a-pinned-release). The remaining examples describe development use. See [delivery status](release-model.md) for the differences. Keep `--allow-dirty` for explicitly selected development work. A dirty checkout receipt records actual input hashes but cannot identify a retrievable release revision.
 
 ## Check and prepare
 
@@ -84,11 +86,11 @@ explicit development mode to test its source.
 ## Prebuilt core from a pinned release
 
 `prepare` can use the CLI executable of a published release as the core, so a
-computer without Rust or a C compiler can prepare the core. The verified v0.7.1
-CLI files are pinned in `scripts/skill/prebuilt-cores.mjs` for Linux x86_64,
-macOS (Intel and Apple silicon) and Windows x64. See the [publication record](release/v0.7.1-publication.json)
-for exact public bytes and provenance. The Linux binary requires glibc 2.39 or
-newer; use `--build-from-source` on a host where the binary cannot run.
+computer without Rust or a C compiler can prepare the core. See
+[`scripts/skill/prebuilt-cores.mjs`](../scripts/skill/prebuilt-cores.mjs) for
+the v0.8.0 CLI pins for Linux x86_64, macOS (Intel and Apple silicon) and
+Windows x64. The Linux binary requires glibc 2.39 or newer. Only development
+checkouts can use `--build-from-source` if the binary cannot run.
 
 A prebuilt core applies only when all of these hold:
 
@@ -109,12 +111,12 @@ stops with `core_not_prepared` once the checkout no longer lists that entry.
 A failed download, a size or checksum mismatch, an executable that cannot start
 on this computer, or an identity mismatch stops `prepare`. Nothing is published,
 an earlier ready core stays in place, and bootstrap does not switch to a local
-build on its own. Run `prepare` again after a failed download, or pass
-`--build-from-source` to build with Rust 1.98.0 and the native compiler instead.
+build on its own. Retry `prepare` after a failed download. For a development
+build, `--build-from-source` selects Rust 1.98.0 and the native compiler.
 
-With `--offline`, a prebuilt core that is already cached is used. When it is
-not cached, `prepare --offline` builds locally; run `prepare` once without
-`--offline` to download it.
+With `--offline`, bootstrap uses a cached prebuilt core if available. On a cache
+miss, `--require-prebuilt` stops the command. Run `prepare` once online with
+the same pin. Without `--require-prebuilt`, offline preparation can build locally.
 
 `doctor` reports `core_sources`: `prebuilt_release` is `not_listed`, `cached`,
 `downloadable`, `not_selected` or `cache_entry_refused`, and `local_build` is
@@ -125,11 +127,16 @@ never downloads over an existing entry, so choose a new `--cache-dir`. `doctor`
 never downloads. The `prepare` result and receipt name the source in
 `core_source` as `prebuilt_release` or `local_build`.
 
-### Verified v0.7.1 pin
+### v0.8.0 core pin
 
-Use the revision that adds this pin, or a later clean revision that retains the
-same build inputs, recipe and Rust version. This pin uses the
-[verified public v0.7.1 files](release/v0.7.1-publication.json).
+Use the full source commit listed for [`skill-v0.8.0-preview.2`](https://github.com/TED-H-com/ai-security-scanner/releases/tag/skill-v0.8.0-preview.2).
+The v0.8.0 core build-input SHA-256 is `6034a1fcf84b49052d58089d455fcddde60c1534b2a7e2bce41a74e3534261d2`.
+The [v0.8.0 publication record](release/v0.8.0-publication.json) lists the public files behind the pin, and
+[preview 2](release/skill-v0.8.0-preview.2.md#verification-scope) records what was checked.
+
+### Earlier v0.7.1 pin acceptance
+
+The [v0.7.1 publication record](release/v0.7.1-publication.json) covers the earlier pin.
 
 On December 18, the public download check (`scripts/ci/skill-prebuilt-smoke.mjs`)
 passed from a clean checkout on a Linux x86_64 host with glibc 2.39, with Rust,
@@ -298,12 +305,13 @@ On Linux x86_64 and macOS, if no recognized desktop runtime is present, it
 downloads the published desktop package once over HTTPS, checks its pinned
 checksum before reading it, and keeps only the scan runtime under the cache's
 `managed-bundles/` directory; nothing is installed system-wide. `--offline` never
-downloads. Windows x64 downloads the pinned v0.7.1 standalone runtime archive
-and applies the same checks before keeping it in the private cache. Linux uses
-the v0.7.1 desktop package, whose runtime was rebuilt for this release. macOS
-retains its verified v0.6.2 runtime-package pin; its manifest digest also
-matches the v0.7.1 runtime manifest. Starting a downloaded bundle has been
-verified on one Linux host; macOS and Windows host acceptance remains.
+downloads. Windows x64 downloads the standalone runtime archive and applies
+the same checks before keeping it in the private cache. See
+[`scripts/skill/managed-runtime-bundles.mjs`](../scripts/skill/managed-runtime-bundles.mjs)
+for the platform entries. For this delivery, Linux uses the v0.8.0 desktop
+package and Windows x64 the v0.8.0 standalone archive. macOS keeps its verified
+v0.6.2 package pin; the v0.8.0 macOS runtime manifest has the same digest.
+
 Development bundles are produced by the existing versioned
 [`runtime/vendor-managed-runtime.mjs`](../runtime/vendor-managed-runtime.mjs)
 procedure; its Linux helper build requires an existing Docker builder. Windows
@@ -371,10 +379,9 @@ node scripts/skill/sync-skill.mjs --check
 ```
 
 This generates the Codex and Claude host copies, keeping their instructions and
-relative documentation links consistent. Their development route uses this
-bootstrap; their normal operator route remains the released desktop. The new CI
-lanes validate the skill and native core/report behavior without depending on
-installer creation. Locally observed results and remaining platform limits are
+relative documentation links consistent. The preview requires a prebuilt core.
+Desktop v0.8.0 remains the default. CI validates the skill and native core
+and report behavior without building installers. Locally observed results and remaining platform limits are
 recorded in [development status](development-status.md).
 
 ## Observed local validation

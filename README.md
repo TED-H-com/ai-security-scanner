@@ -6,16 +6,25 @@
 
 Find security problems in your code, websites and company systems. Get one report that explains what needs attention, why it matters and what to do next.
 
-The current v0.7.1 desktop app selects suitable security tools and brings their results together. You can start with one folder or website, or check several parts of your IT environment at once.
+**Start with desktop v0.8.0, the stable release for Windows, macOS and Linux.** The app selects suitable security tools and combines their results. Start with one folder or website, or check several parts of your IT environment at once.
 
-**Check a local folder for secrets with Codex or Claude Code.** The [skill preview](docs/release/skill-v0.8.0-preview.1.md) uses Gitleaks on Linux x86_64 and Windows x64. For other checks or macOS, use desktop v0.7.1.
+## Run your first scan in the desktop app
 
-## Run your first scan with an assistant (Linux and Windows preview)
+1. [Download v0.8.0](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.0) for Windows, macOS or Linux and [follow the install steps](docs/getting-started.md#install). The app prepares its scanning tools; you do not need to install Docker.
+2. Open the app and choose **Scan my environment**, **Check a website**, or **Check code or an AI project**. Add the folders, URLs or internal systems you want to check.
+3. Review the listed targets and checks. Confirm that you may scan any network targets, then start the scan in the app window.
+4. When the scan ends, open **Results**. Choose **Save or share report**, then **Save HTML report** to save a report you can open in a browser.
 
-With Node.js 24 and Git, clone the scanner separately from the project you want to check. Compare HEAD with the full commit in the [release notes](https://github.com/TED-H-com/ai-security-scanner/releases/tag/skill-v0.8.0-preview.1). Use that value for `FULL_COMMIT` and a private directory outside both projects for `PRIVATE_CACHE`.
+The first scan may take longer while tools download. Later scans can use those tools again. The [walkthrough](docs/getting-started.md#from-new-scan-to-an-html-report) shows each screen.
+
+## Try the assistant preview
+
+With Codex or Claude Code, use [skill preview 2](docs/release/skill-v0.8.0-preview.2.md) to check an approved local folder for secrets with Gitleaks on Linux x86_64 or Windows x64. Use desktop v0.8.0 for macOS and all other checks.
+
+With Node.js 24 and Git, clone the scanner separately from the project you want to check. Compare HEAD with the full commit in the [release notes](https://github.com/TED-H-com/ai-security-scanner/releases/tag/skill-v0.8.0-preview.2). Use that value for `FULL_COMMIT` and a private directory outside both projects for `PRIVATE_CACHE`.
 
 ```sh
-git clone --branch skill-v0.8.0-preview.1 --depth 1 https://github.com/TED-H-com/ai-security-scanner.git scanner-preview
+git clone --branch skill-v0.8.0-preview.2 --depth 1 https://github.com/TED-H-com/ai-security-scanner.git scanner-preview
 cd scanner-preview
 git rev-parse HEAD
 node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMIT --cache-dir PRIVATE_CACHE
@@ -25,16 +34,7 @@ Open `scanner-preview` in your assistant and ask
 
 > Use the ai-security-scanner preview to check the folder I select for secrets. Show me the exact scope for my approval. After the scan, save a redacted HTML report.
 
-The [bootstrap](docs/skill-bootstrap.md) verifies the v0.7.1 core and prepares Gitleaks. Only you approve access. The foreground scan feeds the shared report. With `--require-prebuilt`, a missing pin stops the command before a local build. On Linux, checking 287 build inputs took 2.23 s instead of 2.85 s at the median of seven runs.
-
-## Run your first scan in the desktop app
-
-1. [Download v0.7.1](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.7.1) for Windows, macOS or Linux and [follow the install steps](docs/getting-started.md#install). The app prepares its scanning tools; you do not need to install Docker.
-2. Open the app and choose **Scan my environment**, **Check a website**, or **Check code or an AI project**. Add the folders, URLs or internal systems you want to check.
-3. Review the listed targets and checks. Confirm that you may scan any network targets, then start the scan in the app window.
-4. When the scan ends, open **Results**. Choose **Save or share report**, then **Save HTML report** to save a report you can open in a browser.
-
-The first scan may take longer while tools download. Later scans can use those tools again. The [walkthrough](docs/getting-started.md#from-new-scan-to-an-html-report) shows each screen.
+The [bootstrap](docs/skill-bootstrap.md) verifies the v0.8.0 core and prepares Gitleaks. Only you approve access. The foreground scan feeds the shared report. With `--require-prebuilt`, a missing pin stops the command before a local build.
 
 ## Languages
 
@@ -42,7 +42,7 @@ Japanese UI support is included in the desktop app. Choose **Settings → 日本
 
 ## New in development
 
-The following capabilities are included in the v0.7.1 core. The complete skill-first entry is still in development:
+The following capabilities are included in the v0.8.0 core. The complete skill-first entry is still in development:
 
 - [Skill-first execution](docs/skill-bootstrap.md): pinned source bootstrap and preparation of selected scanner engines.
 - [Foreground scans and recovery](docs/foreground-scans.md): run approved checks, read saved status and recover captured results.
@@ -68,6 +68,10 @@ The bootstrap checks the source snapshot and cached files before use. A failed d
 On Linux x64, Chromium loaded 1,014,369 bytes of JavaScript on the first page, down from 1,793,191 bytes (43.4% less). Extracting a synthetic 32 MiB runtime payload took 76.42 ms, down from 126.65 ms. Peak process memory fell from 87,924 to 69,620 KiB. These extraction figures are medians of seven runs per version on a memory-backed filesystem, excluding network and scan time.
 
 [Development status](docs/development-status.md)
+
+## New in v0.8.0
+
+The app opens faster and shows the same final scan outcome in saved reports, archives and exports. On Windows, cancelling a container runtime command or reaching its timeout stops the whole process tree. See the [v0.8.0 release notes](docs/release/v0.8.0.md).
 
 ## New in v0.7.1
 
