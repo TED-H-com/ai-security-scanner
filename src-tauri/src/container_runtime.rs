@@ -6711,21 +6711,50 @@ esac\n",
         let mut process_tree = CommandProcessTree::prepare(&mut command).expect("prepare the job");
         let mut child = command.spawn().expect("create the suspended command");
 
+        let observed = observe_suspended_start(&mut process_tree, &mut child);
+        // Stop the command before any assertion, so a failed check cannot
+        // leave a suspended process behind.
+        if !matches!(observed, Ok((false, Some(_)))) {
+            process_tree.terminate_and_wait(&mut child);
+        }
+        let (ran_before_joining, exit_code) =
+            observed.expect("the command must join its job and then run");
+        assert!(
+            !ran_before_joining,
+            "the runtime command ran before it joined its job"
+        );
+        assert_eq!(exit_code, Some(7));
+    }
+
+    /// Reports whether the command finished before it joined the job and, when
+    /// it did not, the exit code it returned after `start`.
+    #[cfg(windows)]
+    fn observe_suspended_start(
+        process_tree: &mut CommandProcessTree,
+        child: &mut Child,
+    ) -> io::Result<(bool, Option<i32>)> {
         // `exit 7` finishes at once when it runs. A suspended command cannot
         // finish, so it cannot start a descendant outside the job either.
         thread::sleep(StdDuration::from_millis(500));
-        assert!(
-            child
-                .try_wait()
-                .expect("poll the suspended command")
-                .is_none(),
-            "the runtime command ran before it joined its job"
-        );
-
-        process_tree.attach(&child).expect("join the job");
-        process_tree.start(&child).expect("resume the command");
-        let status = child.wait().expect("await the resumed command");
-        assert_eq!(status.code(), Some(7));
+        if child.try_wait()?.is_some() {
+            return Ok((true, None));
+        }
+        process_tree.attach(child)?;
+        // `start` also refuses a command that was not created suspended.
+        process_tree.start(child)?;
+        let deadline = std::time::Instant::now() + StdDuration::from_secs(30);
+        loop {
+            if let Some(status) = child.try_wait()? {
+                return Ok((false, status.code()));
+            }
+            if std::time::Instant::now() >= deadline {
+                return Err(io::Error::new(
+                    io::ErrorKind::TimedOut,
+                    "the resumed command did not finish",
+                ));
+            }
+            thread::sleep(StdDuration::from_millis(20));
+        }
     }
 
     #[cfg(windows)]
