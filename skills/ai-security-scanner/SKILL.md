@@ -21,10 +21,10 @@ cd scanner-preview
 git rev-parse HEAD
 ```
 
-Set REV to the full 40-character source commit in the preview release notes linked above. Stop if the commit is missing or the output of `git rev-parse HEAD` differs from REV. Replace REV in every command with that exact commit. Require a clean status before running product code. Stop on any failed command.
+Stop unless the output equals REV, `ebe7dd0b11012f76bf15ead17de727c172b6f02e`. Check out that exact commit. Require a clean status before running product code. Stop on any failed command.
 
 ```sh
-git checkout --detach REV
+git checkout --detach ebe7dd0b11012f76bf15ead17de727c172b6f02e
 git status --porcelain
 ```
 

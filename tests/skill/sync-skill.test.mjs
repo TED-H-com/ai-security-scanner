@@ -72,11 +72,12 @@ test("each host gives agents the pinned preview commands and preserves user auth
     const repo = "https://github.com/TED-H-com/ai-security-scanner";
     assert.ok(skill.includes(`${repo}/releases/tag/${tag}`));
     assert.ok(skill.includes(`git clone --no-checkout --depth 1 --single-branch --branch ${tag} ${repo}.git`));
-    const preview = skill.slice(skill.indexOf("git rev-parse HEAD"), skill.indexOf("node scripts/skill/bootstrap.mjs doctor"));
-    assert.match(preview, /^git rev-parse HEAD$/mu);
-    assert.match(preview, /Set REV to the full 40-character source commit in the preview release notes/u);
-    assert.match(preview, /Stop if the commit is missing or .* differs from REV/u);
-    assert.match(preview, /^git checkout --detach REV\ngit status --porcelain$/mu);
+    const checkout = skill.match(/^git checkout --detach ([a-f0-9]{40})\ngit status --porcelain$/mu);
+    assert.equal(checkout?.[1], "ebe7dd0b11012f76bf15ead17de727c172b6f02e");
+    assert.ok(skill.includes(`Stop unless the output equals REV, \`${checkout[1]}\`.`));
+    assert.match(skill, /^git rev-parse HEAD$/mu);
+    assert.ok(skill.indexOf("git rev-parse HEAD") < skill.indexOf(checkout[0]));
+    assert.ok(skill.indexOf(checkout[0]) < skill.indexOf("node scripts/skill/bootstrap.mjs doctor"));
     assert.ok(skill.includes("--revision DEV_REV --cache-dir DEV_CACHE --profile dev --build-from-source"));
     for (const verb of ["doctor", "prepare", "run"]) {
       const line = skill.split("\n").find(text => text.startsWith(`node scripts/skill/bootstrap.mjs ${verb} `));
