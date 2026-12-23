@@ -2,7 +2,7 @@
 
 [繁體中文](getting-started.zh-TW.md) · [Documentation](README.md)
 
-With Codex or Claude Code, choose the [skill preview](release/skill-v0.8.0-preview.1.md) for local Gitleaks checks on Linux x86_64 or Windows x64. You approve the scope. Use **desktop v0.7.1** for other checks and macOS.
+**Start with desktop v0.8.0, the stable release for Linux, macOS and Windows.** On Linux x86_64 or Windows x64, you can also use [skill preview 2](release/skill-v0.8.0-preview.2.md) in Codex or Claude Code to check a local folder you approve for secrets with Gitleaks. Use desktop for macOS and all other checks.
 
 ## From New scan to an HTML report
 
@@ -34,13 +34,13 @@ When an AWS or Microsoft 365 read-only connection expires, Results offers **Reco
 
 ## Install
 
-Download the **v0.7.1 stable release** for your computer from the [release page](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.7.1):
+Download the **v0.8.0 stable release** for your computer from the [release page](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.0):
 
 | Computer | Installer | First launch |
 | --- | --- | --- |
-| macOS, Apple silicon or Intel | [ai-security-scanner_0.7.1_universal.dmg](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.7.1/ai-security-scanner_0.7.1_universal.dmg) | Drag the app into **Applications**. It is not notarized, so run `xattr -dr com.apple.quarantine /Applications/ai-security-scanner.app` once in Terminal before opening it. |
-| Windows x86-64 | [MSI](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.7.1/ai-security-scanner_0.7.1_x64_en-US.msi) | The installer is unsigned. If SmartScreen warns, select **More info → Run anyway**. If Windows asks to install or update WSL, allow it. |
-| Debian or Ubuntu x86-64 | [ai-security-scanner_0.7.1_amd64.deb](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.7.1/ai-security-scanner_0.7.1_amd64.deb) | Install with `sudo apt install ./ai-security-scanner_0.7.1_amd64.deb`. |
+| macOS, Apple silicon or Intel | [ai-security-scanner_0.8.0_universal.dmg](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.0/ai-security-scanner_0.8.0_universal.dmg) | Drag the app into **Applications**. It is not notarized, so run `xattr -dr com.apple.quarantine /Applications/ai-security-scanner.app` once in Terminal before opening it. |
+| Windows x86-64 | [MSI](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.0/ai-security-scanner_0.8.0_x64_en-US.msi) | The installer is unsigned. If SmartScreen warns, select **More info → Run anyway**. If Windows asks to install or update WSL, allow it. |
+| Debian or Ubuntu x86-64 | [ai-security-scanner_0.8.0_amd64.deb](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.0/ai-security-scanner_0.8.0_amd64.deb) | Install with `sudo apt install ./ai-security-scanner_0.8.0_amd64.deb`. |
 
 Launch **ai-security-scanner** after installation. The app prepares its own scanning runtime the first time a scan needs it; Docker is not required.
 
@@ -102,7 +102,7 @@ This profile covers the displayed `scheme://host:port` origin. See [Scanning sco
 
 The app scans a bounded read-only snapshot. The original folder is not changed.
 
-### Optional checks in v0.7.1
+### Optional checks in v0.8.0
 
 The release provides these explicit choices:
 

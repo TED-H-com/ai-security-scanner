@@ -2,24 +2,24 @@
 
 [專案網站](https://ted-h-com.github.io/ai-security-scanner/?lang=zh-TW) · [English](README.md)
 
-使用 Codex 或 Claude Code 時，可選擇[技能預覽版](release/skill-v0.8.0-preview.1.md)，在 Linux x86_64 或 Windows x64 檢查本機資料夾是否含有密鑰。由你本人核准範圍。其他檢查與 macOS 請使用 **v0.7.1 桌面版**。
+**第一次掃描請使用 v0.8.0 桌面正式版。** 在 Linux x86_64 或 Windows x64 上，也可透過 Codex 或 Claude Code 使用[技能預覽版 2](release/skill-v0.8.0-preview.2.md)，由 Gitleaks 檢查你核准的本機資料夾是否含有密鑰。macOS 和其他檢查請使用桌面版。
 
 ## 使用產品
 
-- [發布內容與新版定義](release-model.zh-TW.md)：已發布桌面版與操作 skill、尚未發布的開發功能，以及 skill 預覽／正式版建議。
-- [開始使用](getting-started.zh-TW.md)：安裝 Linux、macOS 或 Windows 的 v0.7.1 桌面程式並完成第一次掃描。
+- [發布內容與新版定義](release-model.zh-TW.md)：桌面正式版、可選用的技能預覽版與開發中的功能。
+- [開始使用](getting-started.zh-TW.md)：安裝 Linux、macOS 或 Windows 的 v0.8.0 桌面程式並完成第一次掃描。
 - [Agent Skills](getting-started.zh-TW.md#透過-agent-skill-使用)：在同一台電腦上透過 Claude Code 或 Codex 確認能否掃描、引導在應用程式中掃描，並保存最終報告。
 - [掃描範圍](scanning-scope.zh-TW.md)：精確目標界線、掃描設定與引擎行為。
 - [結果與匯出](results-and-exports.zh-TW.md)：閱讀優先順序、涵蓋範圍、證據與保存報告。
-- [v0.7.1 發布紀錄](release/v0.7.1.md#繁體中文)：本版更新、實際交付證據與尚未觀察的平台項目。
+- [v0.8.0 發布說明](release/v0.8.0.md#繁體中文)：桌面版更新與平台限制。
 
-- [標準報告範例](samples/v0.4.0/README.zh-TW.md)：遮蔽／完整揭露版，中英皆有；25 個 adapter、真實格式、模擬資料。
+- [標準報告範例](samples/v0.7.1/README.zh-TW.md)：遮蔽／完整揭露版，中英皆有；25 個 adapter、真實格式、模擬資料。
 - [修正後再檢查一次](demos/check-fixes/README.zh-TW.md)：一個小型示範專案修正前後的兩次真實掃描，中英皆有。
 - [全部掃描器指南](scanner-guide.zh-TW.md)：詳細 SWOT、選用原因、情境、啟用功能與 2026-10-04 版本快照。
 
 ## 開發中的新功能
 
-以下功能已在本分支原始碼實作，尚未包含於任何發布版本：
+以下功能已包含於 v0.8.0 核心，完整 skill 主流程仍在開發中。
 
 - [Skill 主流程](skill-bootstrap.md)：固定來源 bootstrap 與所選掃描引擎的準備。
 - [前景掃描與復原](foreground-scans.md)：執行已核准的檢查、讀取保存狀態並復原已擷取的結果。
@@ -28,11 +28,11 @@
 - [報告保存與離線重播](report-snapshots.md)：保存報告、取回原始檔案，並使用完全相容的報告產生器重播。
 - [完整私密案件封存](case-archives.md)：建立、驗證並將案件、證據、保存報告與已記錄稽核歷史還原至新工作區；還原的稽核維持唯讀。
 
-**尚未完成**
+**開發版本的驗收與待驗證項目**
 
 - 真實宿主驗收已在一個 Linux 宿主以合成專案完成，從空的固定版本 bootstrap 快取一路到還原。GitHub 代管的執行機現在每週執行驗收：Linux 上的雙資產案件一路到還原，以及 Windows 上的實際 Gitleaks 掃描與報告重播。Linux 也會在第三個資產上執行實際 Semgrep 掃描。實體 Mac、其他資產類型與其餘掃描工具仍待驗證。
 - 預設 skill 仍使用已發布桌面版，尚未切換。
-- 受管理執行環境套件的自動取得與宣稱平台驗證尚未完成。macOS 與 Windows 的 CI 已涵蓋 bootstrap、Cloudflare 原始碼稽核、報告保存與案件封存；前景掃描與掃描引擎準備在這兩個平台的測試尚不完整。
+- 受管理執行環境的下載與各平台待驗證項目見[開發狀態](development-status.zh-TW.md)。
 
 ## 理解產品
 

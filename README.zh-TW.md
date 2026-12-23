@@ -6,20 +6,25 @@
 
 檢查你的程式碼、網站與公司系統，把需要注意的安全問題整理成一份報告。你會知道哪裡有問題、為什麼重要，以及接下來可以怎麼做。
 
-目前 v0.7.1 桌面版會依選定項目使用適合的安全工具，整理檢查結果。可以先從一個資料夾或網站開始，也可以一次檢查公司環境中的多個系統。
+**第一次掃描請使用 v0.8.0 桌面正式版，支援 Windows、macOS 和 Linux。** 程式會依選定項目使用合適的安全工具並彙整結果。可以先從一個資料夾或網站開始，也可以一次檢查公司環境中的多個系統。
 
-**用 Codex 或 Claude Code 檢查本機資料夾是否含有密鑰。** [技能預覽版](docs/release/skill-v0.8.0-preview.1.md) 在 Linux x86_64 和 Windows x64 使用 Gitleaks。其他檢查或 macOS 請使用桌面版 v0.7.1。
+## 用桌面版完成第一次掃描
 
-## 介面語言
+1. [下載 v0.8.0](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.0)，依你的 Windows、macOS 或 Linux 電腦[完成安裝](docs/getting-started.zh-TW.md#安裝)。程式會準備掃描工具，不需要另外安裝 Docker。
+2. 開啟程式，選擇**掃描公司環境**、**檢查網站**或**檢查程式碼或 AI 專案**，加入想檢查的資料夾、網址或內部系統。
+3. 確認畫面列出的目標與檢查內容。網站及內部系統必須是你有權檢查的對象，再從應用程式視窗開始掃描。
+4. 掃描結束後，打開**掃描結果**。按**保存或分享報告**，再儲存 **HTML 報告**，就能用瀏覽器閱讀。
 
-桌面安裝版包含日文介面，可在 **設定 → 日本語** 選擇，重新啟動後仍會保留。未翻譯的說明會顯示英文；日文介面匯出的 HTML 報告目前使用英文。另有 [日文 README](README.ja.md) 與[日文網站](https://ted-h-com.github.io/ai-security-scanner/?lang=ja)。
+第一次可能需要等候工具下載，之後可以重複使用。每個畫面的操作方式都在[開始使用](docs/getting-started.zh-TW.md#從開始新掃描到-html-報告)。
 
-## 用 AI 助手完成第一次掃描（Linux 與 Windows 預覽）
+## 試用 AI 助手預覽版
 
-準備 Node.js 24 和 Git。將掃描器與待檢查的專案分開存放。確認 HEAD 與[發布說明](https://github.com/TED-H-com/ai-security-scanner/releases/tag/skill-v0.8.0-preview.1)中的完整提交碼一致，再以該碼取代 `FULL_COMMIT`，並將 `PRIVATE_CACHE` 換成兩個專案以外的私人目錄。
+在 Linux x86_64 或 Windows x64 上，可透過 Codex 或 Claude Code 使用[技能預覽版 2](docs/release/skill-v0.8.0-preview.2.md)，由 Gitleaks 檢查你核准的本機資料夾是否含有密鑰。macOS 和其他檢查請使用 v0.8.0 桌面版。
+
+準備 Node.js 24 和 Git。將掃描器與待檢查的專案分開存放。確認 HEAD 與[發布說明](https://github.com/TED-H-com/ai-security-scanner/releases/tag/skill-v0.8.0-preview.2)中的完整提交碼一致，再以該碼取代 `FULL_COMMIT`，並將 `PRIVATE_CACHE` 換成兩個專案以外的私人目錄。
 
 ```sh
-git clone --branch skill-v0.8.0-preview.1 --depth 1 https://github.com/TED-H-com/ai-security-scanner.git scanner-preview
+git clone --branch skill-v0.8.0-preview.2 --depth 1 https://github.com/TED-H-com/ai-security-scanner.git scanner-preview
 cd scanner-preview
 git rev-parse HEAD
 node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMIT --cache-dir PRIVATE_CACHE
@@ -29,20 +34,15 @@ node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMI
 
 > 使用 ai-security-scanner 預覽版檢查我指定的資料夾是否含有密鑰。先列出確切範圍讓我核准，完成後儲存已遮蔽敏感資訊的 HTML 報告。
 
-[啟動程式](docs/skill-bootstrap.md) 會驗證 v0.7.1 核心並準備 Gitleaks。由你本人核准後，前景掃描會把結果交給共用報告。使用 `--require-prebuilt` 時，找不到相符版本就會停止。Linux 上驗證 287 個建置輸入的 7 次實測中位數從 2.85 秒降至 2.23 秒。
+[啟動程式](docs/skill-bootstrap.md) 會驗證 v0.8.0 核心並準備 Gitleaks。由你本人核准後，前景掃描會把結果交給共用報告。使用 `--require-prebuilt` 時，找不到相符版本就會停止。
 
-## 用桌面版完成第一次掃描
+## 介面語言
 
-1. [下載 v0.7.1](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.7.1)，依你的 Windows、macOS 或 Linux 電腦[完成安裝](docs/getting-started.zh-TW.md#安裝)。程式會準備掃描工具，不需要另外安裝 Docker。
-2. 開啟程式，選擇**掃描公司環境**、**檢查網站**或**檢查程式碼或 AI 專案**，加入想檢查的資料夾、網址或內部系統。
-3. 確認畫面列出的目標與檢查內容。網站及內部系統必須是你有權檢查的對象，再從應用程式視窗開始掃描。
-4. 掃描結束後，打開**掃描結果**。按**保存或分享報告**，再儲存 **HTML 報告**，就能用瀏覽器閱讀。
-
-第一次可能需要等候工具下載，之後可以重複使用。每個畫面的操作方式都在[開始使用](docs/getting-started.zh-TW.md#從開始新掃描到-html-報告)。
+桌面安裝版包含日文介面，可在 **設定 → 日本語** 選擇，重新啟動後仍會保留。未翻譯的說明會顯示英文；日文介面匯出的 HTML 報告目前使用英文。另有 [日文 README](README.ja.md) 與[日文網站](https://ted-h-com.github.io/ai-security-scanner/?lang=ja)。
 
 ## 開發中的新功能
 
-以下能力已包含於 v0.7.1 核心，完整 skill 主入口仍在開發中：
+以下能力已包含於 v0.8.0 核心，完整 skill 主入口仍在開發中：
 
 - [Skill 主流程](docs/skill-bootstrap.md)：固定來源 bootstrap 與所選掃描引擎的準備。
 - [前景掃描與復原](docs/foreground-scans.md)：執行已核准的檢查、讀取保存狀態並復原已擷取的結果。
@@ -68,6 +68,10 @@ node scripts/skill/bootstrap.mjs run --revision DEV_REV --cache-dir DEV_CACHE --
 Linux x64 上，Chromium 首頁載入的 JavaScript 從 1,793,191 降到 1,014,369 位元組，減少 43.4%。解壓 32 MiB 的模擬執行環境檔案從 126.65 降到 76.42 毫秒，程序峰值記憶體從 87,924 降到 69,620 KiB。解壓數據取自記憶體檔案系統，兩版各執行七次取中位數，不含網路和掃描時間。
 
 [開發狀態](docs/development-status.zh-TW.md)
+
+## v0.8.0 更新
+
+桌面版開啟更快，已保存的報告、封存與匯出檔都會顯示一致的掃描最終結果。在 Windows 上，容器執行環境指令逾時或取消時會停止整個程序樹。詳見 [v0.8.0 發布說明](docs/release/v0.8.0.md#繁體中文)。
 
 ## v0.7.1 更新
 

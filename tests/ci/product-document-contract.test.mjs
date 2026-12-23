@@ -12,6 +12,7 @@ const CURRENT_PRODUCT_DOCUMENTS = [
   "CLAUDE.md",
   "README.md",
   "README.zh-TW.md",
+  "README.ja.md",
   "CONTRIBUTING.md",
   "CONTRIBUTORS.md",
   "SECURITY.md",
@@ -23,6 +24,7 @@ const CURRENT_PRODUCT_DOCUMENTS = [
   "docs/README.zh-TW.md",
   "docs/architecture.md",
   "docs/development-status.md",
+  "docs/development-status.zh-TW.md",
   "docs/engine-catalog.md",
   "docs/engine-alignment-handover.zh-TW.md",
   "docs/engine-maintenance.md",
@@ -32,6 +34,10 @@ const CURRENT_PRODUCT_DOCUMENTS = [
   "docs/provider-authorization.md",
   "docs/getting-started.md",
   "docs/getting-started.zh-TW.md",
+  "docs/skill-bootstrap.md",
+  "docs/release-model.md",
+  "docs/release-model.zh-TW.md",
+  "docs/release/skill-v0.8.0-preview.2.md",
   "docs/scanning-scope.md",
   "docs/scanning-scope.zh-TW.md",
   "docs/results-and-exports.md",
@@ -257,6 +263,12 @@ test("beginner HTML export documents the closed report locales", async () => {
 test("beginner documentation leads with the three scan paths and one report", async () => {
   const english = await load("README.md");
   const chinese = await load("README.zh-TW.md");
+  for (const readme of [english, chinese, await load("README.ja.md")]) {
+    const desktop = readme.indexOf("/releases/tag/v0.8.0)");
+    const preview = readme.indexOf("docs/release/skill-v0.8.0-preview.2.md");
+    assert.ok(desktop >= 0 && desktop < preview, "Lead with the stable desktop download");
+    assert.ok(readme.includes("git clone --branch skill-v0.8.0-preview.2 "));
+  }
   const website = await load("docs/index.html");
   const catalog = JSON.parse(await load("engines/catalog.json"));
   const runnableCount = catalog.filter(

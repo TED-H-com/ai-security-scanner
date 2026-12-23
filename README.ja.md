@@ -6,16 +6,25 @@
 
 コード、ウェブサイト、社内システムのセキュリティ問題を見つけ、対応が必要な項目、その理由、次にすることを確認できます。
 
-現在の v0.7.1 デスクトップアプリは、選択した対象に適切なツールを使い、結果をまとめます。1 つのフォルダーやサイトから始めることも、IT 環境の複数の資産をまとめて調べることもできます。
+**初めてのスキャンには Windows・macOS・Linux 向けのデスクトップ安定版 v0.8.0 をお使いください。** アプリが対象に合ったツールを選び、結果をまとめます。1 つのフォルダーやサイトから始めることも、IT 環境の複数の資産をまとめて調べることもできます。
 
-**Codex または Claude Code でローカルフォルダーのシークレットを確認できます。** [スキルのプレビュー版](docs/release/skill-v0.8.0-preview.1.md) は Linux x86_64 と Windows x64 で Gitleaks を使います。その他の検査や macOS ではデスクトップ版 v0.7.1 を使ってください。
+## デスクトップアプリで最初のスキャン
 
-## アシスタントで最初のスキャン（Linux・Windows プレビュー）
+1. Windows・macOS・Linux 向けの [v0.8.0 をダウンロード](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.0)し、[インストール手順（英語）](docs/getting-started.md#install)に従います。スキャンツールはアプリが準備するため、Docker は不要です。
+2. **Settings → 日本語** で日本語に切り替えます。**自分の環境をスキャン**、**ウェブサイトをチェック**、**コード・AI プロジェクトをチェック**を選び、フォルダー、URL、社内システムを追加します。
+3. 表示された対象とチェックを確認します。ネットワーク対象をスキャンする権限があることを確認し、アプリ画面でスキャンを開始します。
+4. 終了後に**結果**を開き、**レポートを保存・共有**を選びます。形式を **HTML レポート**にして保存すると、ブラウザーで開けます。
 
-Node.js 24 と Git を用意し、検査対象とは別の場所にスキャナーを取得します。HEAD が[リリースノート](https://github.com/TED-H-com/ai-security-scanner/releases/tag/skill-v0.8.0-preview.1)のコミットと一致することを確認し、その完全な値で `FULL_COMMIT` を置き換えます。`PRIVATE_CACHE` には両方のプロジェクトの外にある非公開ディレクトリを指定します。
+最初はツールのダウンロードで時間がかかる場合があります。次回以降は準備済みのツールを再利用できます。[画面ごとの手順（英語）](docs/getting-started.md#from-new-scan-to-an-html-report)も参照してください。
+
+## スキルのプレビュー版を試す
+
+Linux x86_64 または Windows x64 では、Codex または Claude Code から[スキルのプレビュー 2](docs/release/skill-v0.8.0-preview.2.md) を使い、承認したローカルフォルダー内のシークレットを Gitleaks で検査できます。macOS やその他の検査にはデスクトップ版 v0.8.0 をお使いください。
+
+Node.js 24 と Git を用意し、検査対象とは別の場所にスキャナーを取得します。HEAD が[リリースノート](https://github.com/TED-H-com/ai-security-scanner/releases/tag/skill-v0.8.0-preview.2)のコミットと一致することを確認し、その完全な値で `FULL_COMMIT` を置き換えます。`PRIVATE_CACHE` には両方のプロジェクトの外にある非公開ディレクトリを指定します。
 
 ```sh
-git clone --branch skill-v0.8.0-preview.1 --depth 1 https://github.com/TED-H-com/ai-security-scanner.git scanner-preview
+git clone --branch skill-v0.8.0-preview.2 --depth 1 https://github.com/TED-H-com/ai-security-scanner.git scanner-preview
 cd scanner-preview
 git rev-parse HEAD
 node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMIT --cache-dir PRIVATE_CACHE
@@ -25,16 +34,7 @@ node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMI
 
 > ai-security-scanner のプレビュー版で指定したフォルダーのシークレットを検査して。承認する範囲を先に見せて、完了後に機密情報を隠した HTML レポートを保存して。
 
-[起動処理](docs/skill-bootstrap.md) は v0.7.1 コアを検証して Gitleaks を準備します。利用者本人が承認した後、フォアグラウンドで検査し、共通レポートに結果をまとめます。`--require-prebuilt` は対応する配布版がない場合に停止します。Linux で 287 個のビルド入力を検証した時間の中央値は、各 7 回の計測で 2.85 秒から 2.23 秒に短縮されました。
-
-## デスクトップアプリで最初のスキャン
-
-1. Windows・macOS・Linux 向けの [v0.7.1 をダウンロード](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.7.1)し、[インストール手順（英語）](docs/getting-started.md#install)に従います。スキャンツールはアプリが準備するため、Docker は不要です。
-2. **Settings → 日本語** で日本語に切り替えます。**自分の環境をスキャン**、**ウェブサイトをチェック**、**コード・AI プロジェクトをチェック**を選び、フォルダー、URL、社内システムを追加します。
-3. 表示された対象とチェックを確認します。ネットワーク対象をスキャンする権限があることを確認し、アプリ画面でスキャンを開始します。
-4. 終了後に**結果**を開き、**レポートを保存・共有**を選びます。形式を **HTML レポート**にして保存すると、ブラウザーで開けます。
-
-最初はツールのダウンロードで時間がかかる場合があります。次回以降は準備済みのツールを再利用できます。[画面ごとの手順（英語）](docs/getting-started.md#from-new-scan-to-an-html-report)も参照してください。
+[起動処理](docs/skill-bootstrap.md) は v0.8.0 コアを検証して Gitleaks を準備します。利用者本人が承認した後、フォアグラウンドで検査し、共通レポートに結果をまとめます。`--require-prebuilt` は対応する配布版がない場合に停止します。
 
 ## 日本語について
 
@@ -46,7 +46,7 @@ node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMI
 
 ## 開発中の新機能
 
-以下の機能は v0.7.1 のコアに含まれています。スキル主体の完全な利用フローは引き続き開発中です（リンク先のガイドは英語です）。
+以下の機能は v0.8.0 のコアに含まれています。スキル主体の完全な利用フローは引き続き開発中です（リンク先のガイドは英語です）。
 
 - [スキル主体の実行](docs/skill-bootstrap.md)：固定ソースの bootstrap と、選択したスキャンエンジンの準備。
 - [フォアグラウンドスキャンと復旧](docs/foreground-scans.md)：承認済みのチェックを実行し、保存済みの状態を確認して、取得済みの結果を復旧。
@@ -72,6 +72,10 @@ node scripts/skill/bootstrap.mjs run --revision DEV_REV --cache-dir DEV_CACHE --
 Linux x64 の Chromium で初期画面の JavaScript が 1,793,191 バイトから 1,014,369 バイトに減りました（43.4% 削減）。32 MiB のテスト用ランタイムの展開は 126.65 ms から 76.42 ms、プロセスのピークメモリは 87,924 KiB から 69,620 KiB になりました。展開の数値はメモリ上のファイルシステムで各版を 7 回実行した中央値で、通信とスキャンの時間は含みません。
 
 [開発状況（英語）](docs/development-status.md)
+
+## v0.8.0 の更新
+
+アプリの起動が速くなり、保存したレポート、アーカイブ、エクスポートでスキャンの最終結果が一致するようになりました。Windows ではコンテナランタイムのコマンドをキャンセルしたときやタイムアウトに達したときに、プロセスツリー全体を停止します。[v0.8.0 のリリースノート（英語）](docs/release/v0.8.0.md)をご覧ください。
 
 ## v0.7.1 の更新
 

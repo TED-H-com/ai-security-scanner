@@ -2,24 +2,24 @@
 
 [Project website](https://ted-h-com.github.io/ai-security-scanner/) · [繁體中文](README.zh-TW.md)
 
-With Codex or Claude Code, choose the [skill preview](release/skill-v0.8.0-preview.1.md) for local Gitleaks checks on Linux x86_64 or Windows x64. You approve the scope. Use **desktop v0.7.1** for other checks and macOS.
+**Start with desktop v0.8.0, the stable release for Linux, macOS and Windows.** On Linux x86_64 or Windows x64, you can also use [skill preview 2](release/skill-v0.8.0-preview.2.md) in Codex or Claude Code to check a local folder you approve for secrets with Gitleaks. Use desktop for macOS and all other checks.
 
 ## Use the product
 
-- [Publication and release definitions](release-model.md): published desktop and operator skill, unreleased development work, and the proposed skill preview/stable distinction.
-- [Getting started](getting-started.md): install the v0.7.1 desktop app for Linux, macOS, or Windows and complete the first scan.
+- [Publication and release definitions](release-model.md): stable desktop, optional skill preview and work in development.
+- [Getting started](getting-started.md): install the v0.8.0 desktop app for Linux, macOS, or Windows and complete the first scan.
 - [Agent Skills](getting-started.md#use-with-an-agent-skill): use Claude Code or Codex on the same computer to check readiness, guide a scan in the app, and save the final report.
 - [Scanning scope](scanning-scope.md): exact target boundaries, profiles, and scanner behavior.
 - [Results and exports](results-and-exports.md): interpret priorities, coverage, evidence, and saved reports.
-- [v0.7.1 release record](release/v0.7.1.md): current changes, exact delivery evidence, and remaining platform observations.
+- [v0.8.0 release notes](release/v0.8.0.md): desktop changes and platform limits.
 
-- [Standard report examples](samples/v0.4.0/README.md): redacted and fully disclosed, in both languages; 25 adapters, real formats, simulated data.
+- [Standard report examples](samples/v0.7.1/README.md): redacted and fully disclosed, in both languages; 25 adapters, real formats, simulated data.
 - [Fix and check again](demos/check-fixes/README.md): two real scans of a small demo project, before and after a fix, in both languages.
 - [All-scanner guide](scanner-guide.md): detailed SWOT, selection rationale, use cases, enabled features and the 2026-10-04 version snapshot.
 
 ## New in development
 
-These features are implemented in source on this branch and are not in any release:
+The v0.8.0 core includes the following capabilities. The complete skill-first workflow remains in development.
 
 - [Skill-first execution](skill-bootstrap.md): pinned source bootstrap and preparation of selected scanner engines.
 - [Foreground scans and recovery](foreground-scans.md): run approved checks, read saved status and recover captured results.
@@ -28,11 +28,11 @@ These features are implemented in source on this branch and are not in any relea
 - [Saved reports and offline replay](report-snapshots.md): preserve reports, retrieve their original files and replay them with an exactly compatible renderer.
 - [Complete private case archives](case-archives.md): create, verify and restore cases, evidence, saved reports and recorded audit history into a new workspace; restored audits remain read-only.
 
-**Not finished**
+**Development checks and remaining gaps**
 
 - Real-host acceptance has covered one Linux host on a synthetic repository, from an empty pinned-bootstrap cache through restore. GitHub's hosted runners now run weekly acceptance: a two-asset case through restore on Linux, and a real Gitleaks scan with report replay on Windows. Linux also runs a real Semgrep scan on a third asset. A real Mac, other asset kinds and the remaining scanners remain.
 - The default skill has not switched from the released desktop.
-- Automatic managed-bundle acquisition and verification across the declared platforms remain unfinished. On macOS and Windows, CI covers the bootstrap, Cloudflare audits, saved reports and archives; foreground scans and engine preparation are not yet fully covered there.
+- See [development status](development-status.md) for managed runtime downloads and remaining platform checks.
 
 ## Understand the product
 

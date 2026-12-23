@@ -2,18 +2,18 @@
 
 [English](release-model.md) · [文件](README.zh-TW.md)
 
-使用 Codex 或 Claude Code 時，可選擇[技能預覽版](release/skill-v0.8.0-preview.1.md)，在 Linux x86_64 或 Windows x64 檢查本機資料夾是否含有密鑰。由你本人核准範圍。其他檢查與 macOS 請使用 **v0.7.1 桌面版**。
+**第一次掃描請使用 v0.8.0 桌面正式版。** 在 Linux x86_64 或 Windows x64 上，也可透過 Codex 或 Claude Code 使用[技能預覽版 2](release/skill-v0.8.0-preview.2.md)，由 Gitleaks 檢查你核准的本機資料夾是否含有密鑰。macOS 和其他檢查請使用桌面版。
 
 ## 目前可取得的內容
 
-| 交付項目 | 已查證狀態 | 使用者得到什麼 |
+| 交付項目 | 發布狀態 | 使用者得到什麼 |
 | --- | --- | --- |
-| 桌面版 | [v0.7.1 正式版](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.7.1)，2026 年 12 月 18 日發布 | Windows、macOS、Linux 安裝檔，以及既有桌面掃描與報告流程。 |
+| 桌面版 | [v0.8.0 正式版](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.0)，2026 年 12 月 23 日發布 | Windows、macOS、Linux 安裝檔，以及既有桌面掃描與報告流程。 |
 | 儲存庫操作 skill | [指引已公開](https://github.com/TED-H-com/ai-security-scanner/blob/main/.codex/skills/ai-security-scanner/SKILL.md)，另有相同的 Claude Code 版本 | 協助安裝及操作桌面版、解讀結果、匯出報告。可以稱為「已公開的儲存庫 skill」。 |
-| Skill 預覽版 | [固定版本與驗證範圍](release/skill-v0.8.0-preview.1.md) | 驗證 v0.7.1 核心，在已核准的資料夾執行 Gitleaks 並匯出報告。 |
+| Skill 預覽版 | [v0.8.0 預覽版 2](release/skill-v0.8.0-preview.2.md) | 使用已固定的 v0.8.0 核心，在已核准的資料夾執行 Gitleaks 並匯出共用報告。 |
 | Plugin 目錄上架 | 儲存庫公開並不能證明已上架 | 屬於另一個分發管道；沒有實際 listing，就不能宣稱已上架或通過平台審核。 |
 
-[v0.7.1 交付紀錄](release/v0.7.1.md#繁體中文)記錄精確來源、公開檔案與驗證。原始碼公開及核心可下載，本身不代表完整 skill 新手流程已受支援。
+[v0.8.0 交付紀錄](release/v0.8.0.md#繁體中文)記錄精確來源、公開檔案與驗證。原始碼公開及核心可下載，本身不代表完整 skill 新手流程已受支援。
 
 ## 建議用「交付內容＋成熟度」命名
 
@@ -32,8 +32,6 @@ OpenAI 官方文件將本機／儲存庫 skill 與透過 plugin 的廣泛分發�
 
 ## 新流程現在適合怎麼發布
 
-使用 Codex 或 Claude Code 時，可選擇[技能預覽版](release/skill-v0.8.0-preview.1.md)，在 Linux x86_64 或 Windows x64 檢查本機資料夾是否含有密鑰。由你本人核准範圍。其他檢查與 macOS 請使用 **v0.7.1 桌面版**。
-
 目前 source 已有前景執行／復原、所選引擎映像準備、共用報告快照、合併原始附件，以及既有案件 domain 的完整封存還原。Cloudflare 原始碼稽核可由宿主從準備、定稿、案件入案一路完成並納入共用報告，已入案稽核也會保存在完整封存中。完整能力與證據見[開發狀態](development-status.zh-TW.md)。
 
 要把完整新 skill 流程稱為正式版，還需要：
@@ -43,7 +41,7 @@ OpenAI 官方文件將本機／儲存庫 skill 與透過 plugin 的廣泛分發�
 3. 跑通宣稱支援的混合資產掃描、部分失敗、共用報告、離線取回與新 workspace 還原，並保留桌面資料相容性。
 4. 公開實測的來源身分、入口、支援範圍及變更說明；同步 canonical skill、兩份宿主 skill、文件與網站後，再切換預設入口。
 
-這些是既定產品成果，不是追求測試數量，也不要求較窄範圍的預覽先具備所有平台。版本範圍、號碼與日期由產品負責人決定。目前 **桌面 v0.7.1 為正式版**，**完整 skill 主入口仍在開發中**。舊版本的 tag 與 updater 檔案保留原本身分。
+這些是既定產品成果，不是追求測試數量，也不要求較窄範圍的預覽先具備所有平台。版本範圍、號碼與日期由產品負責人決定。目前 **桌面 v0.8.0 為正式版**，**完整 skill 主入口仍在開發中**。舊版本的 tag 與 updater 檔案保留原本身分。
 
 ## 下次交付記錄什麼
 
