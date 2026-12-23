@@ -2217,9 +2217,11 @@ fn bounded_command_output_with_cancellation(
         return Err(runtime_command_deadline_error());
     }
     let mut child = command.spawn()?;
-    if let Err(error) = process_tree.attach(&child) {
-        let _ = child.kill();
-        let _ = child.wait();
+    if let Err(error) = process_tree
+        .attach(&child)
+        .and_then(|()| process_tree.start(&child))
+    {
+        process_tree.terminate_and_wait(&mut child);
         return Err(error);
     }
     let stdout = child
@@ -2382,12 +2384,15 @@ impl CommandProcessTree {
                 JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation,
                 SetInformationJobObject,
             };
-            use windows_sys::Win32::System::Threading::CREATE_NO_WINDOW;
+            use windows_sys::Win32::System::Threading::{CREATE_NO_WINDOW, CREATE_SUSPENDED};
 
             // Runtime commands are background implementation details of the
-            // desktop app. Without this flag, Windows can open its configured
-            // terminal host for Podman and steal focus for every scanner.
-            command.creation_flags(CREATE_NO_WINDOW);
+            // desktop app. Without CREATE_NO_WINDOW, Windows can open its
+            // configured terminal host for Podman and steal focus for every
+            // scanner. CREATE_SUSPENDED keeps the command from running, and
+            // from starting a descendant, until `attach` has put it in the job
+            // and `start` resumes it.
+            command.creation_flags(CREATE_NO_WINDOW | CREATE_SUSPENDED);
             let job = unsafe { CreateJobObjectW(std::ptr::null(), std::ptr::null()) };
             if job.is_null() {
                 return Err(io::Error::last_os_error());
@@ -2442,6 +2447,15 @@ impl CommandProcessTree {
             let _ = child;
             Ok(())
         }
+    }
+
+    /// Lets the command run. Call it only after `attach` succeeded.
+    fn start(&self, child: &Child) -> io::Result<()> {
+        #[cfg(windows)]
+        crate::managed_runtime::resume_suspended_child(child, "container runtime command")?;
+        #[cfg(not(windows))]
+        let _ = child;
+        Ok(())
     }
 
     fn terminate_and_wait(&self, child: &mut Child) {
@@ -3448,6 +3462,12 @@ impl ContainerRuntime for ProcessContainerRuntime {
                 process_tree.terminate_and_wait(&mut child);
                 return Err(AppError::Runtime(format!(
                     "container process tree could not be attached: {error}"
+                )));
+            }
+            if let Err(error) = process_tree.start(&child) {
+                process_tree.terminate_and_wait(&mut child);
+                return Err(AppError::Runtime(format!(
+                    "container run could not be resumed inside its process tree: {error}"
                 )));
             }
             let budget = OutputBudget::new(plan.output_bytes());
@@ -6677,6 +6697,49 @@ esac\n",
             libc::kill(pid, 0) == -1
                 && io::Error::last_os_error().raw_os_error() == Some(libc::ESRCH)
         });
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_runtime_command_stays_suspended_until_its_job_owns_it() {
+        let mut command = Command::new("cmd.exe");
+        command
+            .args(["/D", "/C", "exit 7"])
+            .stdin(Stdio::null())
+            .stdout(Stdio::null())
+            .stderr(Stdio::null());
+        let mut process_tree = CommandProcessTree::prepare(&mut command).expect("prepare the job");
+        let mut child = command.spawn().expect("create the suspended command");
+
+        // `exit 7` finishes at once when it runs. A suspended command cannot
+        // finish, so it cannot start a descendant outside the job either.
+        thread::sleep(StdDuration::from_millis(500));
+        assert!(
+            child
+                .try_wait()
+                .expect("poll the suspended command")
+                .is_none(),
+            "the runtime command ran before it joined its job"
+        );
+
+        process_tree.attach(&child).expect("join the job");
+        process_tree.start(&child).expect("resume the command");
+        let status = child.wait().expect("await the resumed command");
+        assert_eq!(status.code(), Some(7));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_bounded_runtime_command_runs_after_joining_its_job() {
+        let mut command = Command::new("cmd.exe");
+        command.args(["/D", "/C", "echo joined"]);
+        let deadline = std::time::Instant::now() + StdDuration::from_secs(30);
+
+        let output = bounded_command_output_until(&mut command, 1024, deadline)
+            .expect("the resumed command must complete");
+
+        assert!(output.status.success());
+        assert_eq!(String::from_utf8_lossy(&output.stdout).trim(), "joined");
     }
 
     #[test]
