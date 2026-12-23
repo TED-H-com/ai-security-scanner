@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "../components/Icon";
 import { EmptyState, InlineNotice, PageHeader, ProgressBar } from "../components/Shared";
 import { StatusPill } from "../components/StatusPill";
+import { PreviewBadge } from "../components/PreviewBadge";
+import { isSourceAuditTaskKind } from "../sourceAuditProvenance";
 import { useI18n, type BilingualText } from "../i18n";
 import { primaryScanTiming } from "../primaryScanTiming";
 import { engineStatusMeta, executionStageMeta, runStatusMeta } from "../lib";
@@ -1017,7 +1019,7 @@ export function ProgressPage({
       <summary>{summary}</summary>
       {engines.map((engine) => (
         <section key={engine.id} className="aggregate-engine-record">
-          <strong>{engine.engineName}</strong>
+          <strong>{engine.engineName}{isSourceAuditTaskKind(engine.taskKind?.kind) && <> <PreviewBadge /></>}</strong>
           <dl>
             <div><dt>{text(copy.engineId)}</dt><dd><code>{engine.engineId}</code></dd></div>
             <div><dt>{text(copy.reportedPhase)}</dt><dd><code>{displayTechnicalDetail(engine.phase) ?? text(copy.noneReported)}</code></dd></div>
@@ -1401,7 +1403,7 @@ export function ProgressPage({
                 aria-pressed={run.id === selectedRun.id}
                 onClick={() => selectRun(run.id)}
               >
-                <strong>{scanRunIdentityPresentation(run, locale)}</strong>
+                <strong>{scanRunIdentityPresentation(run, locale)}{hasSourceAudit(run) && <> <PreviewBadge /></>}</strong>
                 <span>{index === 0 ? text(copy.latest) : ""}{isNeverStartedScanRun(run) && !activeRunStatuses.has(run.status) ? text(copy.notStartedStatus) : runStatusMeta[run.status].label} · {showDateTime(run.startedAt)}</span>
               </button>
             ))}
@@ -1457,6 +1459,7 @@ export function ProgressPage({
               tone={savedPlanAfterRestart ? "warning" : runMeta.tone}
             />
             <span>{scanRunIdentityPresentation(selectedRun, locale)}</span>
+            {auditRun && <PreviewBadge />}
           </div>
           {savedPlanAfterRestart && (
             <>
@@ -1703,7 +1706,7 @@ export function ProgressPage({
                   <div className="engine-row__identity">
                     <span className={`engine-icon engine-icon--${meta.tone}`}><Icon name={engineIcon(engine)} size={19} /></span>
                     <span>
-                      <strong>{text(engineOutcomeFor(engine))}</strong>
+                      <strong>{text(engineOutcomeFor(engine))}{isSourceAuditTaskKind(engine.taskKind?.kind) && <> <PreviewBadge /></>}</strong>
                       {showEngineAttention && <small>{text(engineNextStepFor(engine))}</small>}
                     </span>
                   </div>
@@ -1860,7 +1863,7 @@ export function ProgressPage({
               <button key={run.id} type="button" className={run.id === selectedRun.id ? "history-row history-row--active" : "history-row"} onClick={() => selectRun(run.id)}>
                 <span className="history-row__line" aria-hidden="true" />
                 <span className="history-row__copy">
-                  <strong>{scanRunIdentityPresentation(run, locale)}</strong>
+                  <strong>{scanRunIdentityPresentation(run, locale)}{hasSourceAudit(run) && <> <PreviewBadge /></>}</strong>
                   <span>{showDateTime(run.startedAt)} · {text(copy.historySnapshot, { date: showDateTime(run.knowledgeDate) })}</span>
                 </span>
                 <StatusPill

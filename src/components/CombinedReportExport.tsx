@@ -6,6 +6,8 @@ import { reportLocaleForUiLocale } from "../reportLocale";
 import { hasSourceAudit, isTerminalResultRun } from "../runLifecycle";
 import { scanRunIdentityPresentation } from "../scanRunIdentityPresentation";
 import { scannerService } from "../services/scanner";
+import { isSourceAuditRun } from "../sourceAuditProvenance";
+import { PreviewBadge } from "./PreviewBadge";
 import type { ScanRun } from "../types";
 
 const copy = {
@@ -81,7 +83,7 @@ export function CombinedReportExport({ caseId, runs, nativeMode, busy }: {
                 disabled={!nativeMode || busy || working || (!checked && selectedIds.length >= 16)}
                 onChange={() => { setMessage(""); setSelected((current) => checked
                   ? current.filter((id) => id !== run.id) : [...current, run.id]); }} />
-              <span><strong>{scanRunIdentityPresentation(run, locale)}</strong>
+              <span><strong>{scanRunIdentityPresentation(run, locale)}{isSourceAuditRun(run) && <> <PreviewBadge /></>}</strong>
                 <small>{formatDateTime(run.finishedAt ?? run.startedAt)} · {text(failure?.kind === "agent_audit_failure" ? copy[failure.outcome.ending] : audit ? copy.audit : imported ? copy.imported : copy.saved)} · {runStatusMeta[run.status].label}</small></span>
             </label>;
           })}

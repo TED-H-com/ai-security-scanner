@@ -1,5 +1,6 @@
 import { useI18n } from "../i18n";
 import type { BeginnerTechnicalExecution } from "../types";
+import { PreviewBadge } from "./PreviewBadge";
 
 export function AuditFailureDetails({ execution }: {
   execution: Extract<BeginnerTechnicalExecution, { kind: "agent_audit_failure" }>;
@@ -19,7 +20,8 @@ export function AuditFailureDetails({ execution }: {
     ["assignment count", "派工筆數", ending.assignment_count],
     ["capture count", "擷取筆數", ending.capture_count],
   );
-  return <>{rows.map(([en, zhTW, value]) => <div key={en}>
-    <dt>{text({ en, zhTW })}</dt><dd>{value}</dd>
+  // The first row names the audit; it carries the Preview badge.
+  return <>{rows.map(([en, zhTW, value], index) => <div key={en}>
+    <dt>{text({ en, zhTW })}{index === 0 && <> <PreviewBadge /></>}</dt><dd>{value}</dd>
   </div>)}</>;
 }

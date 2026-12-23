@@ -14,21 +14,38 @@ const show = (report: BeginnerMasterReport, runs: ScanRun[]) => render(<I18nProv
   workflowEvents={[]} busy={false} onUpdateWorkflow={async () => true} onGroupFindings={async () => true}
   onUngroupFindings={async () => {}} onOpenCoverage={vi.fn()} onOpenProgress={vi.fn()} onOpenExport={vi.fn()}
 /></I18nProvider>);
+// A label's own text, without the Preview badge that marks audit-derived values.
+const ownText = (node: Element) => [...node.childNodes]
+  .filter((child) => !(child instanceof Element && child.classList.contains("status-pill")))
+  .map((child) => child.textContent).join("").trim();
+const previewBadge = (node: Element) => node.querySelector(":scope > .status-pill.status-pill--info")?.textContent;
 const forbiddenControls = /resume|retry|rescan|restart|cancel|pause|Check fixes|cleanup|clean up|continue|恢復|重試|重掃|重新|取消|暫停|確認修復|清理|繼續/iu;
 const words = {
   en: {
-    method: "Cloudflare source audit", term: "Source audit", gaps: "What was not tested",
+    method: "Cloudflare source audit", term: "Source audit", gaps: "What was not tested", preview: "Preview",
     blocked: ["The Cloudflare source audit did not start. Independent review agents were not available. Use an assistant that supports independent agents, then start a new source audit.", "No source audit was performed for this asset.", "Source audit did not start"],
     terminated: ["The Cloudflare source audit ended before completion. The audit used its full invocation budget. Start a new source audit with a larger budget.", "The source audit ended before completion; no audit results are available for this asset.", "Source audit ended before completion"],
     labels: ["reason codes", "recorded time", "preparation receipt SHA-256", "terminal record entry SHA-256", "assignment count", "capture count"],
   },
   "zh-TW": {
-    method: "Cloudflare 原始碼稽核", term: "原始碼稽核", gaps: "沒有測到的內容",
+    method: "Cloudflare 原始碼稽核", term: "原始碼稽核", gaps: "沒有測到的內容", preview: "預覽",
     blocked: ["Cloudflare 原始碼稽核未開始。無法使用獨立審查代理。改用支援獨立代理的助理，再開始新的原始碼稽核。", "此資產未執行原始碼稽核。", "原始碼稽核未開始"],
     terminated: ["Cloudflare 原始碼稽核未完成即結束。稽核已用完呼叫預算。以較高的預算開始新的原始碼稽核。", "原始碼稽核未完成即結束，此資產沒有可用的稽核結果。", "原始碼稽核未完成即結束"],
     labels: ["原因代碼", "記錄時間", "準備收據 SHA-256", "終態紀錄項目 SHA-256", "派工筆數", "擷取筆數"],
   },
 };
+test("ja: blocked and terminated audit rows carry the Preview badge", () => {
+  localStorage.setItem(localeStorageKey, "ja");
+  for (const ending of ["blocked", "terminated"] as const) {
+    const { container, unmount } = show(failureReport(ending), [failureRun(ending)]);
+    const heading = container.querySelector('.source-audit-failure h2')!;
+    expect(ownText(heading)).toBe("Cloudflare source audit");
+    expect(previewBadge(heading)).toBe("プレビュー");
+    const term = [...container.querySelectorAll('.evidence-item dt')].find((dt) => ownText(dt) === "ソースコード監査")!;
+    expect(previewBadge(term)).toBe("プレビュー");
+    unmount();
+  }
+});
 for (const locale of ["en", "zh-TW"] as const) {
   test(`${locale}: blocked and terminated Results retain exact sentences, gaps and ordered technical details`, () => {
     localStorage.setItem(localeStorageKey, locale);
@@ -51,12 +68,14 @@ for (const locale of ["en", "zh-TW"] as const) {
     expect(failures).toHaveLength(2);
     expect(container.querySelector('.source-audit')).toBeNull();
     for (const [i, ending] of (["blocked", "terminated"] as const).entries()) {
-      expect(failures[i]!.querySelector('h2')!.textContent).toBe(text.method);
+      expect(ownText(failures[i]!.querySelector('h2')!)).toBe(text.method);
+      expect(previewBadge(failures[i]!.querySelector('h2')!)).toBe(text.preview);
       expect(failures[i]!.querySelector('p')!.textContent).toBe(text[ending][0]);
       expect(container.textContent).toContain(text[ending][1]);
       const detail = [...container.querySelectorAll('.evidence-item')].find((node) => node.querySelector('dd')?.textContent === text[ending][2])!;
       expect(detail).toBeTruthy();
-      expect(detail.querySelector('dt')!.textContent).toBe(text.term);
+      expect(ownText(detail.querySelector('dt')!)).toBe(text.term);
+      expect(previewBadge(detail.querySelector('dt')!)).toBe(text.preview);
       const rows = [...detail.querySelectorAll('dl > div')];
       expect(rows.slice(1, ending === "blocked" ? 4 : 7).map((row) => row.querySelector('dt')!.textContent)).toEqual(text.labels.slice(0, ending === "blocked" ? 3 : 6));
       expect(rows[1]!.querySelector('dd')!.textContent).toBe(ending === "blocked" ? "delegation_unavailable" : "budget_exhausted");
@@ -102,6 +121,7 @@ for (const locale of ["en", "zh-TW"] as const) {
     const scanner = within(container).getByText("8.30.0").closest('.evidence-item')!;
     expect(scanner.textContent).toContain("Gitleaks");
     expect(scanner.textContent).not.toContain(words[locale].blocked[2]);
+    expect(scanner.querySelector('.status-pill--info')).toBeNull();
   });
 
   for (const ending of ["blocked", "terminated"] as const) test(`${locale}: ${ending} has no executable progress or verification controls`, () => {
@@ -127,5 +147,24 @@ for (const locale of ["en", "zh-TW"] as const) {
       }
     }
     expect(execute).not.toHaveBeenCalled();
+  });
+}
+
+for (const [locale, badge] of [["en", "Preview"], ["zh-TW", "預覽"], ["ja", "プレビュー"]] as const) {
+  test(`${locale}: Progress marks both unfinished audit endings and their task records as Preview`, () => {
+    localStorage.setItem(localeStorageKey, locale);
+    for (const [ending, taskSelector] of [["blocked", ".aggregate-engine-record > strong"], ["terminated", ".engine-row__identity strong"]] as const) {
+      const run = failureRun(ending);
+      const { container, unmount } = render(<I18nProvider><ProgressPage assets={[]} findings={[]} runs={[run]} report={failureReport(ending)} selectedRunId={run.id}
+        onStart={vi.fn()} onRetryLocalhostQuickScan={vi.fn()} onFixSetup={vi.fn()} onPause={vi.fn()} onResume={vi.fn()} onCancel={vi.fn()}
+      /></I18nProvider>);
+      const badges = (node: Element | null) => [...node?.querySelectorAll(".preview-badge") ?? []].map((pill) => pill.textContent);
+      expect(badges(container.querySelector(".run-overview__meta"))).toEqual([badge]);
+      expect(badges(container.querySelector(".history-row__copy strong"))).toEqual([badge]);
+      const tasks = container.querySelectorAll(taskSelector);
+      expect(tasks).toHaveLength(1);
+      expect(badges(tasks[0]!)).toEqual([badge]);
+      unmount();
+    }
   });
 }

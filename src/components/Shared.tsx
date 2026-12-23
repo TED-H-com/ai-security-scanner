@@ -37,7 +37,7 @@ export function MetricCard({
 }: {
   label: string;
   value: string | number;
-  detail?: string;
+  detail?: ReactNode;
   icon: IconName;
   tone?: "default" | "accent" | "warning" | "danger";
 }) {

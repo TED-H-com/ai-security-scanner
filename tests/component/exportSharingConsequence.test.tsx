@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { ExportPage } from "../../src/pages/ExportPage";
 import { I18nProvider, localeStorageKey } from "../../src/i18n";
-import type { CaseWorkspace, ExportPreview, ScanRun } from "../../src/types";
+import type { CaseExport, CaseWorkspace, ExportPreview, ScanRun } from "../../src/types";
 
 // The export screen is where a user decides who else may hold this data, and it
 // used to answer that question with one unconditional sentence: "Passwords and
@@ -83,9 +83,13 @@ const workspace: CaseWorkspace = {
 const renderExport = ({
   demoMode = false,
   workspaceValue = workspace,
+  previewOverrides = {},
+  exportsValue = [],
 }: {
   demoMode?: boolean;
   workspaceValue?: CaseWorkspace;
+  previewOverrides?: Partial<ExportPreview>;
+  exportsValue?: CaseExport[];
 } = {}) => {
   const onPreview = vi.fn((request: {
     runId: string;
@@ -121,6 +125,7 @@ const renderExport = ({
     sensitiveRawArtifactsOmitted: request.includeRawEvidence && !request.redactSensitiveValues ? 0 : 4,
     sensitiveDataWarning: "backend warning",
     coverageManifestIncluded: true,
+    ...previewOverrides,
   } as ExportPreview));
 
   const onExport = vi.fn(() => Promise.resolve());
@@ -129,7 +134,7 @@ const renderExport = ({
       <ExportPage
         workspace={workspaceValue}
         selectedRunId={CHOSEN}
-        exports={[]}
+        exports={exportsValue}
         demoMode={demoMode}
         onPreview={onPreview}
         onExport={onExport}
@@ -586,3 +591,68 @@ for (const locale of ["en", "zh-TW"]) test(`${locale}: audit exports offer repor
   fireEvent.click(attachment);
   await waitFor(() => expect(onPreview).toHaveBeenLastCalledWith(expect.objectContaining({ includeRawEvidence: true, redactSensitiveValues: false })));
 });
+
+for (const [locale, label, badge] of [
+  ["en", "Selected source audits", "Preview"], ["zh-TW", "本輪原始碼稽核", "預覽"], ["ja", "選択した実行のソースコード監査", "プレビュー"],
+] as const) test(`${locale}: the selected source audits row is marked Preview`, async () => {
+  const { auditRun } = await import("../support/sourceAudit");
+  localStorage.setItem(localeStorageKey, locale);
+  const source = { ...auditRun(), id: CHOSEN };
+  const { container } = renderExport({ workspaceValue: { ...workspace, runs: [source] }, previewOverrides: { selectedSourceAuditCount: 1 } });
+  const row = await waitFor(() => {
+    const found = [...container.querySelectorAll(".export-facts dt")].find((dt) => dt.firstChild?.textContent === label);
+    expect(found).toBeDefined();
+    return found!;
+  });
+  expect(row.querySelector(".status-pill.status-pill--info")?.textContent).toBe(badge);
+  expect(row.nextElementSibling?.textContent).toBe("1");
+  const otherBadges = [...container.querySelectorAll(".export-facts dt .status-pill")].filter((pill) => !row.contains(pill));
+  expect(otherBadges).toHaveLength(0);
+});
+
+test("the Preview badge is absent when no source audit is selected", async () => {
+  localStorage.setItem(localeStorageKey, "en");
+  const { container, onPreview } = renderExport();
+  await waitFor(() => expect(onPreview).toHaveBeenCalled());
+  await waitFor(() => expect(container.querySelector(".export-facts")?.textContent).toContain("Coverage records"));
+  expect(container.querySelector(".export-facts .status-pill")).toBeNull();
+  expect(container.querySelector(".export-facts")?.textContent).not.toContain("Selected source audits");
+});
+
+// The selected-run line and export history rows name their run; an audit run carries the Preview badge.
+const savedExport = (runId: string): CaseExport => ({ id: `export-${runId}`, caseId: "case-1", runId, format: "html",
+  createdAt: "2026-09-01T10:00:00Z", fileName: `${runId}.html`, sha256: "d".repeat(64), signatureState: "unsigned" });
+for (const [locale, badge] of [["en", "Preview"], ["zh-TW", "預覽"], ["ja", "プレビュー"]] as const) {
+  test(`${locale}: the selected run line and export history mark only the audit run as Preview`, async () => {
+    const { auditRun } = await import("../support/sourceAudit");
+    localStorage.setItem(localeStorageKey, locale);
+    const source = { ...auditRun(), id: CHOSEN };
+    const { container } = renderExport({ workspaceValue: { ...workspace, runs: [source, run("scanner-run")] },
+      exportsValue: [savedExport(CHOSEN), savedExport("scanner-run")] });
+    const selectedLine = await waitFor(() => {
+      const found = [...container.querySelectorAll(".export-facts dd")].find((dd) => dd.querySelector("code")?.textContent === CHOSEN);
+      expect(found).toBeDefined();
+      return found!;
+    });
+    expect([...selectedLine.querySelectorAll(".preview-badge")].map((pill) => pill.textContent)).toEqual([badge]);
+    const row = (runId: string) => [...container.querySelectorAll(".export-row")].find((node) => node.textContent?.includes(`${runId}.html`))!;
+    const auditRow = row(CHOSEN);
+    expect(auditRow.querySelector(":scope > div > span > .preview-badge")?.textContent).toBe(badge);
+    expect([...auditRow.querySelectorAll(".preview-badge")].map((pill) => pill.textContent)).toEqual([badge, badge]);
+    expect(row("scanner-run")).toBeDefined();
+    expect(row("scanner-run").querySelector(".preview-badge")).toBeNull();
+  });
+
+  test(`${locale}: an ordinary selected run line has no Preview badge`, async () => {
+    localStorage.setItem(localeStorageKey, locale);
+    const { container } = renderExport({ exportsValue: [savedExport(CHOSEN)] });
+    const selectedLine = await waitFor(() => {
+      const found = [...container.querySelectorAll(".export-facts dd")].find((dd) => dd.querySelector("code")?.textContent === CHOSEN);
+      expect(found).toBeDefined();
+      return found!;
+    });
+    expect(selectedLine.querySelector(".status-pill")).toBeNull();
+    expect(container.querySelector(".export-row")).not.toBeNull();
+    expect(container.querySelector(".export-row .preview-badge")).toBeNull();
+  });
+}

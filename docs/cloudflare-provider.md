@@ -1,6 +1,6 @@
 # Cloudflare source views and reported-bundle validation
 
-The v0.8.0 core supports these commands. Cloudflare audits are outside the scope of [skill preview 2](release-model.md).
+The v0.8.0 core supports these commands. Cloudflare audits are outside the scope of [skill preview 2](release-model.md). This workflow is a [Preview feature](release-model.md#preview-features) outside the stable desktop app.
 
 The CLI validates individual Cloudflare documents or cross-checks a
 reported bundle against an explicitly selected source view, and can preserve a

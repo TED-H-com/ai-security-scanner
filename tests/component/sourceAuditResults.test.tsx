@@ -1,11 +1,12 @@
 import { cleanup, fireEvent, render, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 import { FindingsPage } from "../../src/pages/FindingsPage";
+import { ProgressPage } from "../../src/pages/ProgressPage";
 import { SourceAuditResults } from "../../src/components/SourceAuditResults";
 import { I18nProvider, localeStorageKey } from "../../src/i18n";
 import { latestProblemCount } from "../../src/latestProblemCount";
 import { auditFinding, auditReport, auditRun, sourceAudit } from "../support/sourceAudit";
-import type { BeginnerMasterReport } from "../../src/types";
+import type { BeginnerMasterReport, BeginnerReportFinding } from "../../src/types";
 
 afterEach(() => { cleanup(); localStorage.clear(); vi.restoreAllMocks(); });
 const show = (report: BeginnerMasterReport) => render(<I18nProvider><FindingsPage
@@ -206,3 +207,178 @@ for (const locale of ['en', 'zh-TW']) test(`${locale}: audit progress has no sta
   expect(controls).not.toMatch(/start|restart|pause|cancel|retry|recover|resume|開始|重新|暫停|取消|重試|繼續/iu);
   expect(execute).not.toHaveBeenCalled();
 });
+
+for (const [locale, heading, badge] of [
+  ["en", "Source audit", "Preview"], ["zh-TW", "原始碼稽核", "預覽"], ["ja", "ソースコード監査", "プレビュー"],
+] as const) test(`${locale}: the source audit heading carries a Preview badge`, () => {
+  localStorage.setItem(localeStorageKey, locale);
+  const { container } = render(<I18nProvider><SourceAuditResults audits={[sourceAudit()]} /></I18nProvider>);
+  const title = container.querySelector(".source-audit > h2")!;
+  expect(title.firstChild?.textContent).toBe(heading);
+  const pill = title.querySelector(".status-pill.status-pill--info")!;
+  expect(pill.textContent).toBe(badge);
+  expect(pill.querySelector(".status-pill__dot")).toBeNull();
+  expect(container.querySelector(".source-audit-candidate .status-pill")).toBeNull();
+});
+
+// Every Results surface fed by an admitted source audit carries the same Preview badge;
+// a scanner finding, check or gap beside it carries none.
+const previewWords = { en: "Preview", "zh-TW": "預覽", ja: "プレビュー" } as const;
+const auditTermWords = { en: "Source audit", "zh-TW": "原始碼稽核", ja: "ソースコード監査" } as const;
+const auditCheckWords = { en: "Cloudflare source audit", "zh-TW": "Cloudflare 原始碼稽核", ja: "Cloudflare source audit" } as const;
+const scannerReason = "Synthetic scanner gap reason.";
+const badgeIn = (node: Element | null | undefined) => node?.querySelector(":scope > .status-pill.status-pill--info")?.textContent;
+const ownText = (node: Element) => [...node.childNodes]
+  .filter((child) => !(child instanceof Element && child.classList.contains("status-pill")))
+  .map((child) => child.textContent).join("").trim();
+const mixedReport = () => {
+  const report = auditReport();
+  const audit = auditFinding();
+  const { sourceAudit: _omit, ...base } = auditFinding();
+  const scanner: BeginnerReportFinding = {
+    ...base, findingId: "scanner-one", fingerprint: "scanner-fp", title: "Scanner title", severity: "medium", priority: 40,
+    evidenceReferences: [{ evidenceId: "evidence-scanner", engineId: "gitleaks", engineRunId: "scanner-task", detailsFrozen: true,
+      artifactSha256: "scanner-digest", observedAt: "2026-11-12T00:01:00Z", summary: "Scanner evidence" }],
+  };
+  report.findings = [audit, scanner];
+  report.nextSteps = [
+    { priority: 1, code: "review_finding", findingId: "confirmed-one", family: "source_code", action: audit.nextStep, reason: "Confirmed native title" },
+    { priority: 2, code: "review_finding", findingId: "scanner-one", family: "source_code", action: "Rotate the scanner secret.", reason: "Scanner title" },
+    ...report.nextSteps,
+  ];
+  report.actual.checks.push({ taskId: "scanner-task", checkId: "gitleaks", resultKind: "security_check", targetAssetIds: ["asset-status"], status: "tested_complete", testedDimensions: [] });
+  report.coverageGaps.push({ kind: "not_tested", class: "coverage_loss", taskId: "scanner-task", targetAssetIds: ["asset-status"],
+    dimension: "Secret scanning", reason: scannerReason, nextActionCode: "retry_check", nextAction: scannerReason });
+  for (const taskId of ["audit-task", "scanner-task"]) report.coverageGaps.push({ kind: "not_tested", class: "record_note", taskId,
+    targetAssetIds: ["asset-status"], dimension: `Note ${taskId}`, reason: `Synthetic note ${taskId}.`, nextActionCode: "preserve_visible_limitation", nextAction: "Keep the note." });
+  report.technicalDetails.tasks.push({ ...report.technicalDetails.tasks[0]!, taskId: "scanner-task", status: "completed",
+    execution: { kind: "catalog_engine", engineId: "gitleaks", engineVersion: "8.30.0", adapterVersion: "synthetic" } });
+  return report;
+};
+const mixedRun = () => {
+  const run = auditRun();
+  run.engineRuns.push({ ...run.engineRuns[0]!, id: "scanner-task", engineId: "gitleaks", engineName: "Gitleaks", status: "completed", taskKind: { kind: "catalog_engine" } });
+  return run;
+};
+const showMixed = (report: BeginnerMasterReport, focusedFindingId: string) => render(<I18nProvider><FindingsPage
+  report={report} selectedRunId={report.runId} findings={[]} findingGroups={[]} findingGroupEvents={[]} runs={[mixedRun()]}
+  focusedFindingId={focusedFindingId} workflowEvents={[]} busy={false}
+  onUpdateWorkflow={async () => true} onGroupFindings={async () => true} onUngroupFindings={async () => {}}
+  onOpenCoverage={vi.fn()} onOpenProgress={vi.fn()} onOpenExport={vi.fn()}
+/></I18nProvider>);
+
+for (const locale of ["en", "zh-TW", "ja"] as const) {
+  const preview = previewWords[locale];
+  test(`${locale}: audit-derived Results surfaces carry the Preview badge and scanner ones do not`, () => {
+    localStorage.setItem(localeStorageKey, locale);
+    const { container } = showMixed(mixedReport(), "confirmed-one");
+    const byText = (selector: string, value: string) => [...container.querySelectorAll(selector)].find((node) => node.textContent?.includes(value));
+
+    expect(badgeIn(container.querySelector(".source-audit > h2"))).toBe(preview);
+    expect(badgeIn(byText(".priority-card", "Confirmed native title")?.querySelector(".priority-card__status"))).toBe(preview);
+    expect(byText(".priority-card", "Scanner title")?.querySelector(".status-pill--info")).toBeNull();
+    expect(badgeIn(byText(".finding-row", "Confirmed native title")?.querySelector(".finding-row__top"))).toBe(preview);
+    expect(byText(".finding-row", "Scanner title")?.querySelector(".status-pill--info")).toBeNull();
+    expect(badgeIn(container.querySelector(".finding-detail__header .tag-row"))).toBe(preview);
+
+    const steps = [...container.querySelectorAll("ol.detail-list > li")];
+    expect(badgeIn(steps.find((li) => li.textContent?.includes("Confirmed native title"))?.querySelector("strong"))).toBe(preview);
+    expect(steps.find((li) => li.textContent?.includes("Scanner title"))?.querySelector(".status-pill--info")).toBeNull();
+    expect(steps.filter((li) => badgeIn(li.querySelector(":scope > strong")) === preview)).toHaveLength(2);
+
+    const labels = [...container.querySelectorAll(".coverage-card li > strong")];
+    expect(badgeIn(labels.find((strong) => ownText(strong) === auditCheckWords[locale]))).toBe(preview);
+    expect(labels.find((strong) => ownText(strong) === "Gitleaks")?.querySelector(".status-pill--info")).toBeNull();
+    const gaps = [...container.querySelectorAll(".coverage-card li")].filter((li) => !li.textContent?.includes(auditCheckWords[locale]) && !li.textContent?.includes("Gitleaks"));
+    expect(gaps.find((li) => li.textContent?.includes(scannerReason))?.querySelector(".status-pill--info")).toBeNull();
+    expect(gaps.find((li) => li.textContent?.includes("Note scanner-task"))?.querySelector(".status-pill--info")).toBeNull();
+    expect(badgeIn(gaps.find((li) => li.textContent?.includes("Note audit-task"))?.querySelector(":scope > strong"))).toBe(preview);
+    expect(gaps.filter((li) => badgeIn(li.querySelector(":scope > strong")) === preview)).toHaveLength(2);
+
+    const technical = [...container.querySelectorAll(".report-end-matter .evidence-item")];
+    const auditTerm = technical.flatMap((item) => [...item.querySelectorAll("dt")]).find((dt) => ownText(dt) === auditTermWords[locale]);
+    expect(badgeIn(auditTerm)).toBe(preview);
+    expect(technical.find((item) => item.textContent?.includes("8.30.0"))?.querySelector(".status-pill--info")).toBeNull();
+  });
+
+  test(`${locale}: a scanner finding detail has no Preview badge`, () => {
+    localStorage.setItem(localeStorageKey, locale);
+    const { container } = showMixed(mixedReport(), "scanner-one");
+    expect(container.querySelector(".finding-detail__header h2")?.textContent).toBe("Scanner title");
+    expect(container.querySelector(".finding-detail__header .status-pill--info")).toBeNull();
+  });
+
+  test(`${locale}: grouped audit findings mark each member as Preview`, () => {
+    localStorage.setItem(localeStorageKey, locale);
+    const report = auditReport();
+    const second = { ...auditFinding(), findingId: "confirmed-two", fingerprint: "native-two", title: "Second native title" };
+    report.findings = [auditFinding(), second];
+    report.problemGroups = [{ groupId: "audit-group", ruleVersion: "code-location-1", kind: "code_weakness", title: "Confirmed native title",
+      targetAssetId: "asset-status", representativeFindingId: "confirmed-one", findingIds: ["confirmed-one", "confirmed-two"] }];
+    const { container } = show(report);
+    const members = [...container.querySelectorAll(".problem-group-members li")];
+    expect(members).toHaveLength(2);
+    for (const member of members) expect(badgeIn(member.querySelector(".tag-row"))).toBe(preview);
+  });
+}
+
+// Run-level places: Progress run rows and task rows, and the Results run selector.
+const scannerRun = () => {
+  const audit = auditRun();
+  return { ...audit, id: "scanner-run", label: "Scan 2", sequence: 2, status: "completed" as const, engineRuns: [{
+    ...audit.engineRuns[0]!, id: "scanner-task", engineId: "gitleaks", engineName: "Gitleaks", status: "completed" as const, taskKind: { kind: "catalog_engine" } }] };
+};
+const runName = (locale: "en" | "zh-TW" | "ja", sequence: number) => locale === "zh-TW" ? `第 ${sequence} 次掃描` : `Scan ${sequence}`;
+const previewBadges = (node: Element | null | undefined) => [...node?.querySelectorAll(".preview-badge") ?? []].map((pill) => pill.textContent);
+const showProgress = (selectedRunId: string) => render(<I18nProvider><ProgressPage assets={[]} findings={[]}
+  runs={[scannerRun(), auditRun()]} selectedRunId={selectedRunId}
+  onStart={async () => {}} onRetryLocalhostQuickScan={async () => {}} onFixSetup={vi.fn()} onPause={async () => {}} onResume={async () => {}} onCancel={async () => {}}
+/></I18nProvider>);
+
+for (const locale of ["en", "zh-TW", "ja"] as const) {
+  const preview = previewWords[locale];
+  test(`${locale}: Progress marks the admitted audit run and its task as Preview`, () => {
+    localStorage.setItem(localeStorageKey, locale);
+    const { container } = showProgress("audit-run");
+    const pickerRow = (sequence: number) => [...container.querySelectorAll(".run-picker__item strong")]
+      .find((strong) => strong.firstChild?.textContent === runName(locale, sequence));
+    expect(previewBadges(pickerRow(1))).toEqual([preview]);
+    expect(previewBadges(pickerRow(2))).toEqual([]);
+    const historyRow = (sequence: number) => [...container.querySelectorAll(".history-row__copy strong")]
+      .find((strong) => strong.firstChild?.textContent === runName(locale, sequence));
+    expect(previewBadges(historyRow(1))).toEqual([preview]);
+    expect(previewBadges(historyRow(2))).toEqual([]);
+    expect(previewBadges(container.querySelector(".run-overview__meta"))).toEqual([preview]);
+    const taskRows = container.querySelectorAll(".engine-row:not(.engine-row--aggregate) .engine-row__identity strong");
+    expect(taskRows).toHaveLength(1);
+    expect(previewBadges(taskRows[0])).toEqual([preview]);
+    expect(taskRows[0]!.querySelector(":scope > .status-pill.status-pill--info .status-pill__dot")).toBeNull();
+  });
+
+  test(`${locale}: Progress shows no Preview badge for an ordinary scanner run`, () => {
+    localStorage.setItem(localeStorageKey, locale);
+    const { container } = showProgress("scanner-run");
+    expect(container.querySelector(".run-overview__meta")?.textContent).toContain(runName(locale, 2));
+    expect(previewBadges(container.querySelector(".run-overview__meta"))).toEqual([]);
+    const taskRows = container.querySelectorAll(".engine-row .engine-row__identity strong");
+    expect(taskRows.length).toBeGreaterThan(0);
+    for (const row of taskRows) expect(previewBadges(row)).toEqual([]);
+  });
+
+  test(`${locale}: the Results run selector appends Preview to the audit run only`, () => {
+    localStorage.setItem(localeStorageKey, locale);
+    const report = auditReport();
+    const { container } = render(<I18nProvider><FindingsPage
+      report={report} selectedRunId={report.runId} findings={[]} findingGroups={[]} findingGroupEvents={[]} runs={[scannerRun(), auditRun()]}
+      workflowEvents={[]} busy={false} onSelectRun={vi.fn()}
+      onUpdateWorkflow={async () => true} onGroupFindings={async () => true} onUngroupFindings={async () => {}}
+      onOpenCoverage={vi.fn()} onOpenProgress={vi.fn()} onOpenExport={vi.fn()}
+    /></I18nProvider>);
+    const options = [...container.querySelectorAll<HTMLOptionElement>(".select-filter select option")]
+      .filter((option) => option.value === "audit-run" || option.value === "scanner-run");
+    expect(options.map((option) => [option.value, option.textContent])).toEqual([
+      ["scanner-run", runName(locale, 2)],
+      ["audit-run", `${runName(locale, 1)} · ${preview}`],
+    ]);
+  });
+}

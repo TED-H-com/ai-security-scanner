@@ -1892,6 +1892,12 @@ impl DirectManagedCommandRunner {
                 process_tree.terminate_and_wait(&mut child),
             ));
         }
+        if is_cancelled() {
+            return Err(managed_command_error_with_cleanup(
+                managed_command_cancelled_error(),
+                process_tree.terminate_and_wait(&mut child),
+            ));
+        }
         if let Err(error) = process_tree.start(&child) {
             return Err(managed_command_error_with_cleanup(
                 error,
@@ -2375,6 +2381,9 @@ impl ManagedCommandProcessTree {
             };
             use windows_sys::Win32::System::Threading::{CREATE_NO_WINDOW, CREATE_SUSPENDED};
 
+            // Suspension prevents execution before job attachment. If the parent dies before
+            // attach, the child stays suspended outside our job. Creating it in the job needs
+            // nightly std spawn_with_attributes (PROC_THREAD_ATTRIBUTE_JOB_LIST) or raw CreateProcessW.
             command.creation_flags(CREATE_NO_WINDOW | CREATE_SUSPENDED);
             let raw_job = unsafe { CreateJobObjectW(std::ptr::null(), std::ptr::null()) };
             if raw_job.is_null() {
@@ -15803,15 +15812,10 @@ mod tests {
     }
 
     #[cfg(windows)]
-    #[test]
-    fn windows_launch_guard_is_compatible_with_a_real_pe_and_lives_through_child_exit() {
-        use std::os::windows::fs::OpenOptionsExt;
-        use windows_sys::Win32::Storage::FileSystem::{
-            FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
-        };
-
-        let mut fixture = fixture();
-        let system = windows_system_directories().expect("verified Windows system directories");
+    fn installed_windows_cmd_driver(
+        fixture: &mut Fixture,
+        system: &WindowsSystemDirectories,
+    ) -> ManagedRuntimeCommand {
         let source = system.system32.join("cmd.exe");
         let resource_driver = fixture.manager.resource_root.join("bin/podman.exe");
         fs::copy(&source, &resource_driver).expect("copy a real PE test driver");
@@ -15835,7 +15839,71 @@ mod tests {
         fixture.manager.loaded =
             LoadedManagedRuntimeManifest::parse(&encoded).expect("validated PE fixture manifest");
 
-        let mut command = installed_windows_runtime_command(&fixture);
+        installed_windows_runtime_command(fixture)
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_post_attach_cancellation_never_runs_the_suspended_child() {
+        use std::cell::Cell;
+
+        let mut fixture = fixture();
+        let system = windows_system_directories().expect("verified Windows system directories");
+        let mut command = installed_windows_cmd_driver(&mut fixture, &system);
+        command.working_directory = fixture._temp.path().to_owned();
+        let marker = command.working_directory.join("ran.txt");
+        let args = ["/D", "/C", "type nul > ran.txt"].map(OsString::from);
+
+        // Entry, the launch guard (including file hash chunks), then the pre-spawn check.
+        let checks = Cell::new(0);
+        drop(
+            command
+                .acquire_windows_execution_guard(Instant::now() + COMMAND_TIMEOUT, &|| {
+                    checks.set(checks.get() + 1);
+                    false
+                })
+                .expect("count launch guard checks for this driver"),
+        );
+        let post_attach = checks.get() + 3;
+        checks.set(0);
+        let started = Instant::now();
+        let error = DirectManagedCommandRunner
+            .output_with_cancellation(&command, &args, COMMAND_TIMEOUT, &|| {
+                checks.set(checks.get() + 1);
+                if checks.get() < post_attach {
+                    return false;
+                }
+                // Give an incorrectly resumed child time to write before termination.
+                thread::sleep(Duration::from_millis(500));
+                true
+            })
+            .expect_err("cancel before resuming the child");
+        assert_eq!(checks.get(), post_attach);
+        assert_eq!(error.kind(), io::ErrorKind::Interrupted);
+        assert_eq!(
+            error.to_string(),
+            managed_command_cancelled_error().to_string()
+        );
+        assert!(started.elapsed() < Duration::from_secs(20));
+        assert!(!marker.exists());
+
+        let output = DirectManagedCommandRunner
+            .output(&command, &args, COMMAND_TIMEOUT)
+            .expect("run the same command without cancellation");
+        assert!(output.status.success() && marker.is_file());
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_launch_guard_is_compatible_with_a_real_pe_and_lives_through_child_exit() {
+        use std::os::windows::fs::OpenOptionsExt;
+        use windows_sys::Win32::Storage::FileSystem::{
+            FILE_SHARE_DELETE, FILE_SHARE_READ, FILE_SHARE_WRITE,
+        };
+
+        let mut fixture = fixture();
+        let system = windows_system_directories().expect("verified Windows system directories");
+        let mut command = installed_windows_cmd_driver(&mut fixture, &system);
         let context =
             crate::container_runtime::ProcessContainerRuntime::from_managed(command.clone())
                 .expect("construct retained PE command context")
@@ -16006,6 +16074,46 @@ mod tests {
             );
             thread::sleep(Duration::from_millis(5));
         }
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn direct_command_post_attach_cancellation_reaps_the_child() {
+        // On Unix the child already runs after spawn, so this checks that a cancel
+        // seen right after attachment reaps it. The Windows marker test proves that
+        // a cancelled child never runs.
+        use std::cell::Cell;
+
+        let temp = TempDir::new().expect("temporary root");
+        let pid_file = temp.path().join("child.pid");
+        let command = direct_unix_test_command(temp.path(), BTreeMap::new());
+        let args = ["-c", "echo $$ > child.pid; exec /bin/sleep 30"].map(OsString::from);
+        let checks = Cell::new(0);
+        let started = Instant::now();
+        let error = DirectManagedCommandRunner
+            .output_with_cancellation(&command, &args, Duration::from_secs(30), &|| {
+                checks.set(checks.get() + 1);
+                // Entry and pre-spawn checks precede attachment on Unix.
+                if checks.get() < 3 {
+                    return false;
+                }
+                while !fs::read_to_string(&pid_file).is_ok_and(|pid| pid.ends_with('\n'))
+                    && started.elapsed() < Duration::from_secs(10)
+                {
+                    thread::sleep(Duration::from_millis(5));
+                }
+                true
+            })
+            .expect_err("cancel after attachment");
+        assert_eq!(checks.get(), 3);
+        assert_eq!(error.kind(), io::ErrorKind::Interrupted);
+        assert_eq!(
+            error.to_string(),
+            managed_command_cancelled_error().to_string()
+        );
+        assert!(started.elapsed() < Duration::from_secs(20));
+        let pid = fs::read_to_string(pid_file).expect("child pid");
+        assert_unix_process_is_reaped(pid.trim().parse().expect("numeric pid"));
     }
 
     #[cfg(unix)]

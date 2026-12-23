@@ -2,7 +2,7 @@
 
 Start with desktop v0.8.0 for your first scan. For [Gitleaks preview 2](release/skill-v0.8.0-preview.2.md), use the [pinned bootstrap](skill-bootstrap.md) with `--require-prebuilt`. The preview checks one approved local folder in Codex or Claude Code on Linux x86_64 or Windows x64. Use the desktop on macOS and for all other checks. Windows is an early preview. A Windows scan using the downloaded core remains unverified.
 
-The v0.8.0 command-line tool (CLI) runs scans in the foreground. Keep the command open until it returns. The CLI uses the same coordinator and scanner adapters as the desktop. The bootstrap is a setup script. It can download the verified core or build it for development. When preparing selected scanner images, it can reuse a compatible runtime or automatically download a verified runtime bundle.
+The v0.8.0 command-line tool (CLI) runs scans in the foreground. Foreground scans are a [Preview feature](release-model.md#preview-features) outside the stable desktop app. Keep the command open until it returns. The CLI uses the same coordinator and scanner adapters as the desktop. The bootstrap is a setup script. It can download the verified core or build it for development. When preparing selected scanner images, it can reuse a compatible runtime or automatically download a verified runtime bundle.
 
 The examples below include development workflows outside the preview, including Semgrep and incident campaigns. For Cloudflare source audits, follow the [host procedure](cloudflare-provider.md). See [publication status](release-model.md) for the scope of each release.
 

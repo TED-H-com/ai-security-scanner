@@ -1,3 +1,4 @@
+import { isSourceAuditRun } from "./sourceAuditProvenance.ts";
 import type { ScanRun } from "./types";
 
 const terminalResultStatuses = new Set<ScanRun["status"]>([
@@ -31,5 +32,4 @@ export const isVerificationBaselineRun = (
       && task.taskKind?.kind !== "agent_audit"));
 
 /** Source audit work can be read and exported; desktop scan controls cannot execute it. */
-export const hasSourceAudit = (run: Pick<ScanRun, "engineRuns"> | undefined): boolean =>
-  run?.engineRuns.some((task) => ["agent_audit", "agent_audit_failure"].includes(task.taskKind?.kind)) ?? false;
+export const hasSourceAudit = isSourceAuditRun;

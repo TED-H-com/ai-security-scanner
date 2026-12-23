@@ -7,7 +7,7 @@ import { fileURLToPath } from "node:url";
 
 const REPOSITORY_ROOT = path.resolve(fileURLToPath(new URL("../../", import.meta.url)));
 
-const CURRENT_PRODUCT_DOCUMENTS = [
+const LINK_CHECKED_DOCUMENTS = [
   "AGENTS.md",
   "CLAUDE.md",
   "README.md",
@@ -468,8 +468,8 @@ test("experimental engine documentation distinguishes local builds from publishe
   );
 });
 
-test("current product documents do not contain broken local Markdown links", async () => {
-  for (const document of CURRENT_PRODUCT_DOCUMENTS) {
+test("link-checked documents do not contain broken local Markdown links", async () => {
+  for (const document of LINK_CHECKED_DOCUMENTS) {
     const content = await load(document);
     const documentDirectory = path.dirname(path.join(REPOSITORY_ROOT, document));
     for (const target of localMarkdownTargets(content)) {

@@ -813,7 +813,9 @@ button.update-control:hover:not(:disabled) {
   border-color: #efcfcc;
 }
 
-.status-pill--info {
+/* The second selector outranks row rules such as `.history-row span`, so the Preview badge keeps this tone in run rows. */
+.status-pill--info,
+.status-pill.preview-badge {
   color: #356e91;
   background: var(--blue-soft);
   border-color: #cadeeb;

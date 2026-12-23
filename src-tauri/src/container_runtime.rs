@@ -1686,6 +1686,8 @@ pub struct CancellationToken {
     cancelled: Arc<AtomicBool>,
     pause_requested: Arc<AtomicBool>,
     paused: Arc<AtomicBool>,
+    #[cfg(all(test, unix))]
+    test_is_cancelled: Option<Arc<dyn Fn() -> bool + Send + Sync>>,
 }
 
 impl CancellationToken {
@@ -1694,6 +1696,10 @@ impl CancellationToken {
     }
 
     pub fn is_cancelled(&self) -> bool {
+        #[cfg(all(test, unix))]
+        if let Some(is_cancelled) = &self.test_is_cancelled {
+            return is_cancelled();
+        }
         self.cancelled.load(Ordering::SeqCst)
     }
 
@@ -2179,6 +2185,13 @@ fn runtime_command_deadline_error() -> io::Error {
     )
 }
 
+fn runtime_command_cancelled_error() -> io::Error {
+    io::Error::new(
+        io::ErrorKind::Interrupted,
+        "runtime preparation was cancelled",
+    )
+}
+
 fn bounded_command_output_until(
     command: &mut Command,
     maximum: u64,
@@ -2204,10 +2217,7 @@ fn bounded_command_output_with_cancellation(
 ) -> io::Result<std::process::Output> {
     command.stdout(Stdio::piped()).stderr(Stdio::piped());
     if is_cancelled() {
-        return Err(io::Error::new(
-            io::ErrorKind::Interrupted,
-            "runtime preparation was cancelled",
-        ));
+        return Err(runtime_command_cancelled_error());
     }
     if std::time::Instant::now() >= deadline {
         return Err(runtime_command_deadline_error());
@@ -2217,10 +2227,12 @@ fn bounded_command_output_with_cancellation(
         return Err(runtime_command_deadline_error());
     }
     let mut child = command.spawn()?;
-    if let Err(error) = process_tree
-        .attach(&child)
-        .and_then(|()| process_tree.start(&child))
-    {
+    if let Err(error) = process_tree.attach(&child).and_then(|()| {
+        if is_cancelled() {
+            return Err(runtime_command_cancelled_error());
+        }
+        process_tree.start(&child)
+    }) {
         process_tree.terminate_and_wait(&mut child);
         return Err(error);
     }
@@ -2242,10 +2254,7 @@ fn bounded_command_output_with_cancellation(
         }
         if is_cancelled() {
             process_tree.terminate_and_wait(&mut child);
-            break Err(io::Error::new(
-                io::ErrorKind::Interrupted,
-                "runtime preparation was cancelled",
-            ));
+            break Err(runtime_command_cancelled_error());
         }
         if oversized.load(Ordering::Acquire) {
             process_tree.terminate_and_wait(&mut child);
@@ -2389,9 +2398,10 @@ impl CommandProcessTree {
             // Runtime commands are background implementation details of the
             // desktop app. Without CREATE_NO_WINDOW, Windows can open its
             // configured terminal host for Podman and steal focus for every
-            // scanner. CREATE_SUSPENDED keeps the command from running, and
-            // from starting a descendant, until `attach` has put it in the job
-            // and `start` resumes it.
+            // scanner.
+            // Suspension prevents execution before job attachment. If the parent dies before
+            // attach, the child stays suspended outside our job. Creating it in the job needs
+            // nightly std spawn_with_attributes (PROC_THREAD_ATTRIBUTE_JOB_LIST) or raw CreateProcessW.
             command.creation_flags(CREATE_NO_WINDOW | CREATE_SUSPENDED);
             let job = unsafe { CreateJobObjectW(std::ptr::null(), std::ptr::null()) };
             if job.is_null() {
@@ -3463,6 +3473,13 @@ impl ContainerRuntime for ProcessContainerRuntime {
                 return Err(AppError::Runtime(format!(
                     "container process tree could not be attached: {error}"
                 )));
+            }
+            if cancellation.is_cancelled() {
+                process_tree.terminate_and_wait(&mut child);
+                return Ok(RuntimeOutcome {
+                    exit_code: None,
+                    cancelled: true,
+                });
             }
             if let Err(error) = process_tree.start(&child) {
                 process_tree.terminate_and_wait(&mut child);
@@ -6670,6 +6687,67 @@ esac\n",
     }
 
     #[cfg(unix)]
+    fn sleeping_runtime(temp: &tempfile::TempDir) -> (PathBuf, PathBuf) {
+        let binary = temp.path().join("sleeping-runtime");
+        write_executable_fixture(
+            &binary,
+            "#!/bin/sh\necho running\necho $$ > \"$0.pid\"\nexec /bin/sleep 30\n",
+        );
+        let pid_file = binary.with_extension("pid");
+        (binary, pid_file)
+    }
+
+    #[cfg(unix)]
+    fn cancel_on_check(index: u64, pid_file: PathBuf) -> impl Fn() -> bool {
+        let checks = AtomicU64::new(0);
+        move || {
+            if checks.fetch_add(1, Ordering::Relaxed) + 1 < index {
+                return false;
+            }
+            // Unix children can already run. Let the fixture publish its PID before cleanup.
+            let deadline = Instant::now() + StdDuration::from_secs(10);
+            while !fs::read_to_string(&pid_file).is_ok_and(|pid| pid.ends_with('\n'))
+                && Instant::now() < deadline
+            {
+                thread::sleep(StdDuration::from_millis(5));
+            }
+            true
+        }
+    }
+
+    #[cfg(unix)]
+    fn assert_sleeping_runtime_reaped(pid_file: &Path) {
+        let pid = fs::read_to_string(pid_file).expect("child pid");
+        let pid = pid.trim().parse::<i32>().expect("numeric pid");
+        assert_eq!(unsafe { libc::kill(pid, 0) }, -1);
+        assert_eq!(io::Error::last_os_error().raw_os_error(), Some(libc::ESRCH));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn bounded_command_post_attach_cancellation_reaps_the_child() {
+        let temp = tempfile::tempdir().expect("temp directory");
+        let (binary, pid_file) = sleeping_runtime(&temp);
+        // On Unix the child already runs after spawn, so this checks that a cancel
+        // seen right after attachment reaps it.
+        // Only the entry check precedes attachment.
+        let is_cancelled = cancel_on_check(2, pid_file.clone());
+        let started = Instant::now();
+        let error = bounded_command_output_with_cancellation(
+            &mut Command::new(binary),
+            1024,
+            started + StdDuration::from_secs(30),
+            &is_cancelled,
+        )
+        .expect_err("cancel after attachment");
+
+        assert_eq!(error.kind(), io::ErrorKind::Interrupted);
+        assert_eq!(error.to_string(), "runtime preparation was cancelled");
+        assert!(started.elapsed() < StdDuration::from_secs(20));
+        assert_sleeping_runtime_reaped(&pid_file);
+    }
+
+    #[cfg(unix)]
     #[test]
     fn inherited_output_pipe_is_bounded_and_its_process_group_is_terminated() {
         let temp = tempfile::tempdir().expect("temp directory");
@@ -8393,6 +8471,59 @@ esac\n",
                 .to_string()
                 .contains("cannot enter a scanner container")
         );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn container_run_post_attach_cancellation_reaps_the_child_before_capture() {
+        let (temp, store, directories, scope, manifest, image) =
+            plan_fixture(vec!["scanner".into()]);
+        let credentials = ScannerCredentialSet::default();
+        let plan = ContainerPlanBuilder::new(
+            &manifest,
+            &image,
+            &directories,
+            &scope,
+            &ResourceLimits::default(),
+            &NetworkPolicy::Disabled,
+            &credentials,
+            "case-1",
+            "run-1",
+            "engine-run-1",
+            1,
+        )
+        .build()
+        .expect("plan");
+        let capture = store.prepare_capture(&directories).expect("capture");
+        let (binary, pid_file) = sleeping_runtime(&temp);
+        let runtime = ProcessContainerRuntime::new(RuntimeProvider::Docker, binary)
+            .expect("construct compatibility runtime");
+        // Entry, before command setup, and pre-spawn checks precede attachment.
+        let cancellation = CancellationToken {
+            test_is_cancelled: Some(Arc::new(cancel_on_check(4, pid_file.clone()))),
+            ..CancellationToken::default()
+        };
+        let mut created = None;
+        let mut creation_may_be_untracked = false;
+        let started = Instant::now();
+        let outcome = runtime
+            .run(
+                &plan,
+                &credentials,
+                &cancellation,
+                &capture,
+                &mut created,
+                &mut creation_may_be_untracked,
+            )
+            .expect("cancelled runtime outcome");
+
+        assert!(outcome.cancelled);
+        assert_eq!(outcome.exit_code, None);
+        assert!(started.elapsed() < StdDuration::from_secs(20));
+        assert_sleeping_runtime_reaped(&pid_file);
+        assert!(created.is_none());
+        assert!(creation_may_be_untracked);
+        assert!(fs::read(&capture.stdout).expect("stdout").is_empty());
     }
 
     #[cfg(unix)]
