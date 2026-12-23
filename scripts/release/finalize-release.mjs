@@ -560,6 +560,30 @@ const RELEASE_COPY = new Map([
     },
   ],
   [
+    "0.8.1",
+    {
+      updaterNotes: "Windows cancellation fix and clear Preview labels. Windows 取消流程修正，預覽功能標示更清楚。",
+      releaseNotes: [
+        "Cancelling on Windows is more reliable, and Preview features are now clearly marked.",
+        "",
+        "- Windows: if you cancel a scan or setup step while a command is starting, the app now checks once more right before the command runs and stops it there. Before, a cancelled command could run briefly first.",
+        "- Preview features are marked: everything that comes from a Cloudflare source audit shows a Preview badge in My scans, Scan progress, Results and Share results, and the command-line help marks Preview commands. The release model lists every Preview feature and how it stays separate from the stable desktop workflow.",
+        "- Command-line help now describes every command and option.",
+        "- The threat model now says plainly that installer-based recovery is not implemented. The Traditional Chinese and Japanese scanner introductions read more naturally.",
+        "",
+        "The desktop remains the default beginner entry, and existing cases, reports and archives stay compatible. Skill preview 2 keeps its pinned v0.8.0 core. As in v0.8.0, the Windows installers are unsigned and the macOS app is not notarized. GitHub's macOS runners cannot start the managed runtime, so scanning on a real Mac remains untested. Installer qualification is recorded per artifact below.",
+        "",
+        "### 繁體中文",
+        "",
+        "Windows 上的取消更可靠，預覽功能也有明確標示。",
+        "",
+        "Windows：在指令啟動過程中取消掃描或設定步驟，程式現在會在指令開始執行前再檢查一次並停止它；以前已取消的指令可能先短暫執行。來自 Cloudflare 原始碼稽核的內容在「我的掃描」、「掃描進度」、「掃描結果」與「分享結果」都會顯示「預覽」標籤，命令列說明也會標示預覽指令；發布模式文件列出所有預覽功能，以及它們如何與穩定的桌面流程分開。命令列說明現在涵蓋每個指令與選項。威脅模型明確寫出尚未實作以安裝程式復原；繁體中文與日文的掃描器介紹改寫得更自然。",
+        "",
+        "桌面版仍是初學者預設入口，既有案件、報告與封存都相容。技能預覽版 2 仍使用釘選的 v0.8.0 核心。與 v0.8.0 相同，Windows 安裝檔未簽章、macOS 應用程式未公證；GitHub 的 macOS 執行機無法啟動受管理執行環境，實體 Mac 上的掃描仍未驗證。各安裝檔的驗證狀態列於下方。",
+      ],
+    },
+  ],
+  [
     "1.0.0",
     {
       updaterNotes:

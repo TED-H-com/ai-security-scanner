@@ -7,6 +7,7 @@ import { Icon } from "../components/Icon";
 import { CombinedReportExport } from "../components/CombinedReportExport";
 import { EmptyState, InlineNotice, PageHeader } from "../components/Shared";
 import { StatusPill } from "../components/StatusPill";
+import { PreviewBadge } from "../components/PreviewBadge";
 import {
   exportFormatIsAvailable,
   isFindingOnlyExportFormat,
@@ -693,7 +694,7 @@ export function ExportPage({ workspace, selectedRunId, runningScanResultsPending
             <div><dt>{text(copy.exactType)}</dt><dd>{text(currentFormat.title)} · <code>{currentFormat.extension}</code></dd></div>
             <div>
               <dt>{text(copy.selectedRun)}</dt>
-              <dd>{selectedRun ? scanRunIdentityPresentation(selectedRun, locale) : text(copy.calculating)} · <code>{preview?.runId ?? text(copy.calculating)}</code></dd>
+              <dd>{selectedRun ? scanRunIdentityPresentation(selectedRun, locale) : text(copy.calculating)}{hasSourceAudit(selectedRun) && <> <PreviewBadge /></>} · <code>{preview?.runId ?? text(copy.calculating)}</code></dd>
             </div>
             <div><dt>{text(copy.dataSources)}</dt><dd>{shownCount(preview?.dataSourceCount)}</dd></div>
             <div><dt>{text(copy.coverageEntries)}</dt><dd>{shownCount(preview?.coverageEntryCount)}</dd></div>
@@ -701,7 +702,7 @@ export function ExportPage({ workspace, selectedRunId, runningScanResultsPending
             <div><dt>{text(copy.findings)}</dt><dd>{preview ? `${formatNumber(preview.canonicalFindingCount)} / ${formatNumber(preview.selectedRunFindingCount)}` : "—"}</dd></div>
             <div><dt>{text(copy.evidenceIndexes)}</dt><dd>{preview ? `${formatNumber(preview.evidenceIndexCount)} / ${formatNumber(preview.selectedRunEvidenceCount)}` : "—"}</dd></div>
             <div><dt>{text(copy.runs)}</dt><dd>{preview ? `${formatNumber(preview.scanRunCount)} / ${formatNumber(preview.selectedEngineRunCount)}` : "—"}</dd></div>
-            {Boolean(preview?.selectedSourceAuditCount) && <div><dt>{text(copy.sourceAudits)}</dt><dd>{shownCount(preview?.selectedSourceAuditCount)}</dd></div>}
+            {Boolean(preview?.selectedSourceAuditCount) && <div><dt>{text(copy.sourceAudits)} <PreviewBadge /></dt><dd>{shownCount(preview?.selectedSourceAuditCount)}</dd></div>}
             <div><dt>{text(copy.externalPolicies)}</dt><dd>{shownCount(preview?.externalScopeGrantCount)}</dd></div>
             <div><dt>{text(copy.rawEvidence)}</dt><dd>{preview ? `${formatNumber(preview.rawArtifactsIncluded)} / ${formatNumber(preview.rawArtifactsOmitted)}` : "—"}</dd></div>
             <div><dt>{text(copy.sensitiveOmitted)}</dt><dd>{shownCount(preview?.sensitiveRawArtifactsOmitted)}</dd></div>
@@ -774,19 +775,20 @@ export function ExportPage({ workspace, selectedRunId, runningScanResultsPending
               const historyRunName = historyRun
                 ? scanRunIdentityPresentation(historyRun, locale)
                 : text(copy.savedRunUnavailable);
+              const historyRunPreview = hasSourceAudit(historyRun) && <> <PreviewBadge /></>;
               return (
                 <article key={item.id} className="export-row">
                   <span className="export-row__icon"><Icon name="file" size={19} /></span>
                   <div>
                     <strong>{itemFormat ? text(itemFormat.title) : text(copy.savedReport)}</strong>
-                    <span>{historyRunName} · {formatDateTime(item.createdAt)}</span>
+                    <span>{historyRunName}{historyRunPreview} · {formatDateTime(item.createdAt)}</span>
                   </div>
                   <details className="page-technical-details export-row__technical">
                     <summary>{text(copy.fileDetails)}</summary>
                     <dl>
                       <div><dt>{text(copy.fileName)}</dt><dd>{item.fileName}</dd></div>
                       <div><dt>{text(copy.exactType)}</dt><dd>{itemFormat ? `${text(itemFormat.title)} · ${itemFormat.extension}` : text(copy.legacyUnknownFormat)}</dd></div>
-                      <div><dt>{text(copy.selectedRun)}</dt><dd>{historyRunName}</dd></div>
+                      <div><dt>{text(copy.selectedRun)}</dt><dd>{historyRunName}{historyRunPreview}</dd></div>
                       <div><dt>{text(copy.scanRunId)}</dt><dd><code>{item.runId}</code></dd></div>
                       <div><dt>{text(copy.fileHash)}</dt><dd><code>{item.sha256}</code></dd></div>
                       {item.coverageManifestPath && <div><dt>{text(copy.coverageManifest)}</dt><dd>

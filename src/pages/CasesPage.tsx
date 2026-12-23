@@ -13,6 +13,8 @@ import { Icon } from "../components/Icon";
 import { LocalFolderRecheck } from "../components/LocalFolderRecheck";
 import { EmptyState, InlineNotice, MetricCard, PageHeader } from "../components/Shared";
 import { StatusPill } from "../components/StatusPill";
+import { PreviewBadge } from "../components/PreviewBadge";
+import { isSourceAuditRun } from "../sourceAuditProvenance";
 import { loadStoredDemoCases } from "../data/demo";
 import { useI18n, type BilingualText, type StaticTranslationKey } from "../i18n";
 import { phaseMeta, runStatusMeta } from "../lib";
@@ -69,7 +71,7 @@ export interface CasesPageProps {
   assetCount: number;
   findingCount: number;
   /** Finished run whose report supplied `findingCount`. Absent on the saved-results fallback. */
-  problemCountRun?: Pick<ScanRun, "label" | "sequence" | "status">;
+  problemCountRun?: Pick<ScanRun, "label" | "sequence" | "status"> & Partial<Pick<ScanRun, "engineRuns">>;
   unknownSourceCount: number;
   connectedNoAssetSourceCount: number;
   latestRun?: ScanRun;
@@ -1756,6 +1758,7 @@ export function CasesPage({
               <StatusPill label={t(phaseKeys[selectedCase.phase])} tone={phaseMeta[selectedCase.phase].tone} />
               {selectedCase.isDemo && <StatusPill label={text(pageCopy.demo)} tone="demo" />}
               {latestRun && <StatusPill label={text(pageCopy.latestRun, { status: latestRunNeverStarted ? text(pageCopy.notStarted) : t(runStatusKeys[latestRun.status]) })} tone={latestRunNeverStarted ? "warning" : runStatusMeta[latestRun.status].tone} />}
+              {isSourceAuditRun(latestRun) && <PreviewBadge />}
             </div>
             <h2 id="current-case-title">
               {displayedCaseLabels.get(selectedCase.id) ?? selectedCaseIdentity?.name}
@@ -1903,7 +1906,7 @@ export function CasesPage({
               label={text(pageCopy.findingsMetric)}
               value={formatNumber(findingCount)}
               detail={problemCountRun
-                ? `${scanRunIdentityPresentation(problemCountRun, locale)} · ${t(runStatusKeys[problemCountRun.status])}`
+                ? <>{`${scanRunIdentityPresentation(problemCountRun, locale)} · ${t(runStatusKeys[problemCountRun.status])}`}{isSourceAuditRun(problemCountRun) && <> <PreviewBadge /></>}</>
                 : undefined}
               icon="findings"
               tone={findingCount ? "danger" : "default"}

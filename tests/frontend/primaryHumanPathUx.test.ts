@@ -123,7 +123,9 @@ test("export history presents a localized run name and keeps the immutable ID te
 
   assert.match(beginnerLayer, /workspace\.runs\.find\(\(run\) => run\.id === item\.runId\)/u);
   assert.match(beginnerLayer, /scanRunIdentityPresentation\(historyRun, locale\)/u);
-  assert.match(beginnerLayer, /\{historyRunName\} · \{formatDateTime\(item\.createdAt\)\}/u);
+  // An audit run's name carries the Preview badge before the date.
+  assert.match(beginnerLayer, /const historyRunPreview = hasSourceAudit\(historyRun\) && <> <PreviewBadge \/><\/>;/u);
+  assert.match(beginnerLayer, /\{historyRunName\}\{historyRunPreview\} · \{formatDateTime\(item\.createdAt\)\}/u);
   assert.doesNotMatch(beginnerLayer, /<code>\{item\.runId\}<\/code>/u);
   assert.match(technicalLayer, /text\(copy\.scanRunId\)[\s\S]*<code>\{item\.runId\}<\/code>/u);
   assert.match(source, /<details className="section-block page-secondary-feature export-history-section">/u);

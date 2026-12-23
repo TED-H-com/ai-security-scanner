@@ -17,6 +17,20 @@ See the [v0.8.0 delivery record](release/v0.8.0.md) for the exact source, files 
 
 Preview 2 supersedes [preview 1](release/skill-v0.8.0-preview.1.md), released December 22, 2026 with the v0.7.1 core. Some checks are not verified yet, including a Windows scan with the downloaded core (the hosted Windows scan used a core built from source) and scanning on a real Mac. The [v0.8.0 delivery record](release/v0.8.0.md) and the [preview 2 record](release/skill-v0.8.0-preview.2.md#verification-scope) list every open check. Publishing source and a downloadable core does not establish support for the full beginner workflow.
 
+## Preview features
+
+Desktop v0.8.0 is the stable product. Preview routes are opt-in, run outside the desktop app and are labeled Preview in CLI help.
+
+| Preview route | Where it runs | How it stays separate from the desktop |
+| --- | --- | --- |
+| [Skill preview 2](release/skill-v0.8.0-preview.2.md): Gitleaks on an approved local folder | Codex or Claude Code, through a separate scanner checkout and a CLI [foreground scan](foreground-scans.md) | Uses its own data directory. `scan run` takes a case ID and a check selection. It has no target, scope or credential option and uses only the case's approved scope. |
+| [Cloudflare source audits](cloudflare-provider.md) | `provider cloudflare` commands, led by the assistant host in a development checkout | The desktop app has no command to prepare, run or admit an audit. An audit enters a case only through an explicit `provider cloudflare admit`. |
+| Other CLI foreground scans, such as Semgrep and incident campaigns | `scan run` and `scan recover` in a development checkout | Same scope and credential rules as skill preview 2. |
+
+While the desktop app has a data directory open, CLI scans and admissions on that directory are refused as busy.
+
+Admission is refused while a scan in the case is unfinished. It saves the audit as its own run and never edits existing scanner runs, their findings or earlier admissions. In the desktop app, the audit appears in the **Source audit** section of **Results** and the **Selected source audits** row of **Share results**, both labeled Preview. Records the audit confirmed are listed with other findings in **Results** and are marked Preview wherever the desktop app shows them. The audit run is also marked Preview in **My scans** and **Scan progress**. Validation leads, untested units and continuation paths stay in the Source audit section and do not count as problems.
+
 ## Recommended terminology
 
 Use two labels: **what is delivered** and **its maturity**.

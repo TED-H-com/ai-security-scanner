@@ -90,6 +90,8 @@ import type {
 import { Icon } from "../components/Icon";
 import { EmptyState, InlineNotice, MetricCard, PageHeader } from "../components/Shared";
 import { StatusPill } from "../components/StatusPill";
+import { PreviewBadge, previewLabel } from "../components/PreviewBadge";
+import { isSourceAuditFinding, isSourceAuditReportTask, isSourceAuditRun } from "../sourceAuditProvenance";
 
 import "./page-technical-details.css";
 
@@ -1395,6 +1397,8 @@ function AssetResultBoard({
     const otherIncomplete = checks.some((check) => !auditTask(check.taskId) && !check.outcome && check.status !== "tested_complete")
       || gaps.some((gap) => !auditTask(gap.taskId) && !checks.some((check) => check.taskId === gap.taskId && check.outcome) && gap.class !== "record_note" && !["excluded", "manual_review"].includes(gap.kind));
     const auditContinuation = coverageGapProse(locale, "Continue the source audit from the listed paths.");
+    // A recorded next action taken from an audit gap is audit text too; both carry the Preview badge.
+    const auditAction = recordedNextAction !== undefined && auditTask(actionGap?.taskId);
     const presentation = (() => {
       switch (status) {
         case "problems_found":
@@ -1410,6 +1414,7 @@ function AssetResultBoard({
               auditIncomplete ? auditContinuation : undefined,
               hasIncompleteEvidence && (!auditIncomplete || otherIncomplete) ? text(copy.assetProblemIncomplete) : undefined,
             ].filter((value): value is string => Boolean(value)).join(" "),
+            preview: auditIncomplete,
             control: hasIncompleteEvidence && (!(auditIncomplete || auditFailure) || otherIncomplete)
               ? { destination: "progress" as const }
               : undefined,
@@ -1425,6 +1430,7 @@ function AssetResultBoard({
               { count: formatNumber(completedSecurityChecks.length) },
             ),
             prose: recordedNextAction ?? text(copy.assetNoProblemAction),
+            preview: auditAction,
             control: { destination: "scope" as const },
           };
         case "incomplete_failed": {
@@ -1436,6 +1442,7 @@ function AssetResultBoard({
             tone: "warning",
             summary: text(copy.assetIncompleteSummary),
             prose: action,
+            preview: auditIncomplete || auditAction,
             control: destination ? { destination } : undefined,
           };
         }
@@ -1447,6 +1454,7 @@ function AssetResultBoard({
             tone: "neutral",
             summary: text(copy.assetNotTestedSummary),
             prose: action,
+            preview: auditAction,
             control: destination ? { destination } : undefined,
           };
         }
@@ -1491,7 +1499,7 @@ function AssetResultBoard({
             <StatusPill label={presentation.label} tone={presentation.tone} />
             <div className="asset-result-row__outcome">
               <strong>{presentation.summary}</strong>
-              {presentation.prose ? <span>{presentation.prose}</span> : null}
+              {presentation.prose ? <span>{presentation.prose}{presentation.preview && <> <PreviewBadge /></>}</span> : null}
               {presentation.control ? (
                 <button
                   type="button"
@@ -1705,6 +1713,7 @@ function BeginnerReportOverview({ report, run }: { report: BeginnerMasterReport;
     report.requested.targets.map((target) => [target.assetId, target]),
   );
   const engineByTaskId = new Map(run?.engineRuns.map((engine) => [engine.id, engine]) ?? []);
+  const auditTask = (taskId: string | undefined) => isSourceAuditReportTask(report, taskId, run);
   const orderedNextSteps = report.nextSteps
     // A step is listed once and can be the fix several findings name, so it
     // stays as long as one of them is a security finding.
@@ -2034,7 +2043,7 @@ function BeginnerReportOverview({ report, run }: { report: BeginnerMasterReport;
 
       {report.actual.checks.filter((check) => check.outcome).map((check) => <section
         key={check.taskId} className="section-block source-audit-failure">
-        <h2>{localizedCheckName(check.checkId, locale, engineByTaskId.get(check.taskId))}</h2>
+        <h2>{localizedCheckName(check.checkId, locale, engineByTaskId.get(check.taskId))}{auditTask(check.taskId) && <> <PreviewBadge /></>}</h2>
         <p>{[check.outcome!.summary, check.outcome!.reason, check.outcome!.nextAction]
           .map((sentence) => coverageGapProse(locale, sentence)).join(locale === "en" ? " " : "")}</p>
       </section>)}
@@ -2194,7 +2203,7 @@ function BeginnerReportOverview({ report, run }: { report: BeginnerMasterReport;
                 );
                 return (
                 <li key={check.taskId}>
-                  <strong>{localizedCheckName(check.checkId, locale, engine)}</strong>
+                  <strong>{localizedCheckName(check.checkId, locale, engine)}{auditTask(check.taskId) && <> <PreviewBadge /></>}</strong>
                   <span>{text(testedStatusCopy(check.status))}</span>
                   {provenance && <span>{provenance}</span>}
                   {check.testedDimensions.map((dimension, index) => (
@@ -2253,7 +2262,7 @@ function BeginnerReportOverview({ report, run }: { report: BeginnerMasterReport;
                   : undefined;
                 return (
                   <li key={`${gap.taskId ?? "request"}-${gap.dimension}-${index}`}>
-                    <strong>{targets || text(copy.requestedScope)}</strong>
+                    <strong>{targets || text(copy.requestedScope)}{auditTask(gap.taskId) && <> <PreviewBadge /></>}</strong>
                     {/*
                       * The backend's own reason, not a sentence derived from
                       * the kind. It writes a distinct one for each situation --
@@ -2307,7 +2316,7 @@ function BeginnerReportOverview({ report, run }: { report: BeginnerMasterReport;
                   : undefined;
                 return (
                   <li key={`${gap.taskId ?? "request"}-${gap.dimension}-${index}`}>
-                    <strong>{targets || text(copy.requestedScope)}</strong>
+                    <strong>{targets || text(copy.requestedScope)}{auditTask(gap.taskId) && <> <PreviewBadge /></>}</strong>
                     <span>{coverageGapDimensionText(gap, unattributedText?.dimension)} · {unattributedText
                       ? unattributedText.reason
                       : coverageGapProse(locale, gap.reason)}</span>
@@ -2340,9 +2349,11 @@ function BeginnerReportOverview({ report, run }: { report: BeginnerMasterReport;
                 report.findings.filter((finding) => finding.findingId === id))])
               : [];
             const locationLine = locations.length > 0 ? stepLocationLine(locations) : undefined;
+            const auditDerived = isSourceAuditFinding(lead) || auditTask(step.taskId)
+              || (step.alsoResolves ?? []).some((id) => isSourceAuditFinding(report.findings.find((finding) => finding.findingId === id)));
             return (
               <li className={lead?.sourceAudit ? "provider-text" : undefined} key={`${step.code}-${step.findingId ?? step.taskId ?? index}`}>
-                <strong>{nextStepActionText(step)}</strong>
+                <strong>{nextStepActionText(step)}{auditDerived && <> <PreviewBadge /></>}</strong>
                 {closes.length > 0 && <span>{closes.join(inlineSeparator)}</span>}
                 {headline && (
                   <span>{covers > 1
@@ -2413,7 +2424,7 @@ function ReportEndMatter({ report, run }: { report: BeginnerMasterReport; run?: 
                   <dl>
                     {task.execution.kind === "agent_audit_failure" && <AuditFailureDetails execution={task.execution} />}
                     {task.execution.kind === "agent_audit" && <div>
-                      <dt>{text({ en: "Source audit", zhTW: "原始碼稽核" })}</dt>
+                      <dt>{text({ en: "Source audit", zhTW: "原始碼稽核" })} <PreviewBadge /></dt>
                       <dd><ProviderValue value={{ provider: task.execution.providerId, admission_id: task.execution.admissionId }} /></dd>
                     </div>}
                     {task.execution.kind === "external_report_import" && (
@@ -2652,8 +2663,9 @@ export function FindingsPage({
       highestSeverity: Severity;
       topFindingId: string;
       topFindingTitle: string;
+      topFindingSourceAudit: boolean;
     }>();
-    for (const {finding, group} of activeProblems) {
+    for (const {finding, group, members} of activeProblems) {
       const assetIds = finding.assetIds?.length ? finding.assetIds : [finding.assetId];
       for (const assetId of new Set(assetIds)) {
         const existing = summaries.get(assetId);
@@ -2678,6 +2690,7 @@ export function FindingsPage({
           highestSeverity: finding.severity,
           topFindingId: finding.id,
           topFindingTitle: group ? problemGroupTitle(group, locale) : findingHeadline(locale, finding.title, finding.family),
+          topFindingSourceAudit: isSourceAuditFinding(finding) || members.some(isSourceAuditFinding),
         });
       }
     }
@@ -2785,7 +2798,7 @@ export function FindingsPage({
       <select value={latestRun?.id ?? ""} onChange={(event) => onSelectRun?.(event.target.value)}>
         {!latestRun && <option value="" disabled>{text(copy.reportRunUnavailable)}</option>}
         {runs.map((run) => (
-          <option key={run.id} value={run.id}>{scanRunIdentityPresentation(run, locale)}</option>
+          <option key={run.id} value={run.id}>{scanRunIdentityPresentation(run, locale)}{isSourceAuditRun(run) ? ` · ${text(previewLabel)}` : ""}</option>
         ))}
       </select>
     </label>
@@ -3277,6 +3290,7 @@ export function FindingsPage({
                 <span className="priority-card__status">
                   <StatusPill label={severityLabelFor(finding)} tone={severityMeta[finding.severity].tone} />
                   {!group && <StatusPill label={confidenceMeta[finding.confidence]} tone="neutral" />}
+                  {(isSourceAuditFinding(finding) || members.some(isSourceAuditFinding)) && <PreviewBadge />}
                   {group && <span className="priority-card__count">{text(copy.originalFindingCount, {count: formatNumber(members.length)})}</span>}
                 </span>
                 <h3>{group ? problemGroupTitle(group, locale) : findingHeadline(locale, finding.title, finding.family)}</h3>
@@ -3364,7 +3378,7 @@ export function FindingsPage({
                   <span className="affected-asset-row__identity">
                     <strong>{asset.label}</strong>
                     <small>
-                      {text(copy.affectedAssetTopIssue)} · {asset.topFindingTitle}
+                      {text(copy.affectedAssetTopIssue)} · {asset.topFindingTitle}{asset.topFindingSourceAudit && <> <PreviewBadge /></>}
                     </small>
                   </span>
                   <span className="affected-asset-row__summary">
@@ -3513,6 +3527,7 @@ export function FindingsPage({
                         >
                           {findingHeadline(locale, finding.title, finding.family)}
                         </button>
+                        {isSourceAuditFinding(finding) && <> <PreviewBadge /></>}
                       </li>
                     ))}
                   </ul>
@@ -3547,9 +3562,12 @@ export function FindingsPage({
                     {members.map(({ findingId, finding }) => (
                       <li key={findingId}>
                         {finding ? (
-                          <button className="clear-filters" type="button" onClick={() => revealFinding(finding.id)}>
-                            {findingHeadline(locale, finding.title, finding.family)}
-                          </button>
+                          <>
+                            <button className="clear-filters" type="button" onClick={() => revealFinding(finding.id)}>
+                              {findingHeadline(locale, finding.title, finding.family)}
+                            </button>
+                            {isSourceAuditFinding(finding) && <> <PreviewBadge /></>}
+                          </>
                         ) : (
                           <span>{text(copy.caseHistoryMember)} · <code>{findingId}</code></span>
                         )}
@@ -3720,6 +3738,7 @@ export function FindingsPage({
                         </span>
                       )}
                       {!group && <StatusPill label={workflowMeta[finding.workflowState]} tone={workflowTone(finding.workflowState)} />}
+                      {(isSourceAuditFinding(finding) || members.some(isSourceAuditFinding)) && <PreviewBadge />}
                       {group && <span className="finding-row__count">{text(copy.originalFindingCount, {count: formatNumber(members.length)})}</span>}
                     </span>
                     <strong>{group ? problemGroupTitle(group, locale) : findingHeadline(locale, finding.title, finding.family)}</strong>
@@ -3764,6 +3783,7 @@ export function FindingsPage({
                         </button>
                         <span className="tag-row">
                           <StatusPill label={severityLabelFor(member)} tone={severityMeta[member.severity].tone} />
+                          {isSourceAuditFinding(member) && <PreviewBadge />}
                           <span>{[...new Set(member.evidence.map(evidence => evidence.sourceEngine))].join(" · ")}</span>
                         </span>
                       </li>
@@ -3784,6 +3804,7 @@ export function FindingsPage({
                   {selected.tags?.includes("tenant-disputed") && (
                     <StatusPill label={text(copy.tenantDisputed)} tone="neutral" />
                   )}
+                  {isSourceAuditFinding(selected) && <PreviewBadge />}
                 </div>
                 <h2 className={selected.sourceAudit ? "provider-text" : undefined}>{findingHeadline(locale, selected.title, selected.family)}</h2>
                 <p className={selected.sourceAudit ? "provider-text" : undefined}>{findingSummarySentence(locale, {

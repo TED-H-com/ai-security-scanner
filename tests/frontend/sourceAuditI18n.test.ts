@@ -12,6 +12,7 @@ const sources = [
   "../../src/components/SourceAuditResults.tsx",
   "../../src/sourceAuditCoverageText.ts",
   "../../src/components/CombinedReportExport.tsx",
+  "../../src/components/PreviewBadge.tsx",
 ];
 
 type ParsedNode = {

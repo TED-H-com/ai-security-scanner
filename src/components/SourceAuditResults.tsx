@@ -1,5 +1,6 @@
 import { useI18n } from "../i18n";
 import type { SourceAuditReportWire } from "../sourceAuditTypes";
+import { PreviewBadge } from "./PreviewBadge";
 
 /** Provider data never enters a markup parser, URL attribute, or translation lookup. */
 export function ProviderValue({ value }: { value: unknown }) {
@@ -52,7 +53,7 @@ export function SourceAuditResults({ audits }: { audits: readonly SourceAuditRep
       ["Copied originals and digests", "複製的原始檔與摘要", audit.technical_detail.originals],
     ];
     return <section key={audit.task_id} className="section-block source-audit" aria-label={t("Source audit", "原始碼稽核")}>
-      <h2>{t("Source audit", "原始碼稽核")}</h2>
+      <h2>{t("Source audit", "原始碼稽核")} <PreviewBadge /></h2>
       <p>{t("Cloudflare source audit", "Cloudflare 原始碼稽核")}</p>
       {audit.outcome.state === "incomplete" && <>
         <p>{incomplete}</p>

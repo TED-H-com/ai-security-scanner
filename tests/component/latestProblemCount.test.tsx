@@ -3,6 +3,7 @@ import { afterEach, beforeEach, expect, test } from "vitest";
 
 import { I18nProvider, localeStorageKey, type Locale } from "../../src/i18n";
 import { en } from "../../src/i18n/locales/en";
+import { ja } from "../../src/i18n/locales/ja";
 import { zhTW } from "../../src/i18n/locales/zh-TW";
 import { latestProblemCount } from "../../src/latestProblemCount";
 import { CasesPage } from "../../src/pages/CasesPage";
@@ -129,3 +130,35 @@ test.each(["en", "zh-TW"] as const)("My scans shows the latest report's problem 
   expect(card?.className).toContain("metric-card--danger");
   expect(card?.textContent).not.toContain("32");
 });
+
+// An admitted source audit run, or an audit that did not finish, is marked Preview
+// beside the latest-run status and the problem count's run; an ordinary run is not.
+const previewWord = { en: "Preview", "zh-TW": "預覽", ja: "プレビュー" } as const;
+const allCatalogs = { en, "zh-TW": zhTW, ja } as const;
+const previewPills = (node: Element | null | undefined) => [...node?.querySelectorAll(".status-pill") ?? []]
+  .filter((pill) => !pill.querySelector(".status-pill__dot"));
+for (const locale of ["en", "zh-TW", "ja"] as const) {
+  for (const [kind, taskKind] of [["admitted audit", { kind: "agent_audit" }], ["unfinished audit", { kind: "agent_audit_failure" }], ["ordinary scan", { kind: "catalog_engine" }]] as const) {
+    test(`${locale}: My scans ${kind === "ordinary scan" ? "does not mark" : "marks"} an ${kind} run as Preview`, () => {
+      window.localStorage.setItem(localeStorageKey, locale);
+      const latest = scan("run-3", 3, "2026-10-06T02:00:00Z");
+      latest.engineRuns = [{ id: "task-1", engineId: "engine", engineName: "Engine", status: "completed", taskKind } as ScanRun["engineRuns"][number]];
+      const { container } = renderCases({ findingCount: 1, problemCountRun: latest, latestRun: latest, runs: [latest] });
+      const card = Array.from(container.querySelectorAll<HTMLElement>(".page-outcome-metrics .metric-card")).find(
+        (node) => node.querySelector(".metric-card__label")?.textContent === { ...findingsMetric, ja: "見つかった問題" }[locale],
+      );
+      const detail = card?.querySelector(".metric-card__detail");
+      const base = `${scanRunIdentityPresentation(latest, locale)} · ${allCatalogs[locale]["status.run.completed"]}`;
+      const hero = previewPills(container.querySelector(".current-case-hero__meta"));
+      if (kind === "ordinary scan") {
+        expect(detail?.textContent).toBe(base);
+        expect(detail?.querySelector(".status-pill")).toBeNull();
+        expect(hero).toHaveLength(0);
+      } else {
+        expect(detail?.textContent).toBe(`${base} ${previewWord[locale]}`);
+        expect(detail?.querySelector(".status-pill.status-pill--info")?.textContent).toBe(previewWord[locale]);
+        expect(hero.map((pill) => [pill.className.includes("status-pill--info"), pill.textContent])).toEqual([[true, previewWord[locale]]]);
+      }
+    });
+  }
+}

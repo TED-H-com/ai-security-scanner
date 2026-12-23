@@ -107,6 +107,9 @@ const MAX_MANAGED_RUNTIME_QUALIFICATION_REPORT_BYTES: u64 = 1024 * 1024;
 #[derive(Debug, clap::Parser)]
 #[command(name = "ai-security-scanner")]
 #[command(about = "Local-first security assessment casework CLI")]
+#[command(
+    after_help = "Commands marked Preview are outside the stable desktop workflow: https://github.com/TED-H-com/ai-security-scanner/blob/main/docs/release-model.md#preview-features"
+)]
 #[command(version)]
 struct Cli {
     /// Override the local application data directory.
@@ -145,7 +148,7 @@ struct Cli {
 enum Command {
     /// Inspect this binary's build identity without opening data or a runtime.
     BuildIdentity,
-    /// Validate provider documents without running an audit or importing findings.
+    /// Preview: coordinate host-led Cloudflare source audits and validate provider documents. Not used by the desktop app
     Provider {
         #[command(subcommand)]
         command: ProviderCommand,
@@ -219,28 +222,36 @@ enum Command {
         #[command(subcommand)]
         command: BootstrapCommand,
     },
-    /// Preview one native Strix vulnerabilities.json report without executing it.
+    /// Inspect one native Strix vulnerabilities.json report without executing it.
     ExternalReportPreview {
+        /// Path to the Strix vulnerabilities.json file to preview
         #[arg(long)]
         report: PathBuf,
     },
     /// Import up to sixteen previewed report bindings with bounded concurrent readers.
     ExternalReportImportBatch {
+        /// ID of the open case that contains the selected assets
         #[arg(long)]
         case_id: String,
+        /// Path to a JSON array of one to sixteen report, asset, target and hash bindings
         #[arg(long)]
         manifest: PathBuf,
     },
     /// Import findings from one previewed target into an existing project asset.
     ExternalReportImport {
+        /// ID of the open case that contains the selected asset
         #[arg(long)]
         case_id: String,
+        /// ID of the existing asset to associate with the findings
         #[arg(long)]
         asset_id: String,
+        /// Path to the previewed Strix vulnerabilities.json file
         #[arg(long)]
         report: PathBuf,
+        /// Exact target from the report preview whose findings to import
         #[arg(long)]
         upstream_target: String,
+        /// Report SHA-256 returned by external-report-preview
         #[arg(long)]
         source_sha256: String,
     },
@@ -250,6 +261,7 @@ enum Command {
 
 #[derive(Debug, Args)]
 struct ProductUninstallArgs {
+    /// Choose whether to also remove managed scan tools or all local app data
     #[arg(long, value_enum)]
     mode: ProductUninstallModeArg,
     /// Confirms that the package uninstaller, rather than this CLI, owns the
@@ -286,25 +298,37 @@ impl From<ProductUninstallModeArg> for ProductUninstallMode {
 
 #[derive(Debug, Subcommand)]
 enum CaseCommand {
+    /// Create and select a new assessment case
     Create(CreateCaseArgs),
+    /// List saved case summaries, most recently updated first
     List,
+    /// Show the full record for one case
     Show {
+        /// ID of the case to show
         case_id: String,
     },
+    /// Show the currently selected case, if any
     Selected,
+    /// Make a saved case the current selection
     Select {
+        /// ID of the case to select
         case_id: String,
     },
+    /// Clear the current case selection
     ClearSelection,
+    /// Mark a case as archived once all scans have ended
     Archive {
+        /// ID of the case to mark as archived
         case_id: String,
     },
     /// Inspect the exact artifact path before deleting a database record.
     DeletePlan {
+        /// ID of the case to inspect before deletion
         case_id: String,
     },
     /// Delete only the exact case database record; artifact files are retained.
     Delete {
+        /// ID of the case record to delete
         case_id: String,
         /// Must exactly match CASE_ID. This never deletes artifact files.
         #[arg(long)]
@@ -312,6 +336,7 @@ enum CaseCommand {
     },
     /// Delete the exact case artifact directory from a previously inspected plan.
     DeleteArtifacts {
+        /// ID of the deleted case from the artifact deletion plan
         case_id: String,
         /// Must exactly match the backend-generated path from `case delete-plan`.
         #[arg(long)]
@@ -320,7 +345,9 @@ enum CaseCommand {
         #[arg(long)]
         confirmation: String,
     },
+    /// List events recorded for a case
     Events {
+        /// ID of the case to list events for
         case_id: String,
     },
     /// Create or select a clearly labeled synthetic demonstration case.
@@ -329,11 +356,13 @@ enum CaseCommand {
 
 #[derive(Debug, Args)]
 struct CreateCaseArgs {
+    /// Title of the new case
     #[arg(long)]
     title: String,
     /// Optional company or team label. It never gates local work.
     #[arg(long)]
     organization: Option<String>,
+    /// Employee count range for the organization
     #[arg(long, default_value = "unknown")]
     employee_range: String,
     /// Comma-separated values: general, pii, phi, pci, financial, secrets, other.
@@ -347,6 +376,7 @@ struct CreateCaseArgs {
     /// Expected source kinds establish unknown coverage only; they do not connect anything.
     #[arg(long, value_enum, value_delimiter = ',')]
     source_kind: Vec<SourceKindArg>,
+    /// Notes to save with the case
     #[arg(long)]
     notes: Option<String>,
 }
@@ -374,14 +404,18 @@ impl From<AssessmentActivityArg> for AssessmentActivity {
 
 #[derive(Debug, Subcommand)]
 enum SourceCommand {
+    /// List the data sources recorded for a case
     List {
+        /// ID of the case to list sources for
         case_id: String,
     },
     /// Add a source or update a source that has no backend-owned artifact metadata.
     Upsert(SourceUpsertArgs),
     /// Parse a previously preserved, backend-owned connector artifact.
     Discover {
+        /// ID of the case containing the source
         case_id: String,
+        /// ID of the source with the saved snapshot to parse
         source_id: String,
     },
     /// Preserve and parse one explicitly selected provider-output snapshot.
@@ -397,25 +431,34 @@ enum SourceCommand {
 #[derive(Debug, Subcommand)]
 enum BootstrapCommand {
     /// List bounded cleanup summaries for one exact case.
-    CleanupList { case_id: String },
+    CleanupList {
+        /// ID of the case to list bootstrap cleanup records for
+        case_id: String,
+    },
     /// Show one cleanup summary without exposing resource IDs or endpoints.
     CleanupShow {
+        /// ID of the case containing the bootstrap operation
         case_id: String,
+        /// ID of the bootstrap operation to inspect
         operation_id: String,
     },
 }
 
 #[derive(Debug, Args)]
 struct SourceUpsertArgs {
+    /// ID of the case in which to add or update the source
     #[arg(long)]
     case_id: String,
     /// Existing source ID. Omit to add a source.
     #[arg(long)]
     source_id: Option<String>,
+    /// Type of data source to record
     #[arg(long, value_enum)]
     kind: SourceKindArg,
+    /// Display name for the source
     #[arg(long)]
     label: String,
+    /// Connection status to record for the source
     #[arg(long, value_enum, default_value_t = SourceStatusArg::NotConnected)]
     status: SourceStatusArg,
     /// Connected sources must remain read-only. Use `--read-only false` only for a disconnected draft.
@@ -425,8 +468,10 @@ struct SourceUpsertArgs {
 
 #[derive(Debug, Args)]
 struct SourceArtifactArgs {
+    /// ID of the case containing the source
     #[arg(long)]
     case_id: String,
+    /// ID of the connected read-only source for this snapshot
     #[arg(long)]
     source_id: String,
     /// Absolute path to a regular file explicitly selected by the user.
@@ -442,6 +487,7 @@ struct SourceArtifactArgs {
 
 #[derive(Debug, Args)]
 struct SourceAttachWorkspaceArgs {
+    /// ID of the case that will receive the folder snapshot
     #[arg(long)]
     case_id: String,
     /// User-facing repository or local-input identity shown in Review and Results.
@@ -450,14 +496,17 @@ struct SourceAttachWorkspaceArgs {
     /// Absolute path to a directory explicitly selected by the user.
     #[arg(long, value_name = "PATH")]
     path: PathBuf,
+    /// Type of content in the selected folder
     #[arg(long, value_enum)]
     profile: WorkspaceInputProfileArg,
 }
 
 #[derive(Debug, Args)]
 struct SourceRefreshWorkspaceArgs {
+    /// ID of the case containing the local asset
     #[arg(long)]
     case_id: String,
+    /// ID of the existing local asset to refresh
     #[arg(long)]
     asset_id: String,
     /// Absolute path to a directory explicitly selected by the user.
@@ -546,32 +595,47 @@ impl From<SourceStatusArg> for SourceConnectionStatus {
 
 #[derive(Debug, Subcommand)]
 enum ScopeCommand {
-    List { case_id: String },
+    /// Show the permissions granted and coverage recorded for a case
+    List {
+        /// ID of the case to inspect
+        case_id: String,
+    },
+    /// Grant specific permissions for one asset
     Approve(ScopeApproveArgs),
 }
 
 #[derive(Debug, Subcommand)]
 enum FindingCommand {
+    /// Show the history of finding status changes in a case
     History {
+        /// ID of the case to show finding history for
         case_id: String,
     },
+    /// Show active finding groups and their history
     Groups {
+        /// ID of the case to list finding groups for
         case_id: String,
     },
     /// Show which findings from different engines may describe one issue.
     /// Read-only: it proposes groups, it never creates one.
     Correlations {
+        /// ID of the case to check for related findings
         case_id: String,
     },
+    /// Group related findings for display without merging them
     Group(FindingGroupArgs),
+    /// Remove a group and keep its findings
     Ungroup(FindingUngroupArgs),
+    /// Change a finding's status and record the decision
     Update(FindingUpdateArgs),
 }
 
 #[derive(Debug, Args)]
 struct FindingGroupArgs {
+    /// ID of the case containing the findings
     #[arg(long)]
     case_id: String,
+    /// Title for the new finding group
     #[arg(long)]
     title: String,
     /// Two or more exact finding IDs. Grouping never merges or deletes them.
@@ -579,34 +643,45 @@ struct FindingGroupArgs {
     /// comma-delimited values have been expanded.
     #[arg(long, value_delimiter = ',', required = true)]
     finding_id: Vec<String>,
+    /// Reason for grouping these findings
     #[arg(long)]
     rationale: String,
+    /// Name or ID of the person creating the group
     #[arg(long)]
     grouped_by: String,
 }
 
 #[derive(Debug, Args)]
 struct FindingUngroupArgs {
+    /// ID of the case containing the group
     #[arg(long)]
     case_id: String,
+    /// ID of the active finding group to remove
     #[arg(long)]
     group_id: String,
+    /// Name or ID of the person removing the group
     #[arg(long)]
     removed_by: String,
+    /// Reason for removing the group
     #[arg(long)]
     reason: String,
 }
 
 #[derive(Debug, Args)]
 struct FindingUpdateArgs {
+    /// ID of the case containing the finding
     #[arg(long)]
     case_id: String,
+    /// ID of the finding to update
     #[arg(long)]
     finding_id: String,
+    /// New status for the finding
     #[arg(long, value_enum)]
     status: FindingStatusArg,
+    /// Name or ID of the person who made the decision
     #[arg(long)]
     decided_by: String,
+    /// Reason for the status change
     #[arg(long)]
     reason: String,
     /// RFC 3339 expiry; accepted only for false-positive decisions.
@@ -639,8 +714,10 @@ impl From<FindingStatusArg> for FindingStatus {
 
 #[derive(Debug, Args)]
 struct ScopeApproveArgs {
+    /// ID of the case containing the asset
     #[arg(long)]
     case_id: String,
+    /// ID of the asset covered by these permissions
     #[arg(long)]
     asset_id: String,
     /// Comma-separated, explicit permissions for this asset. The
@@ -662,6 +739,7 @@ struct ScopeApproveArgs {
     /// active-external-testing permissions.
     #[arg(long, value_name = "PATH")]
     external_scope: Option<PathBuf>,
+    /// Notes to save with the scope approval
     #[arg(long)]
     notes: Option<String>,
 }
@@ -704,17 +782,19 @@ impl From<PermissionArg> for ScanPermission {
 enum ScanCommand {
     /// Persist an immutable, credential-free dispatch plan. Does not execute it.
     Plan(ScanPlanArgs),
-    /// Own a foreground scan until its exact result is saved. Uses existing approved scope.
+    /// Preview: own a foreground scan until its exact result is saved. Uses existing approved scope
     Run(ForegroundScanArgs),
-    /// Reparse captured results or clean exact recorded resources after an owner has ended.
+    /// Preview: reparse captured results or clean exact recorded resources after an owner has ended
     Recover(ForegroundRecoveryArgs),
-    /// Request execution without accepting credentials on the command line.
+    /// Start is unavailable in the CLI. Use the desktop scan controls
     Start(ScanTransitionArgs),
     /// Persist a new plan tied to a terminal baseline. Does not execute it.
     RescanPlan(RescanPlanArgs),
     /// Read saved progress without migrations, recovery, or an execution-owner lease.
     Status(ScanStatusArgs),
+    /// Pause is unavailable in the CLI. Use the desktop scan controls
     Pause(ScanTransitionArgs),
+    /// Resume is unavailable in the CLI. Use the desktop scan controls
     Resume(ScanTransitionArgs),
     /// Request cancellation for a persisted plan whose engine runs are queued
     /// or not_executed, with no live status or recorded outcome. A recorded
@@ -730,6 +810,7 @@ struct ScanPlanArgs {
     /// Optional reviewed incident campaign, for example october-2026.
     #[arg(long)]
     campaign: Option<String>,
+    /// ID of the case to plan checks for
     #[arg(long)]
     case_id: String,
     /// Exact engine IDs. Omit to automatically plan every catalog engine
@@ -740,6 +821,7 @@ struct ScanPlanArgs {
 
 #[derive(Debug, Args)]
 struct ForegroundScanArgs {
+    /// ID of the case with approved scope to scan
     #[arg(long)]
     case_id: String,
     /// Remain the execution owner until the durable result or recovery obligation is saved.
@@ -748,6 +830,7 @@ struct ForegroundScanArgs {
     /// Exact engine IDs. Omit to use applicable checks within existing approved scope.
     #[arg(long, value_delimiter = ',')]
     engine: Vec<String>,
+    /// Reviewed incident campaign ID. Requires an explicit Trivy package check via --engine
     #[arg(long)]
     campaign: Option<String>,
     /// Emit progress records followed by one terminal envelope (the default).
@@ -760,10 +843,13 @@ struct ForegroundScanArgs {
 
 #[derive(Debug, Args)]
 struct ForegroundRecoveryArgs {
+    /// ID of the case containing the run to recover
     #[arg(long)]
     case_id: String,
+    /// ID of the saved scan run to recover
     #[arg(long)]
     run_id: String,
+    /// Remain the execution owner until the durable result or recovery obligation is saved
     #[arg(long, required = true)]
     wait: bool,
     /// Emit progress records followed by one terminal envelope (the default).
@@ -779,16 +865,20 @@ struct RescanPlanArgs {
     /// Optional reviewed incident campaign, for example october-2026.
     #[arg(long)]
     campaign: Option<String>,
+    /// ID of the case containing the baseline run
     #[arg(long)]
     case_id: String,
+    /// ID of the finished run to use as the baseline
     #[arg(long)]
     baseline_run_id: String,
+    /// Exact engine IDs. Omit to reuse the baseline selection
     #[arg(long, value_delimiter = ',')]
     engine: Vec<String>,
 }
 
 #[derive(Debug, Args)]
 struct ScanStatusArgs {
+    /// ID of the case whose saved progress to inspect
     #[arg(long)]
     case_id: String,
     /// Omit to inspect all runs in the case.
@@ -798,20 +888,26 @@ struct ScanStatusArgs {
 
 #[derive(Debug, Args)]
 struct ScanTransitionArgs {
+    /// ID of the case containing the scan run
     #[arg(long)]
     case_id: String,
+    /// ID of the scan run to control
     #[arg(long)]
     run_id: String,
 }
 
 #[derive(Debug, Subcommand)]
 enum ExportCommand {
+    /// Export a finished scan run to a new local file
     Create(ExportCreateArgs),
     /// Combine explicitly selected finished reports without running new checks.
     Combine(ExportCombineArgs),
+    /// Verify a saved export or a received signed case bundle
     Verify {
+        /// ID of the case containing the saved export
         #[arg(long)]
         case_id: Option<String>,
+        /// ID of the saved export to verify with --case-id
         #[arg(long)]
         export_id: Option<String>,
         /// Verify a received signed `.case.tar.gz` without a local case record.
@@ -819,10 +915,12 @@ enum ExportCommand {
         #[arg(long)]
         path: Option<PathBuf>,
     },
+    /// Manage the local signing identity for case bundles
     Identity {
         #[command(subcommand)]
         command: ExportIdentityCommand,
     },
+    /// List available export formats and which ones are signed
     Formats,
 }
 
@@ -832,6 +930,7 @@ enum ExportIdentityCommand {
     Show,
     /// Replace a private key only after its exact recorded key ID is confirmed lost.
     RotateAfterKeyLoss {
+        /// Exact recorded ID of the signing key you confirm is lost
         #[arg(long)]
         acknowledge_lost_key_id: String,
     },
@@ -842,23 +941,28 @@ struct ExportCombineArgs {
     /// Include original files; oversized attachments use a private full-case archive.
     #[arg(long, requires_all = ["acknowledge_sensitive_raw_artifacts", "acknowledge_sensitive_data"])]
     include_raw_artifacts: bool,
+    /// Confirm that --include-raw-artifacts may add original files with sensitive data to the combined report
     #[arg(long)]
     acknowledge_sensitive_raw_artifacts: bool,
     /// Allow a private archive containing the complete case and all recorded evidence if needed.
     #[arg(long)]
     acknowledge_sensitive_data: bool,
+    /// ID of the case containing the runs to combine
     #[arg(long)]
     case_id: String,
     /// Two to sixteen explicit source run IDs, separated by commas or repeated.
     #[arg(long, value_delimiter = ',', required = true)]
     run_id: Vec<String>,
+    /// File format for the combined report
     #[arg(long, value_enum)]
     format: CombinedExportFormatArg,
     /// Explicit local output filename. Existing files are never overwritten.
     #[arg(long)]
     destination: PathBuf,
+    /// Redaction level for the combined report
     #[arg(long, value_enum, default_value_t = RedactionArg::Standard)]
     redaction: RedactionArg,
+    /// Language for the combined HTML report
     #[arg(long, value_enum, default_value_t = ReportLocaleArg::En)]
     locale: ReportLocaleArg,
 }
@@ -871,15 +975,19 @@ enum CombinedExportFormatArg {
 
 #[derive(Debug, Args)]
 struct ExportCreateArgs {
+    /// ID of the case to export
     #[arg(long)]
     case_id: String,
+    /// ID of the finished scan run to export
     #[arg(long)]
     run_id: String,
+    /// File format for the export
     #[arg(long, value_enum)]
     format: ExportFormatArg,
     /// Explicit local output filename. Existing files are never overwritten.
     #[arg(long)]
     destination: PathBuf,
+    /// Redaction level for the export
     #[arg(long, value_enum, default_value_t = RedactionArg::Standard)]
     redaction: RedactionArg,
     /// Readable HTML presentation locale. Canonical scan facts stay unchanged.
@@ -888,7 +996,7 @@ struct ExportCreateArgs {
     /// HTML or bundle. Attach original files, which may contain sensitive data.
     #[arg(long, requires = "acknowledge_sensitive_raw_artifacts")]
     include_raw_artifacts: bool,
-    /// Explicit acknowledgement required with --include-raw-artifacts.
+    /// Confirm that --include-raw-artifacts may add original files with sensitive data to the export
     #[arg(long)]
     acknowledge_sensitive_raw_artifacts: bool,
 }
@@ -899,6 +1007,7 @@ enum ArchiveCommand {
     Create(ArchiveCreateArgs),
     /// Verify all bytes and references without opening a workspace or runtime.
     Verify {
+        /// Path to the case archive to verify
         #[arg(long)]
         archive: PathBuf,
     },
@@ -910,8 +1019,10 @@ enum ArchiveCommand {
 
 #[derive(Debug, Args)]
 struct ArchiveCreateArgs {
+    /// ID of the case to save in the archive
     #[arg(long)]
     case_id: String,
+    /// Path for the new private archive file
     #[arg(long)]
     destination: PathBuf,
     /// Archives contain unredacted case context and all recorded raw evidence.
@@ -930,16 +1041,20 @@ struct ArchiveCreateArgs {
 
 #[derive(Debug, Args)]
 struct ArchiveRestorePreviewArgs {
+    /// Path to the case archive to inspect
     #[arg(long)]
     archive: PathBuf,
+    /// Proposed path for the new workspace directory
     #[arg(long)]
     destination: PathBuf,
 }
 
 #[derive(Debug, Args)]
 struct ArchiveRestoreArgs {
+    /// Path to the case archive to restore
     #[arg(long)]
     archive: PathBuf,
+    /// Path for the new workspace directory
     #[arg(long)]
     destination: PathBuf,
     /// Restore private case context, selected source files and raw evidence locally.
@@ -953,6 +1068,7 @@ enum ReportCommand {
     Snapshot(ReportSnapshotArgs),
     /// Verify saved bytes and report whether this core can replay the snapshot.
     Inspect {
+        /// Path to the saved report snapshot to inspect
         #[arg(long)]
         snapshot: PathBuf,
     },
@@ -964,6 +1080,7 @@ enum ReportCommand {
 
 #[derive(Debug, Args)]
 struct ReportSnapshotArgs {
+    /// ID of the case containing the selected runs
     #[arg(long)]
     case_id: String,
     /// One source, or two to sixteen ordered sources separated by commas or repeated.
@@ -975,22 +1092,29 @@ struct ReportSnapshotArgs {
     /// Snapshots retain unredacted local case context even when report output is redacted.
     #[arg(long, required = true)]
     acknowledge_private_context: bool,
+    /// Redaction level for the saved report
     #[arg(long, value_enum, default_value_t = RedactionArg::Standard)]
     redaction: RedactionArg,
+    /// Language for the saved HTML report
     #[arg(long, value_enum, default_value_t = ReportLocaleArg::En)]
     locale: ReportLocaleArg,
+    /// Attach original files from the selected runs to the HTML report
     #[arg(long, requires = "acknowledge_sensitive_raw_artifacts")]
     include_raw_artifacts: bool,
+    /// Confirm that --include-raw-artifacts may add original files with sensitive data to the snapshot
     #[arg(long)]
     acknowledge_sensitive_raw_artifacts: bool,
 }
 
 #[derive(Debug, Args)]
 struct ReportSavedDocumentArgs {
+    /// Path to the saved report snapshot
     #[arg(long)]
     snapshot: PathBuf,
+    /// File format for the report
     #[arg(long, value_enum)]
     format: CombinedExportFormatArg,
+    /// Path for the new private report file
     #[arg(long)]
     destination: PathBuf,
 }
@@ -1051,26 +1175,34 @@ impl From<ReportLocaleArg> for ReportLocale {
 
 #[derive(Debug, Args)]
 struct CompareArgs {
+    /// ID of the case containing both scan runs
     #[arg(long)]
     case_id: String,
+    /// ID of the scan run to use as the baseline
     #[arg(long)]
     baseline_run_id: String,
+    /// ID of the scan run to compare against the baseline
     #[arg(long)]
     current_run_id: String,
 }
 
 #[derive(Debug, Subcommand)]
 enum EngineCommand {
+    /// List scanner engines and their readiness to run
     List,
     /// Backward-compatible manifest inspection command.
     Show {
+        /// ID of the engine to inspect
         engine_id: String,
     },
+    /// Show one engine's manifest and readiness to run
     Inspect {
+        /// ID of the engine to inspect
         engine_id: String,
     },
     /// Retrieve one immutable image only when its manifest is release-approved.
     Install {
+        /// ID of the engine to retrieve a pinned image for
         engine_id: String,
     },
 }
@@ -1088,15 +1220,19 @@ enum RuntimeCommand {
     Inspect(RuntimeInspectArgs),
     /// Show exact runtime containers and managed networks requiring cleanup for one run.
     CleanupPlan {
+        /// ID of the case containing the scan run
         #[arg(long)]
         case_id: String,
+        /// ID of the scan run to check for pending cleanup
         #[arg(long)]
         run_id: String,
     },
     /// Reconcile only resources named by stored, provenance-bound cleanup checkpoints.
     Cleanup {
+        /// ID of the case containing the scan run
         #[arg(long)]
         case_id: String,
+        /// ID of the scan run to clean up
         #[arg(long)]
         run_id: String,
         /// Must exactly match RUN_ID.
@@ -2380,6 +2516,7 @@ fn build_identity() -> Value {
 
 #[derive(Debug, Subcommand)]
 enum ProviderCommand {
+    /// Preview: prepare, seal, admit and inspect host-led Cloudflare source audits
     Cloudflare {
         #[command(subcommand)]
         command: CloudflareCommand,
@@ -2390,103 +2527,155 @@ enum ProviderCommand {
 enum CloudflareCommand {
     /// Permanently end an unsealed audit while preserving recorded custody.
     Terminate {
+        /// Path to the JSON request to terminate the audit
         #[arg(long)]
         request: PathBuf,
     },
     /// Record audit preparation without invoking a model or target code.
     Prepare {
+        /// Path to the audit preparation request in JSON
         #[arg(long)]
         request: PathBuf,
     },
     /// Record assignment issuance or interruption without launching work.
     Checkpoint {
+        /// Path to the JSON request to record an assignment checkpoint
         #[arg(long)]
         request: PathBuf,
     },
     /// Validate captured terminal bytes without recording or sealing.
     Validate {
+        /// Path to the JSON request to validate captured audit output
         #[arg(long)]
         request: PathBuf,
     },
     /// Seal validated captured bytes and commit workflow-recorded provenance.
     Finalize {
+        /// Path to the JSON request to finalize the audit
         #[arg(long)]
         request: PathBuf,
     },
     /// Admit a verified sealed audit into its existing case.
     Admit {
+        /// Path to the JSON request to admit the sealed audit
         #[arg(long)]
         request: PathBuf,
     },
     /// Read a historical audit preparation and its descriptor without a writer lease.
+    #[command(mut_args(|arg| match arg.get_id().as_str() {
+        "case_id" => arg.help("ID of the case containing the audit"),
+        "session_id" => arg.help("Look up the audit by session ID"),
+        "prepare_request_id" => arg.help("Look up the audit by preparation request ID"),
+        _ => arg,
+    }))]
     Status(cloudflare_audit::StatusArgs),
     /// Recover exact captured document or assignment bytes to a new private file.
+    #[command(mut_args(|arg| match arg.get_id().as_str() {
+        "case_id" => arg.help("ID of the case containing the audit"),
+        "session_id" => arg.help("ID of the audit session containing the capture"),
+        "document" => arg.help("Captured document name to retrieve with --revision"),
+        "revision" => arg.help("Positive revision number of the selected document"),
+        "assignment_id" => arg.help("Retrieve a captured assignment by ID instead of a document"),
+        "destination" => arg.help("Path for the new private file"),
+        "expected_sha256" => arg.help("Require the captured bytes to match this SHA-256"),
+        "expected_head_sha256" => arg.help("Require the current audit record head to match this SHA-256"),
+        _ => arg,
+    }))]
     RetrieveCaptured(cloudflare_audit::RetrieveArgs),
     /// Fully verify a sealed audit offline against stored custody records.
     InspectSealed {
+        /// ID of the case containing the sealed audit
         #[arg(long)]
         case_id: String,
+        /// ID of the sealed audit session to verify
         #[arg(long)]
         session_id: String,
     },
     /// Prepare a policy-filtered view from an approved frozen repository.
+    #[command(mut_args(|arg| match arg.get_id().as_str() {
+        "case_id" => arg.help("ID of the case containing the repository"),
+        "asset_id" => arg.help("ID of the approved repository asset"),
+        "expected_snapshot_sha256" => arg.help("Required SHA-256 of the frozen snapshot manifest"),
+        "request_id" => arg.help("ID for this preparation request. Reuse it to retry the same request"),
+        "confirmed_by" => arg.help("Required name of the person confirming model processing, recorded as given and not verified"),
+        _ => arg,
+    }))]
     PrepareSourceView(source_view::PrepareArgs),
     /// Verify a source view offline without acquiring a writer lease.
     InspectSourceView {
+        /// Path to the source view directory containing view.json and tree
         #[arg(long)]
         input: PathBuf,
+        /// Require view.json to match this SHA-256
         #[arg(long)]
         expected_manifest_sha256: Option<String>,
+        /// Path to the original snapshot directory to replay the filtering policy
         #[arg(long)]
         canonical_payload: Option<PathBuf>,
     },
     /// Read one historical preparation receipt without acquiring a writer lease.
     SourceViewStatus {
+        /// ID of the case containing the source view receipt
         #[arg(long)]
         case_id: String,
+        /// Request ID used with prepare-source-view
         #[arg(long)]
         request_id: String,
     },
     /// Preserve validated original files and source view in a new private directory.
     RetainBundle {
+        /// Path to the audit bundle directory containing provider-manifest.json
         #[arg(long)]
         bundle: PathBuf,
+        /// Path to the source tree referenced by the bundle
         #[arg(long)]
         source_view: PathBuf,
+        /// Bundle SHA-256 returned by validate-bundle
         #[arg(long)]
         expected_bundle_sha256: String,
+        /// Path for the new private directory
         #[arg(long)]
         destination: PathBuf,
     },
     /// Verify saved bytes offline without starting Node or a scanner runtime.
     InspectRetained {
+        /// Path to the saved directory containing retention.json
         #[arg(long)]
         input: PathBuf,
+        /// Require retention.json to match this SHA-256
         #[arg(long)]
         expected_retention_sha256: Option<String>,
     },
     /// Retrieve one indexed saved member without overwriting an existing file.
     RetrieveRetained {
+        /// Path to the saved directory containing retention.json
         #[arg(long)]
         input: PathBuf,
+        /// Required SHA-256 of retention.json
         #[arg(long)]
         expected_retention_sha256: String,
+        /// Exact relative path of the member in the retention index
         #[arg(long)]
         member: String,
+        /// Path for the new file
         #[arg(long)]
         destination: PathBuf,
     },
     /// Cross-check a reported bundle and explicit source view without importing it.
     ValidateBundle {
+        /// Path to the audit bundle directory containing provider-manifest.json
         #[arg(long)]
         bundle: PathBuf,
+        /// Path to the source tree referenced by the bundle
         #[arg(long)]
         source_view: PathBuf,
     },
     /// Check one native document; this does not admit a completed audit bundle.
     ValidateDocument {
+        /// Type of Cloudflare document to validate
         #[arg(long, value_enum)]
         document: CloudflareDocumentKind,
+        /// Path to the native JSON document
         #[arg(long)]
         input: PathBuf,
     },
@@ -7272,6 +7461,63 @@ mod tests {
     #[test]
     fn complete_command_tree_is_valid() {
         Cli::command().debug_assert();
+    }
+
+    #[test]
+    fn command_help_is_complete_and_marks_preview_routes() {
+        let mut cli = Cli::command();
+        cli.build();
+        assert!(
+            cli.get_after_help()
+                .is_some_and(|help| help.to_string().contains("#preview-features"))
+        );
+        let mut previews = BTreeSet::from([
+            "provider",
+            "provider cloudflare",
+            "scan run",
+            "scan recover",
+        ]);
+        let mut pending = vec![(String::new(), &cli)];
+        while let Some((path, command)) = pending.pop() {
+            let about = command
+                .get_about()
+                .map(ToString::to_string)
+                .unwrap_or_default();
+            assert!(!about.trim().is_empty(), "missing description for {path}");
+            assert_eq!(
+                about.starts_with("Preview: "),
+                previews.remove(path.as_str()),
+                "unexpected Preview label for {path}"
+            );
+            for arg in command.get_arguments() {
+                // Global options are checked once, where the root defines them.
+                if (arg.is_global_set() && !path.is_empty())
+                    || arg.is_hide_set()
+                    || matches!(arg.get_action(), ArgAction::Help | ArgAction::Version)
+                {
+                    continue;
+                }
+                assert!(
+                    arg.get_help()
+                        .is_some_and(|help| !help.to_string().trim().is_empty()),
+                    "missing help for {path} {}",
+                    arg.get_id()
+                );
+            }
+            for subcommand in command.get_subcommands() {
+                let name = subcommand.get_name();
+                if name == "help" {
+                    continue;
+                }
+                let child_path = if path.is_empty() {
+                    name.to_owned()
+                } else {
+                    format!("{path} {name}")
+                };
+                pending.push((child_path, subcommand));
+            }
+        }
+        assert!(previews.is_empty(), "missing Preview routes: {previews:?}");
     }
 
     #[cfg(feature = "installer-runtime-cache")]

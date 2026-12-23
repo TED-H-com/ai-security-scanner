@@ -120,3 +120,31 @@ for (const locale of ["en", "zh-TW"]) test(`${locale}: both failure endings are 
     locale: locale === "en" ? "en" : "zh-Hant", format: "html", redactSensitiveValues: true }));
   localStorage.clear();
 });
+
+for (const locale of ["en", "zh-TW", "ja"] as const) test(`${locale}: admitted audit and failure rows carry the Preview badge and scanner rows do not`, async () => {
+  const { localeStorageKey } = await import("../../src/i18n");
+  const { auditRun } = await import("../support/sourceAudit");
+  const { failureRun } = await import("../support/auditFailure");
+  localStorage.setItem(localeStorageKey, locale);
+  const imported = run("imported", 6, "partial");
+  imported.engineRuns = [{ taskKind: { kind: "external_report_import", sourceFormat: "strix-vulnerabilities-json/v1",
+    sourceSha256: "a".repeat(64) } }] as EngineRun[];
+  const runs = [{ ...auditRun(), sequence: 1 }, { ...failureRun("blocked"), id: "blocked-run", sequence: 3 },
+    { ...failureRun("terminated"), id: "terminated-run", sequence: 4 }, run("saved", 5), imported];
+  const { container } = render(<I18nProvider><CombinedReportExport caseId="case-1" runs={runs} nativeMode /></I18nProvider>);
+  fireEvent.click(container.querySelector('summary')!);
+  const name = (sequence: number) => locale === "zh-TW" ? `第 ${sequence} 次掃描` : `Scan ${sequence}`;
+  const strongs = [...container.querySelectorAll('.scope-mode-card strong')];
+  expect(strongs).toHaveLength(5);
+  const row = (sequence: number) => strongs.find((strong) => strong.firstChild?.textContent === name(sequence))!;
+  for (const sequence of [1, 3, 4]) {
+    expect(row(sequence).querySelector(':scope > .status-pill.status-pill--info')?.textContent)
+      .toBe({ en: "Preview", "zh-TW": "預覽", ja: "プレビュー" }[locale]);
+    expect(row(sequence).querySelector('.status-pill__dot')).toBeNull();
+  }
+  for (const sequence of [5, 6]) {
+    expect(row(sequence)).toBeTruthy();
+    expect(row(sequence).querySelector('.status-pill')).toBeNull();
+  }
+  localStorage.clear();
+});
