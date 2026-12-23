@@ -2445,64 +2445,7 @@ impl ManagedCommandProcessTree {
 
     fn start(&self, child: &Child) -> io::Result<()> {
         #[cfg(windows)]
-        {
-            use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
-            use windows_sys::Win32::Foundation::{ERROR_NO_MORE_FILES, INVALID_HANDLE_VALUE};
-            use windows_sys::Win32::System::Diagnostics::ToolHelp::{
-                CreateToolhelp32Snapshot, TH32CS_SNAPTHREAD, THREADENTRY32, Thread32First,
-                Thread32Next,
-            };
-            use windows_sys::Win32::System::Threading::{
-                OpenThread, ResumeThread, THREAD_SUSPEND_RESUME,
-            };
-
-            let raw_snapshot = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0) };
-            if raw_snapshot == INVALID_HANDLE_VALUE {
-                return Err(io::Error::last_os_error());
-            }
-            let snapshot = unsafe { OwnedHandle::from_raw_handle(raw_snapshot.cast()) };
-            let mut entry = THREADENTRY32 {
-                dwSize: std::mem::size_of::<THREADENTRY32>() as u32,
-                ..THREADENTRY32::default()
-            };
-            if unsafe { Thread32First(snapshot.as_raw_handle().cast(), &mut entry) } == 0 {
-                return Err(io::Error::last_os_error());
-            }
-            let mut primary_thread = None;
-            loop {
-                if entry.th32OwnerProcessID == child.id()
-                    && primary_thread.replace(entry.th32ThreadID).is_some()
-                {
-                    return Err(io::Error::other(
-                        "managed runtime suspended child had more than one initial thread",
-                    ));
-                }
-                if unsafe { Thread32Next(snapshot.as_raw_handle().cast(), &mut entry) } == 0 {
-                    let error = io::Error::last_os_error();
-                    if error.raw_os_error() == Some(ERROR_NO_MORE_FILES as i32) {
-                        break;
-                    }
-                    return Err(error);
-                }
-            }
-            let primary_thread = primary_thread.ok_or_else(|| {
-                io::Error::other("managed runtime suspended child primary thread was unavailable")
-            })?;
-            let raw_thread = unsafe { OpenThread(THREAD_SUSPEND_RESUME, 0, primary_thread) };
-            if raw_thread.is_null() {
-                return Err(io::Error::last_os_error());
-            }
-            let thread = unsafe { OwnedHandle::from_raw_handle(raw_thread.cast()) };
-            let previous_suspend_count = unsafe { ResumeThread(thread.as_raw_handle().cast()) };
-            if previous_suspend_count == u32::MAX {
-                return Err(io::Error::last_os_error());
-            }
-            if previous_suspend_count != 1 {
-                return Err(io::Error::other(format!(
-                    "managed runtime child had unexpected suspend count {previous_suspend_count}"
-                )));
-            }
-        }
+        resume_suspended_child(child, "managed runtime")?;
         #[cfg(not(windows))]
         let _ = child;
         Ok(())
@@ -2596,6 +2539,70 @@ impl Drop for ManagedCommandProcessTree {
             }
         }
     }
+}
+
+/// Resumes the single initial thread of a child created with `CREATE_SUSPENDED`.
+///
+/// Callers join the child to its containment job first, so the child cannot
+/// start a descendant outside that job. `subject` names the caller in refusals.
+#[cfg(windows)]
+pub(crate) fn resume_suspended_child(child: &Child, subject: &str) -> io::Result<()> {
+    use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
+    use windows_sys::Win32::Foundation::{ERROR_NO_MORE_FILES, INVALID_HANDLE_VALUE};
+    use windows_sys::Win32::System::Diagnostics::ToolHelp::{
+        CreateToolhelp32Snapshot, TH32CS_SNAPTHREAD, THREADENTRY32, Thread32First, Thread32Next,
+    };
+    use windows_sys::Win32::System::Threading::{OpenThread, ResumeThread, THREAD_SUSPEND_RESUME};
+
+    let raw_snapshot = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0) };
+    if raw_snapshot == INVALID_HANDLE_VALUE {
+        return Err(io::Error::last_os_error());
+    }
+    let snapshot = unsafe { OwnedHandle::from_raw_handle(raw_snapshot.cast()) };
+    let mut entry = THREADENTRY32 {
+        dwSize: std::mem::size_of::<THREADENTRY32>() as u32,
+        ..THREADENTRY32::default()
+    };
+    if unsafe { Thread32First(snapshot.as_raw_handle().cast(), &mut entry) } == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    let mut primary_thread = None;
+    loop {
+        if entry.th32OwnerProcessID == child.id()
+            && primary_thread.replace(entry.th32ThreadID).is_some()
+        {
+            return Err(io::Error::other(format!(
+                "{subject} suspended child had more than one initial thread"
+            )));
+        }
+        if unsafe { Thread32Next(snapshot.as_raw_handle().cast(), &mut entry) } == 0 {
+            let error = io::Error::last_os_error();
+            if error.raw_os_error() == Some(ERROR_NO_MORE_FILES as i32) {
+                break;
+            }
+            return Err(error);
+        }
+    }
+    let primary_thread = primary_thread.ok_or_else(|| {
+        io::Error::other(format!(
+            "{subject} suspended child primary thread was unavailable"
+        ))
+    })?;
+    let raw_thread = unsafe { OpenThread(THREAD_SUSPEND_RESUME, 0, primary_thread) };
+    if raw_thread.is_null() {
+        return Err(io::Error::last_os_error());
+    }
+    let thread = unsafe { OwnedHandle::from_raw_handle(raw_thread.cast()) };
+    let previous_suspend_count = unsafe { ResumeThread(thread.as_raw_handle().cast()) };
+    if previous_suspend_count == u32::MAX {
+        return Err(io::Error::last_os_error());
+    }
+    if previous_suspend_count != 1 {
+        return Err(io::Error::other(format!(
+            "{subject} child had unexpected suspend count {previous_suspend_count}"
+        )));
+    }
+    Ok(())
 }
 
 trait ManagedArtifactDownloader: Send + Sync {
