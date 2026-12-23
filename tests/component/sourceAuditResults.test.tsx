@@ -320,6 +320,57 @@ for (const locale of ["en", "zh-TW", "ja"] as const) {
     expect(members).toHaveLength(2);
     for (const member of members) expect(badgeIn(member.querySelector(".tag-row"))).toBe(preview);
   });
+
+  test(`${locale}: a problem group led by a scanner finding with an audit member carries the Preview badge`, () => {
+    localStorage.setItem(localeStorageKey, locale);
+    const report = mixedReport();
+    report.problemGroups = [{ groupId: "mixed-group", ruleVersion: "code-location-1", kind: "code_weakness", title: "Scanner title",
+      targetAssetId: "asset-status", representativeFindingId: "scanner-one", findingIds: ["scanner-one", "confirmed-one"] }];
+    const { container } = showMixed(report, "scanner-one");
+    const cards = [...container.querySelectorAll(".priority-card")].filter((card) => card.querySelector(".priority-card__count"));
+    expect(cards).toHaveLength(1);
+    expect(badgeIn(cards[0]!.querySelector(".priority-card__status"))).toBe(preview);
+    const rows = [...container.querySelectorAll(".finding-row")].filter((row) => row.querySelector(".finding-row__count"));
+    expect(rows).toHaveLength(1);
+    expect(badgeIn(rows[0]!.querySelector(".finding-row__top"))).toBe(preview);
+  });
+
+  test(`${locale}: the asset board, affected assets and case groups mark audit content as Preview`, () => {
+    localStorage.setItem(localeStorageKey, locale);
+    const report = mixedReport();
+    const { container } = render(<I18nProvider><FindingsPage
+      report={report} selectedRunId={report.runId} findings={[]} findingGroupEvents={[]} runs={[mixedRun()]}
+      findingGroups={[{ id: "case-group", caseId: report.caseId, title: "Case group", findingIds: ["confirmed-one", "scanner-one"],
+        rationale: "Same owner", groupedBy: "Owner", createdAt: "2026-11-12T00:02:00Z" }]}
+      focusedFindingId="confirmed-one" workflowEvents={[]} busy={false}
+      onUpdateWorkflow={async () => true} onGroupFindings={async () => true} onUngroupFindings={async () => {}}
+      onOpenCoverage={vi.fn()} onOpenProgress={vi.fn()} onOpenExport={vi.fn()}
+    /></I18nProvider>);
+    // The audit is incomplete for this asset, so its row adds the audit continuation.
+    expect(badgeIn(container.querySelector(".asset-result-row__outcome > span"))).toBe(preview);
+    // Report order puts the audit finding first, so it is the asset's top issue.
+    expect(badgeIn(container.querySelector(".affected-asset-row__identity small"))).toBe(preview);
+    const lists = [
+      container.querySelector("section[aria-labelledby='finding-groups-title']"),
+      container.querySelector("#finding-group-management-title")?.closest("details"),
+    ];
+    for (const list of lists) {
+      const items = [...list?.querySelectorAll(".detail-list > li") ?? []];
+      expect(items).toHaveLength(2);
+      expect(badgeIn(items.find((li) => li.textContent?.includes("Confirmed native title")))).toBe(preview);
+      expect(items.find((li) => li.textContent?.includes("Scanner title"))?.querySelector(".status-pill--info")).toBeNull();
+    }
+  });
+
+  test(`${locale}: the asset board shows no Preview badge when the audit left nothing to continue`, () => {
+    localStorage.setItem(localeStorageKey, locale);
+    const report = mixedReport();
+    report.actual.checks = report.actual.checks.map((check) => check.taskId === "audit-task" ? { ...check, status: "tested_complete" as const } : check);
+    report.coverageGaps = report.coverageGaps.filter((gap) => gap.taskId !== "audit-task");
+    const { container } = showMixed(report, "confirmed-one");
+    expect(container.querySelector(".asset-result-row__outcome > span")?.textContent).toBeTruthy();
+    expect(container.querySelector(".asset-result-row__outcome .status-pill--info")).toBeNull();
+  });
 }
 
 // Run-level places: Progress run rows and task rows, and the Results run selector.

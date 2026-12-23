@@ -1397,6 +1397,8 @@ function AssetResultBoard({
     const otherIncomplete = checks.some((check) => !auditTask(check.taskId) && !check.outcome && check.status !== "tested_complete")
       || gaps.some((gap) => !auditTask(gap.taskId) && !checks.some((check) => check.taskId === gap.taskId && check.outcome) && gap.class !== "record_note" && !["excluded", "manual_review"].includes(gap.kind));
     const auditContinuation = coverageGapProse(locale, "Continue the source audit from the listed paths.");
+    // A recorded next action taken from an audit gap is audit text too; both carry the Preview badge.
+    const auditAction = recordedNextAction !== undefined && auditTask(actionGap?.taskId);
     const presentation = (() => {
       switch (status) {
         case "problems_found":
@@ -1412,6 +1414,7 @@ function AssetResultBoard({
               auditIncomplete ? auditContinuation : undefined,
               hasIncompleteEvidence && (!auditIncomplete || otherIncomplete) ? text(copy.assetProblemIncomplete) : undefined,
             ].filter((value): value is string => Boolean(value)).join(" "),
+            preview: auditIncomplete,
             control: hasIncompleteEvidence && (!(auditIncomplete || auditFailure) || otherIncomplete)
               ? { destination: "progress" as const }
               : undefined,
@@ -1427,6 +1430,7 @@ function AssetResultBoard({
               { count: formatNumber(completedSecurityChecks.length) },
             ),
             prose: recordedNextAction ?? text(copy.assetNoProblemAction),
+            preview: auditAction,
             control: { destination: "scope" as const },
           };
         case "incomplete_failed": {
@@ -1438,6 +1442,7 @@ function AssetResultBoard({
             tone: "warning",
             summary: text(copy.assetIncompleteSummary),
             prose: action,
+            preview: auditIncomplete || auditAction,
             control: destination ? { destination } : undefined,
           };
         }
@@ -1449,6 +1454,7 @@ function AssetResultBoard({
             tone: "neutral",
             summary: text(copy.assetNotTestedSummary),
             prose: action,
+            preview: auditAction,
             control: destination ? { destination } : undefined,
           };
         }
@@ -1493,7 +1499,7 @@ function AssetResultBoard({
             <StatusPill label={presentation.label} tone={presentation.tone} />
             <div className="asset-result-row__outcome">
               <strong>{presentation.summary}</strong>
-              {presentation.prose ? <span>{presentation.prose}</span> : null}
+              {presentation.prose ? <span>{presentation.prose}{presentation.preview && <> <PreviewBadge /></>}</span> : null}
               {presentation.control ? (
                 <button
                   type="button"
@@ -2343,9 +2349,11 @@ function BeginnerReportOverview({ report, run }: { report: BeginnerMasterReport;
                 report.findings.filter((finding) => finding.findingId === id))])
               : [];
             const locationLine = locations.length > 0 ? stepLocationLine(locations) : undefined;
+            const auditDerived = isSourceAuditFinding(lead) || auditTask(step.taskId)
+              || (step.alsoResolves ?? []).some((id) => isSourceAuditFinding(report.findings.find((finding) => finding.findingId === id)));
             return (
               <li className={lead?.sourceAudit ? "provider-text" : undefined} key={`${step.code}-${step.findingId ?? step.taskId ?? index}`}>
-                <strong>{nextStepActionText(step)}{(isSourceAuditFinding(lead) || auditTask(step.taskId)) && <> <PreviewBadge /></>}</strong>
+                <strong>{nextStepActionText(step)}{auditDerived && <> <PreviewBadge /></>}</strong>
                 {closes.length > 0 && <span>{closes.join(inlineSeparator)}</span>}
                 {headline && (
                   <span>{covers > 1
@@ -2655,8 +2663,9 @@ export function FindingsPage({
       highestSeverity: Severity;
       topFindingId: string;
       topFindingTitle: string;
+      topFindingSourceAudit: boolean;
     }>();
-    for (const {finding, group} of activeProblems) {
+    for (const {finding, group, members} of activeProblems) {
       const assetIds = finding.assetIds?.length ? finding.assetIds : [finding.assetId];
       for (const assetId of new Set(assetIds)) {
         const existing = summaries.get(assetId);
@@ -2681,6 +2690,7 @@ export function FindingsPage({
           highestSeverity: finding.severity,
           topFindingId: finding.id,
           topFindingTitle: group ? problemGroupTitle(group, locale) : findingHeadline(locale, finding.title, finding.family),
+          topFindingSourceAudit: isSourceAuditFinding(finding) || members.some(isSourceAuditFinding),
         });
       }
     }
@@ -3368,7 +3378,7 @@ export function FindingsPage({
                   <span className="affected-asset-row__identity">
                     <strong>{asset.label}</strong>
                     <small>
-                      {text(copy.affectedAssetTopIssue)} · {asset.topFindingTitle}
+                      {text(copy.affectedAssetTopIssue)} · {asset.topFindingTitle}{asset.topFindingSourceAudit && <> <PreviewBadge /></>}
                     </small>
                   </span>
                   <span className="affected-asset-row__summary">
@@ -3517,6 +3527,7 @@ export function FindingsPage({
                         >
                           {findingHeadline(locale, finding.title, finding.family)}
                         </button>
+                        {isSourceAuditFinding(finding) && <> <PreviewBadge /></>}
                       </li>
                     ))}
                   </ul>
@@ -3551,9 +3562,12 @@ export function FindingsPage({
                     {members.map(({ findingId, finding }) => (
                       <li key={findingId}>
                         {finding ? (
-                          <button className="clear-filters" type="button" onClick={() => revealFinding(finding.id)}>
-                            {findingHeadline(locale, finding.title, finding.family)}
-                          </button>
+                          <>
+                            <button className="clear-filters" type="button" onClick={() => revealFinding(finding.id)}>
+                              {findingHeadline(locale, finding.title, finding.family)}
+                            </button>
+                            {isSourceAuditFinding(finding) && <> <PreviewBadge /></>}
+                          </>
                         ) : (
                           <span>{text(copy.caseHistoryMember)} · <code>{findingId}</code></span>
                         )}

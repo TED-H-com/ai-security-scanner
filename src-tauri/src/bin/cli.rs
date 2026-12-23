@@ -222,7 +222,7 @@ enum Command {
         #[command(subcommand)]
         command: BootstrapCommand,
     },
-    /// Preview one native Strix vulnerabilities.json report without executing it.
+    /// Inspect one native Strix vulnerabilities.json report without executing it.
     ExternalReportPreview {
         /// Path to the Strix vulnerabilities.json file to preview
         #[arg(long)]
@@ -868,7 +868,7 @@ struct RescanPlanArgs {
     /// ID of the case containing the baseline run
     #[arg(long)]
     case_id: String,
-    /// ID of the completed run to use as the baseline
+    /// ID of the finished run to use as the baseline
     #[arg(long)]
     baseline_run_id: String,
     /// Exact engine IDs. Omit to reuse the baseline selection
@@ -941,7 +941,7 @@ struct ExportCombineArgs {
     /// Include original files; oversized attachments use a private full-case archive.
     #[arg(long, requires_all = ["acknowledge_sensitive_raw_artifacts", "acknowledge_sensitive_data"])]
     include_raw_artifacts: bool,
-    /// Allow the combined HTML report to include original files that may contain sensitive data
+    /// Confirm that --include-raw-artifacts may add original files with sensitive data to the combined report
     #[arg(long)]
     acknowledge_sensitive_raw_artifacts: bool,
     /// Allow a private archive containing the complete case and all recorded evidence if needed.
@@ -996,7 +996,7 @@ struct ExportCreateArgs {
     /// HTML or bundle. Attach original files, which may contain sensitive data.
     #[arg(long, requires = "acknowledge_sensitive_raw_artifacts")]
     include_raw_artifacts: bool,
-    /// Allow the export to include original files that may contain sensitive data
+    /// Confirm that --include-raw-artifacts may add original files with sensitive data to the export
     #[arg(long)]
     acknowledge_sensitive_raw_artifacts: bool,
 }
@@ -1101,7 +1101,7 @@ struct ReportSnapshotArgs {
     /// Attach original files from the selected runs to the HTML report
     #[arg(long, requires = "acknowledge_sensitive_raw_artifacts")]
     include_raw_artifacts: bool,
-    /// Allow the snapshot to include original files that may contain sensitive data
+    /// Confirm that --include-raw-artifacts may add original files with sensitive data to the snapshot
     #[arg(long)]
     acknowledge_sensitive_raw_artifacts: bool,
 }
@@ -2597,7 +2597,7 @@ enum CloudflareCommand {
         "asset_id" => arg.help("ID of the approved repository asset"),
         "expected_snapshot_sha256" => arg.help("Required SHA-256 of the frozen snapshot manifest"),
         "request_id" => arg.help("ID for this preparation request. Reuse it to retry the same request"),
-        "confirmed_by" => arg.help("Identity of the person confirming model processing"),
+        "confirmed_by" => arg.help("Required name of the person confirming model processing, recorded as given and not verified"),
         _ => arg,
     }))]
     PrepareSourceView(source_view::PrepareArgs),
@@ -7484,15 +7484,14 @@ mod tests {
                 .map(ToString::to_string)
                 .unwrap_or_default();
             assert!(!about.trim().is_empty(), "missing description for {path}");
-            if !path.starts_with("provider cloudflare ") {
-                assert_eq!(
-                    about.starts_with("Preview: "),
-                    previews.remove(path.as_str()),
-                    "unexpected Preview label for {path}"
-                );
-            }
+            assert_eq!(
+                about.starts_with("Preview: "),
+                previews.remove(path.as_str()),
+                "unexpected Preview label for {path}"
+            );
             for arg in command.get_arguments() {
-                if arg.is_global_set()
+                // Global options are checked once, where the root defines them.
+                if (arg.is_global_set() && !path.is_empty())
                     || arg.is_hide_set()
                     || matches!(arg.get_action(), ArgAction::Help | ArgAction::Version)
                 {
