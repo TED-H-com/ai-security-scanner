@@ -2,7 +2,7 @@
 
 [繁體中文](getting-started.zh-TW.md) · [Documentation](README.md)
 
-**Start with desktop v0.8.0, the stable release for Linux, macOS and Windows.** On Linux x86_64 or Windows x64, you can also use [skill preview 2](release/skill-v0.8.0-preview.2.md) in Codex or Claude Code to check a local folder you approve for secrets with Gitleaks. Use desktop for macOS and all other checks.
+**Start with desktop v0.8.0**, the stable release for Linux, macOS and Windows. To check an approved local folder for secrets with Gitleaks, you can opt into [skill preview 2](release/skill-v0.8.0-preview.2.md) in Codex or Claude Code. It runs on Linux x86_64 and is an early preview on Windows x64. Use the desktop for macOS and all other checks.
 
 ## From New scan to an HTML report
 
@@ -11,14 +11,14 @@ In the app, follow this path:
 **New scan → Review and start → Scan progress → Results → Share results → HTML report**
 
 1. Select **New scan** in the sidebar. Choose **Scan my environment**, **Check a website**, or **Check code or an AI project** for the targets you want to check.
-2. Add the targets in the form, then select **Review scan**. For a local project, select **Choose the source-code folder**, choose your folder, then **Review scan**. You can leave the project name blank.
-3. In **Review and start**, check the listed targets and checks and confirm the displayed scope, then select **Start one combined scan** (**Confirm and start scan** for a single website or folder).
+2. Add your targets. For a local project, select **Choose the source-code folder** and pick your folder. You can leave the project name blank. Select **Review scan**.
+3. In **Review and start**, review the listed targets and checks. Confirm the displayed scope. Select **Start one combined scan**, or **Confirm and start scan** for a single website or folder.
 4. Follow the work in **Scan progress**. Tool preparation appears here too. Wait until the run finishes or stops; completed checks remain available even when another check could not finish.
 5. Select **Results** in the sidebar. If there is more than one saved run, choose the intended scan in **Report run**. Read the affected assets, the highest-priority problems and next actions, and what was not tested.
 6. Select **Save or share report** at the top of Results. The breadcrumb changes to **Share results**.
 7. Select **HTML report (recommended)**, keep **Hide sensitive identifiers (recommended)** selected, then select **Save HTML report**. Choose a filename and location in the save dialog and save the file. Open the saved `.html` file in a browser to read or share the professional report.
 
-The saved HTML uses the app language, English or Traditional Chinese. A CLI export uses `--locale en` by default, or `--locale zh-Hant` for Traditional Chinese. Scan facts stay the same.
+The saved HTML uses the app language, English or Traditional Chinese. If you export from the command line (CLI), the default is `--locale en`. Use `--locale zh-Hant` for Traditional Chinese. The scan facts stay the same.
 
 **Review and start**, **Scan progress**, and **Share results** open through these actions; they are not separate sidebar entries. Saving a report writes a local file.
 
@@ -39,22 +39,26 @@ Download the **v0.8.0 stable release** for your computer from the [release page]
 | Computer | Installer | First launch |
 | --- | --- | --- |
 | macOS, Apple silicon or Intel | [ai-security-scanner_0.8.0_universal.dmg](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.0/ai-security-scanner_0.8.0_universal.dmg) | Drag the app into **Applications**. It is not notarized, so run `xattr -dr com.apple.quarantine /Applications/ai-security-scanner.app` once in Terminal before opening it. |
-| Windows x86-64 | [MSI](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.0/ai-security-scanner_0.8.0_x64_en-US.msi) | The installer is unsigned. If SmartScreen warns, select **More info → Run anyway**. If Windows asks to install or update WSL, allow it. |
+| Windows x86-64 | [MSI](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.0/ai-security-scanner_0.8.0_x64_en-US.msi) or [NSIS](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.0/ai-security-scanner_0.8.0_x64-setup.exe) | Neither installer is code-signed. If SmartScreen warns, select **More info → Run anyway**. If Windows asks to install or update Windows Subsystem for Linux (WSL), allow it. |
 | Debian or Ubuntu x86-64 | [ai-security-scanner_0.8.0_amd64.deb](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.0/ai-security-scanner_0.8.0_amd64.deb) | Install with `sudo apt install ./ai-security-scanner_0.8.0_amd64.deb`. |
 
 Launch **ai-security-scanner** after installation. The app prepares its own scanning runtime the first time a scan needs it; Docker is not required.
 
+See the [v0.8.0 delivery record](release/v0.8.0.md) for what was verified on each platform.
+
 ## Use with an Agent Skill
 
-For the desktop route, start in the app window. Scans run in the desktop app on your own computer, and **Start** is a button in the app window. An agent on the same computer can install the app, check that the computer is ready to scan, guide you through the app, explain the results, and save the HTML report through the app's CLI. It installs the release above; it does not build this repository.
+Scans start in the desktop app and run on your computer. A local assistant can install the release above without building this repository. It can check that your computer is ready, guide you through the app, explain results and save the HTML report through the CLI.
 
-Open this checkout in **Claude Code** or **Codex** and use the repository's `ai-security-scanner` skill: [Claude Code instructions](../.claude/skills/ai-security-scanner/SKILL.md) · [Codex instructions](../.codex/skills/ai-security-scanner/SKILL.md). Both copies are generated from the [canonical skill](../skills/ai-security-scanner/SKILL.md). If your host does not discover the repository copy, explicitly open the linked instructions. Keep the checkout available: the skill depends on its product guides.
+Open your local copy of this repository in **Claude Code** or **Codex** and use the repository's `ai-security-scanner` skill: [Claude Code instructions](../.claude/skills/ai-security-scanner/SKILL.md) · [Codex instructions](../.codex/skills/ai-security-scanner/SKILL.md). Both copies are generated from the [canonical skill](../skills/ai-security-scanner/SKILL.md). If your assistant cannot find the skill, open its instructions directly. Keep the repository available so the skill can read the guides.
 
 Ask the agent:
 
 > Use the ai-security-scanner skill to install the app on this computer, check that it can scan, guide me through a scan, and save the final HTML report.
 
-The agent needs to run on the same computer as the app, with network access. When its sandbox blocks a download or the app, it asks you to allow that one command. A cloud agent cannot install anything on your computer, so it gives you the installer link instead of troubleshooting. You select the folders and confirm any network targets in the app; the skill does not authorize anything for you. Active work stays in **Scan progress**; **Results** and **Share results** use a finished or stopped run.
+Choose the folders and confirm any network targets in the app yourself. The skill cannot approve them for you. Follow active checks in **Scan progress**. **Results** and **Share results** become available when the run finishes or stops.
+
+Run the assistant on the same computer with network access. If its sandbox blocks a download or the app, it asks permission for that command alone. A cloud assistant can only provide the installer link because it cannot install the app on your computer.
 
 ### Build from source
 
@@ -89,18 +93,18 @@ Each scanner receives only its assigned assets. All completed outcomes are combi
 
 1. Select **Check a website**.
 2. Enter one complete URL and select **Review scan**.
-3. In **Review and start**, review the exact origin and select **Confirm and start scan**.
+3. In **Review and start**, check the protocol, host and port (`scheme://host:port`). Select **Confirm and start scan** only if you approve that whole website origin.
 
-This profile covers the displayed `scheme://host:port` origin. See [Scanning scope](scanning-scope.md#website-or-api) for its request behavior.
+Checks can reach other paths on that origin. See [Scanning scope](scanning-scope.md#website-or-api) for the request limits.
 
 ### Project folder
 
 1. On **New scan**, select **Check code or an AI project**.
 2. Select **Choose the source-code folder** and choose the local folder.
 3. Select **Review scan**.
-4. In **Review and start**, review the snapshot boundary and select **Confirm and start scan**.
+4. In **Review and start**, review the limits on what the app will copy. Select **Confirm and start scan**.
 
-The app scans a bounded read-only snapshot. The original folder is not changed.
+The app scans a read-only copy (a snapshot) within the reviewed limits. It leaves the original folder unchanged.
 
 ### Optional checks in v0.8.0
 
@@ -119,8 +123,8 @@ This checks the identity and access settings of one AWS account, Azure subscript
 1. On **New scan**, open **More ways to scan** and select **Check a cloud account**.
 2. Pick the cloud and select **Create scan project**.
 3. In **Scan setup**, select **Open the connection guide** and keep **Sign in with read-only access**.
-4. Step 1 lists the console steps that create read-only access once, with the exact permission set, roles, or permissions to choose. If someone else manages the account, open **Someone else manages this account?** to copy a request and import the setup file they send back.
-5. In step 2, enter the details step 1 told you to copy. They are public identifiers; never paste a password or secret.
+4. Follow **Step 1** in the guide to set up read-only access once in the provider’s console. Use the exact permission set, roles or permissions shown. If someone else manages the account, open **Someone else manages this account?** Copy the request, then import the setup file they send back.
+5. In **Step 2**, enter only the public identifiers you copied in Step 1. Never paste a password or secret.
 6. Select **Continue to official sign-in**. Sign in on the provider's own page, entering the one-time code the app shows when asked.
 7. When the app shows that read-only access is verified, select **Continue: find cloud assets**, review the account, and select **Scan this signed-in account**.
 

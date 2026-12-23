@@ -1,27 +1,20 @@
 # Foreground scans
 
-For [Gitleaks preview 2](release/skill-v0.8.0-preview.2.md), run these commands through the pinned bootstrap with `--require-prebuilt`. The examples below also cover development capabilities.
+Start with desktop v0.8.0 for your first scan. For [Gitleaks preview 2](release/skill-v0.8.0-preview.2.md), use the [pinned bootstrap](skill-bootstrap.md) with `--require-prebuilt`. The preview checks one approved local folder in Codex or Claude Code on Linux x86_64 or Windows x64. Use the desktop on macOS and for all other checks. Windows is an early preview. A Windows scan using the downloaded core remains unverified.
 
-This source checkout adds foreground execution through the same coordinator and
-scanner adapters as the desktop. The published desktop remains the default
-operator entry. The [pinned development bootstrap](skill-bootstrap.md) now builds
-the core and prepares selected scanner images through the same runtime resolver.
-Automatic managed-bundle acquisition remains pending; Cloudflare source audits follow the [host procedure](cloudflare-provider.md). See [publication status](release-model.md); the repository operator skill being public does not release these newer commands.
+The v0.8.0 command-line tool (CLI) runs scans in the foreground. Keep the command open until it returns. The CLI uses the same coordinator and scanner adapters as the desktop. The bootstrap is a setup script. It can download the verified core or build it for development. When preparing selected scanner images, it can reuse a compatible runtime or automatically download a verified runtime bundle.
 
-Use an existing case with reviewed assets and effective scope grants. A run does
-not create or widen authorization. Provider and model credentials remain bound
-to their supported local authorization flows; do not put credentials in command
-arguments. Select the intended data directory explicitly when working alongside
-an installed desktop.
+The examples below include development workflows outside the preview, including Semgrep and incident campaigns. For Cloudflare source audits, follow the [host procedure](cloudflare-provider.md). See [publication status](release-model.md) for the scope of each release.
 
-To set up a case in a new skill data directory, the user runs
-`case create --title TITLE`, then
-`source attach-workspace --case-id CASE_ID --label LABEL --path ABSOLUTE_DIR --profile repository-working-tree`,
-reviews the asset in `case show CASE_ID` and records their own decision with
-`scope approve --case-id CASE_ID --asset-id ASSET_ID --permission local-artifact-read --confirmed-by NAME`
-(network permissions also need `--external-scope FILE`). `scope list CASE_ID`
-shows the result. An agent may prepare these commands but never confirms scope
-for the user.
+Use a case whose assets you have reviewed and approved. Starting a run cannot create or expand that approval. If you also have the desktop installed, specify the intended data directory with `--data-dir`. Use the supported local sign-in flow for each provider or model. Never put credentials in command arguments.
+
+To set up a case in a new skill data directory, follow these steps yourself. An assistant can prepare the commands. Only you can approve scope.
+
+1. Create the case with `case create --title TITLE`.
+2. Attach the local folder with `source attach-workspace --case-id CASE_ID --label LABEL --path ABSOLUTE_DIR --profile repository-working-tree`.
+3. Review the asset with `case show CASE_ID`.
+4. To approve local reading, run `scope approve --case-id CASE_ID --asset-id ASSET_ID --permission local-artifact-read --confirmed-by NAME`. Network permissions also require `--external-scope FILE`.
+5. Check the saved decision with `scope list CASE_ID`.
 
 For lost Cloudflare host copies, use `provider cloudflare status`, then the read-only
 `provider cloudflare retrieve-captured` command with a recorded document revision
@@ -48,14 +41,11 @@ ai-security-scanner-cli --data-dir /private/scanner-data --json \
 Omitting `--engine` selects applicable catalog checks within the existing scope.
 `--campaign` selects an existing supported incident campaign. `scan run` creates
 a new durable run; `scan plan` remains a planning operation and does not start a
-background worker. `--wait` is required. Keep the owning process running until it
-returns.
+background worker. `--wait` is required for `scan run` and `scan recover`.
 
-Without `--json`, foreground commands emit NDJSON progress records and a terminal
-envelope. `--ndjson` makes that choice explicit. With `--json`, stdout contains
-only the terminal envelope. Diagnostics use stderr. Command completion, task
-statuses, findings, coverage and pending cleanup are separate facts: a completed
-command does not mean that every check ran or that the target is secure.
+Use `--json` for just the final record on standard output. By default, or with `--ndjson`, the CLI writes one JSON record per line for progress and a final record when it stops. Diagnostics go to standard error.
+
+Check each task’s status, findings, coverage and pending cleanup separately. A command can finish even when some checks did not run. Completion alone cannot establish that a target is secure.
 
 Progress records use `schema_version: ai-security-scanner.scan-event/v1` and
 `type: event`; the one terminal record uses
@@ -71,25 +61,16 @@ checks. A report-save failure keeps the findings and returns
 `terminal_report_snapshot_failed`; `result.report_snapshot_retry_command` selects the
 same run for recovery without a fresh scanner execution.
 
-Once `scan run` has saved or may have saved a run, `retryable` is false: repeating
-that command could create another scan. Use `scan status` to inspect saved runs;
-`result.recovery.next_command` is present only for supported captured-result or
-cleanup recovery. A failed `scan recover` is retryable only while that same
-recovery remains supported.
+Check `scan status` before retrying. If `scan run` saved a run or may have saved one, it sets `retryable` to false. Repeating it could create another scan. Follow `result.recovery.next_command` when present. It appears only when the CLI can recover captured results or finish cleanup. You can retry a failed `scan recover` only while that recovery is still supported.
 
-The owner retains its worker and the data-directory lease through terminal
-persistence and reconciliation. Ctrl+C requests cancellation, stops new work and
-waits for the owned work to settle. Output failure follows the same ownership
-path. Saved evidence and completed sibling results remain available. A command
-receipt is stored in case history before successful delivery; it travels with a
-complete case archive.
+Press Ctrl+C to cancel. The process stops scheduling new work and waits for its tasks to settle. It keeps its worker and exclusive write access to the data directory until it saves and reconciles the final state, even if writing output fails. Saved evidence and other completed checks remain available. Before returning a successful response, the CLI saves a command receipt in case history. Complete archives include that receipt.
 
 For foreground scans and runtime preparation, Unix handles SIGINT (130) and
 SIGTERM or SIGHUP (143). Windows handles Ctrl+C or Ctrl+Break (130) and console
 close, logoff or shutdown (143). The first interruption sets the exit code;
 later events are absorbed while work settles.
 
-When started through the development bootstrap, the parent uses a fixed private
+When started through the pinned bootstrap, the parent uses a fixed private
 pipe to request cancellation for both `scan run` and `scan recover`. The core also
 settles owned work if the bootstrap exits unexpectedly. It runs detached on all
 platforms, including Windows, so parent exit closes the pipe without killing the
@@ -119,15 +100,9 @@ ai-security-scanner-cli --data-dir /private/scanner-data --json \
   scan recover --case-id CASE_ID --run-id RUN_ID --wait
 ```
 
-This first recovery interface performs recorded-resource cleanup and reparses
-verified captured artifacts. It never substitutes a different runtime identity
-for cleanup. A checkpoint requiring a new target-facing attempt is refused.
-Retain its saved state and inspect it through `scan status`; target-facing
-continuation still uses the desktop's existing recovery controls. A nonterminal
-run can prevent a new scan from starting. Damaged captured evidence remains a
-failed check and does not advertise an immediate recovery retry. Recovery does
-not change unselected runs or cases. Cross-process `scan start`, `pause` and
-`resume` remain unsupported.
+`scan recover` cleans up recorded resources and reads verified captured files again. It uses the recorded runtime identity for cleanup and leaves unselected runs and cases alone.
+
+If recovery requires contacting the target again, the CLI refuses that step. Keep the saved state, inspect it with `scan status` and use the desktop recovery controls to continue. An unfinished run can block a new scan. Damaged evidence leaves the check failed with no immediate retry. The CLI does not support `scan start`, `pause` or `resume` across processes.
 
 Run/recover use these exit codes; older command conventions remain unchanged:
 

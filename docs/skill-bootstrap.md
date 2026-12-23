@@ -1,6 +1,6 @@
 # Pinned source bootstrap
 
-Start with **desktop v0.8.0**. On Linux x86_64 and Windows x64, [skill preview 2](release/skill-v0.8.0-preview.2.md) lets Codex or Claude Code run Gitleaks on a local folder you approve. Use desktop for macOS and all other checks.
+Start with **desktop v0.8.0**. On Linux x86_64 and Windows x64, [skill preview 2](release/skill-v0.8.0-preview.2.md) lets Codex or Claude Code run Gitleaks on a local folder you approve. Windows x64 is an early preview. Use desktop for macOS and all other checks.
 
 For the preview, pass `--require-prebuilt` to `doctor`, `prepare` and `run`. This requires a clean checkout and release profile. It excludes `--allow-dirty` and `--build-from-source`. Doctor skips compiler checks. On an offline cache miss, prepare once online with the same pin. A local build cannot satisfy this option.
 
@@ -179,8 +179,8 @@ The [four-host evidence](verification/skill-prebuilt-2026-11-21.json) records th
 PR head, actual merge checkout, equal source trees, file hashes and outcomes.
 
 These checks do not start a runtime, prepare an engine or execute a security
-scan. Full Windows/macOS runtime preparation through the bootstrap, a second
-agent host and the complete mixed-asset skill journey remain to be verified.
+scan. At that point, Windows and macOS runtime preparation through the bootstrap,
+a second agent host and the complete mixed-asset skill journey were still unverified.
 
 ### Pinning a published release
 
@@ -314,10 +314,11 @@ v0.6.2 package pin; the v0.8.0 macOS runtime manifest has the same digest.
 
 Development bundles are produced by the existing versioned
 [`runtime/vendor-managed-runtime.mjs`](../runtime/vendor-managed-runtime.mjs)
-procedure; its Linux helper build requires an existing Docker builder. Windows
-and macOS host execution and dynamic sandbox readiness remain separate
-verification work; Cloudflare delegation has completed on one Linux host (see
-below). The released desktop remains the normal first-run
+procedure; its Linux helper build requires an existing Docker builder. A hosted Windows scan used a source-built core and the downloaded runtime.
+[Preview 2 verification](release/skill-v0.8.0-preview.2.md#verification-scope) covers
+core downloads on all three platforms. A Windows scan with the downloaded core,
+a scan on a real Mac and dynamic sandbox readiness remain unverified.
+Cloudflare delegation has completed on one Linux host (see below). The released desktop remains the normal first-run
 route while that full skill journey is completed.
 
 The bootstrap uses a fixed cancellation pipe for selected preparation and for
@@ -327,9 +328,8 @@ An unexpected bootstrap exit closes the pipe and also requests cancellation.
 `run` owning commands run detached on every platform so they can finish cleanup after
 the bootstrap exits. Selected-engine preparation is detached except on Windows. Standard output and standard error
 remain inherited, and the bootstrap preserves the core's exit code. This path no
-longer uses Node's forceful Windows `child.kill()` for these owning commands;
-Windows/macOS execution still needs native verification before the default
-operator route changes.
+longer uses Node's forceful Windows `child.kill()` for these owning commands.
+A Windows scan with the downloaded core and scanning on a real Mac remain to be verified before the default operator route changes.
 
 On Windows, a user-owned cache example is `%LOCALAPPDATA%\ai-security-scanner\core`.
 
@@ -402,7 +402,7 @@ and produced the 32,543,128-byte CLI with SHA-256
 `40b7553a99694e37caa475b8702633d050b4dd04767028c7b9511abc1a0d640c`.
 
 These November 8 smokes contacted no target and prepared no scanner runtime. Windows/macOS
-native execution and the full multi-asset/Cloudflare journey remain pending. Run
+native execution and the full multi-asset/Cloudflare journey were still pending then. Run
 `scripts/ci/skill-bootstrap-smoke.mjs` to reproduce the dev flow, or add `--release`
 for the default build profile; set `SKILL_SMOKE_RESULT` to a local JSON filename
 to retain its full build receipt.

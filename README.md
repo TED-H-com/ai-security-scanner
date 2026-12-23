@@ -10,127 +10,14 @@ Find security problems in your code, websites and company systems. Get one repor
 
 ## Run your first scan in the desktop app
 
-1. [Download v0.8.0](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.0) for Windows, macOS or Linux and [follow the install steps](docs/getting-started.md#install). The app prepares its scanning tools; you do not need to install Docker.
+1. [Download v0.8.0](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.0) for Windows, macOS or Linux and [follow the install steps](docs/getting-started.md#install). The Windows installer is unsigned and the macOS app is not notarized; the install steps show how to open them. The app prepares its scanning tools; you do not need to install Docker.
 2. Open the app and choose **Scan my environment**, **Check a website**, or **Check code or an AI project**. Add the folders, URLs or internal systems you want to check.
 3. Review the listed targets and checks. Confirm that you may scan any network targets, then start the scan in the app window.
 4. When the scan ends, open **Results**. Choose **Save or share report**, then **Save HTML report** to save a report you can open in a browser.
 
 The first scan may take longer while tools download. Later scans can use those tools again. The [walkthrough](docs/getting-started.md#from-new-scan-to-an-html-report) shows each screen.
 
-## Try the assistant preview
-
-With Codex or Claude Code, use [skill preview 2](docs/release/skill-v0.8.0-preview.2.md) to check an approved local folder for secrets with Gitleaks on Linux x86_64 or Windows x64. Use desktop v0.8.0 for macOS and all other checks.
-
-With Node.js 24 and Git, clone the scanner separately from the project you want to check. Compare HEAD with the full commit in the [release notes](https://github.com/TED-H-com/ai-security-scanner/releases/tag/skill-v0.8.0-preview.2). Use that value for `FULL_COMMIT` and a private directory outside both projects for `PRIVATE_CACHE`.
-
-```sh
-git clone --branch skill-v0.8.0-preview.2 --depth 1 https://github.com/TED-H-com/ai-security-scanner.git scanner-preview
-cd scanner-preview
-git rev-parse HEAD
-node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMIT --cache-dir PRIVATE_CACHE
-```
-
-Open `scanner-preview` in your assistant and ask
-
-> Use the ai-security-scanner preview to check the folder I select for secrets. Show me the exact scope for my approval. After the scan, save a redacted HTML report.
-
-The [bootstrap](docs/skill-bootstrap.md) verifies the v0.8.0 core and prepares Gitleaks. Only you approve access. The foreground scan feeds the shared report. With `--require-prebuilt`, a missing pin stops the command before a local build.
-
-## Languages
-
-Japanese UI support is included in the desktop app. Choose **Settings → 日本語**; the choice is saved across restarts. Untranslated explanations fall back to English; HTML exports from the Japanese UI are in English. See the [Japanese README](README.ja.md) and [Japanese website](https://ted-h-com.github.io/ai-security-scanner/?lang=ja).
-
-## New in development
-
-The following capabilities are included in the v0.8.0 core. The complete skill-first entry is still in development:
-
-- [Skill-first execution](docs/skill-bootstrap.md): pinned source bootstrap and preparation of selected scanner engines.
-- [Foreground scans and recovery](docs/foreground-scans.md): run approved checks, read saved status and recover captured results.
-- [Cloudflare source audits](docs/cloudflare-provider.md): host-led preparation, recorded assignments and outputs, checkpoints, validation, sealing, case admission and shared reporting, with explicit termination when an audit will not continue.
-- [Unfinished audit checks](docs/results-and-exports.md#source-audits-that-did-not-finish): blocked preparation and terminated audits appear as not-started or failed check rows in the case, desktop Results and shared report.
-- [Saved reports and offline replay](docs/report-snapshots.md): preserve reports, retrieve their original files and replay them with an exactly compatible renderer.
-- [Complete private case archives](docs/case-archives.md): create, verify and restore cases, evidence, saved reports and recorded audit history into a new workspace; restored audits remain read-only.
-
-### What the development build verifies
-
-The desktop remains the default. The tagged preview above uses a matching published core. For a development checkout with different native inputs, use a separate private cache, the [build prerequisites](docs/skill-bootstrap.md) and the full commit you verified as `DEV_REV`. Check the core identity offline before preparing any engines.
-
-```sh
-node scripts/skill/bootstrap.mjs prepare --revision DEV_REV --cache-dir DEV_CACHE --profile dev --build-from-source
-node scripts/skill/bootstrap.mjs run --revision DEV_REV --cache-dir DEV_CACHE --profile dev --offline -- --json build-identity
-```
-
-The bootstrap checks the source snapshot and cached files before use. A failed download or partial cache write can be retried. The desktop loads secondary pages on demand and offers a reload if one fails. Progress, reports and exports share the same check states. Saved historical reports remain readable.
-
-- In one Linux case, Gitleaks found one synthetic secret in the first folder and none in the second. Semgrep found three issues on the third asset only. Restoring the archive reproduced the findings, evidence and report without restoring permission to scan.
-- The [hosted checks](.github/workflows/host-acceptance.yml) also ran Gitleaks on Windows. All three platform bundles passed download and integrity checks. GitHub’s Mac lacks the virtualization needed to start the managed runtime. Its fixture tests passed. A real Mac scan remains unverified.
-
-On Linux x64, Chromium loaded 1,014,369 bytes of JavaScript on the first page, down from 1,793,191 bytes (43.4% less). Extracting a synthetic 32 MiB runtime payload took 76.42 ms, down from 126.65 ms. Peak process memory fell from 87,924 to 69,620 KiB. These extraction figures are medians of seven runs per version on a memory-backed filesystem, excluding network and scan time.
-
-[Development status](docs/development-status.md)
-
-## New in v0.8.0
-
-The app opens faster and shows the same final scan outcome in saved reports, archives and exports. On Windows, cancelling a container runtime command or reaching its timeout stops the whole process tree. See the [v0.8.0 release notes](docs/release/v0.8.0.md).
-
-## New in v0.7.1
-
-Scan targets that system resolvers would read as a different address are now refused: hostnames ending in a number, and IPv4 addresses or networks with leading-zero octets. Windows scans no longer end as partial and lose their findings when the app's data folder path is long. Dependencies are updated. See the [v0.7.1 release record](docs/release/v0.7.1.md).
-
-## New in v0.7.0
-
-Save report snapshots, retrieve original files offline and restore complete private case archives. The release also includes foreground scan and Cloudflare source-audit support in the core. The desktop remains the default beginner entry; the complete skill-first journey is still in development. See the [v0.7.0 release record](docs/release/v0.7.0.md).
-
-## New in v0.6.2
-
-Windows users can now start **Page response checks (ZAP)** for website scans. This release also includes the v0.6.1 security update. See the [v0.6.2 release record](docs/release/v0.6.2.md).
-
-## New in v0.6.1
-
-Security update for local project scans on macOS and Linux. Update before scanning a repository you did not create. Windows does not run the affected Git check.
-
-See [GHSA-6w49-gw8c-q7wp](https://github.com/TED-H-com/ai-security-scanner/security/advisories/GHSA-6w49-gw8c-q7wp) and the [v0.6.1 release record](docs/release/v0.6.1.md).
-
-## New in v0.6.0
-
-- Refreshes 18 managed scanner images and the official KICS image after reviewing all 25 integrated tools.
-- Updates offline vulnerability databases, Greenbone feeds and Nuclei templates while preserving each scanner's evidence and recommendations.
-- Updates the private scan runtime and application dependencies, including fixes for ZIP report-library security advisories.
-
-[Read the v0.6.0 changes](docs/release/v0.6.0.md).
-
-## New in v0.5.3
-
-- Adds the [October 21 incident scan pack](https://ted-h-com.github.io/ai-security-scanner/incident-october-21.html) for Mac, Windows and Linux.
-- Keeps the standard scan and focused incident triage in one HTML / JSON report, with evidence-bound ISO, NIST, AIDEFEND, OWASP and CIS references.
-- Updates Trivy and its offline databases, refreshes Nuclei templates, and supports importing and combining saved external scanner results.
-
-[Read the v0.5.3 changes](docs/release/v0.5.3.md).
-
-## New in v0.5.2
-
-- Updates ten scanning engines and refreshes offline vulnerability databases and Kubernetes policies.
-- Updates Steampipe's AWS plugin and fixes Checkov dependency consistency and the Grype database size check.
-- Repairs Windows scan-tool startup and idle stability on recent WSL releases while preserving memory limits.
-- Keeps Japanese UI support and updater compatibility for existing installations.
-
-[Read the v0.5.2 changes](docs/release/v0.5.2.md).
-
-## New in v0.5.1
-
-- Japanese UI is included in the desktop installers. Choose **Settings → 日本語**; your choice is saved across restarts.
-- Adds a Japanese README and website, with introductions for all 25 scanners.
-- Includes [@kieiken](https://github.com/kieiken)'s [#69](https://github.com/TED-H-com/ai-security-scanner/pull/69) and fills translation gaps in onboarding and runtime setup.
-
-[Read the v0.5.1 changes](docs/release/v0.5.1.md).
-
-## New in v0.5.0
-
-- Read related findings as one problem card, with the original evidence available in its details.
-- Choose your updated folders again with **Check fixes** and compare problems that no longer appear, remain or are new, including partial fixes.
-- Get clearer cloud guidance, progress and scanner version information, plus bilingual guides and a [real before-and-after example](https://ted-h-com.github.io/ai-security-scanner/check-fixes-demo.html).
-
-This release brings together the completed updates since v0.4.1 and includes Linux build and dependency security fixes. [Read the full changes](docs/release/v0.5.0.md).
+The desktop app also has a Japanese UI. Choose **Settings → 日本語**; the choice is saved across restarts. Untranslated explanations fall back to English, and HTML exports from the Japanese UI are in English. See the [Japanese README](README.ja.md) and [Japanese website](https://ted-h-com.github.io/ai-security-scanner/?lang=ja).
 
 ## What can it check?
 
@@ -159,6 +46,25 @@ You can reopen reports, compare compatible scans and share an English or Traditi
 These examples use simulated data: 62 findings and 42 inventory observations across all 25 tools. They show the report format, not the security of a real company. Inventory is listed separately from security problems. [How the examples were made](docs/samples/v0.7.1/README.md).
 
 For a real scan, see [a project fixed and checked again](https://ted-h-com.github.io/ai-security-scanner/check-fixes-demo.html): 13 problems before the fix, 8 after, and what changed between them.
+
+## Try the assistant preview
+
+With Codex or Claude Code, use [skill preview 2](docs/release/skill-v0.8.0-preview.2.md) to check an approved local folder for secrets with Gitleaks on Linux x86_64 or Windows x64. Use desktop v0.8.0 for macOS and all other checks.
+
+With Node.js 24 and Git, clone the scanner separately from the project you want to check. Compare HEAD with the full commit in the [release notes](https://github.com/TED-H-com/ai-security-scanner/releases/tag/skill-v0.8.0-preview.2). Use that value for `FULL_COMMIT` and a private directory outside both projects for `PRIVATE_CACHE`.
+
+```sh
+git clone --branch skill-v0.8.0-preview.2 --depth 1 https://github.com/TED-H-com/ai-security-scanner.git scanner-preview
+cd scanner-preview
+git rev-parse HEAD
+node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMIT --cache-dir PRIVATE_CACHE
+```
+
+Open `scanner-preview` in your assistant and ask:
+
+> Use the ai-security-scanner preview to check the folder I select for secrets. Show me the exact scope for my approval. After the scan, save a redacted HTML report.
+
+The [bootstrap](docs/skill-bootstrap.md) verifies the v0.8.0 core and prepares Gitleaks. Only you can approve the scope. The scan results go into the same report format the desktop app uses. With `--require-prebuilt`, the command stops instead of building the core on your computer when no matching prebuilt core is available.
 
 ## Get help from Claude Code or Codex
 
@@ -203,7 +109,7 @@ The app brings together 25 open-source tools. Each keeps its own detection rules
 
 The current catalog pins the Grype image to **`0.121.2-1`**, digest `sha256:80b8f128…`. It can scan local repository dependencies for known vulnerabilities. See the [exact current pin and historical scan record](docs/engine-catalog.md#grype-repository-support).
 
-A controlled repository scan on **2026-09-20** using the earlier image **`0.117.0-4`** recorded **81 Grype findings**. That historical fixture result does not measure the current image or predict the count for another project.
+A controlled repository scan on **2026-09-20** using the earlier image **`0.117.0-4`** recorded **81 Grype findings**. That earlier test result does not measure the current image or predict the count for another project.
 
 ### Websites and internal systems
 
@@ -247,7 +153,7 @@ A controlled repository scan on **2026-09-20** using the earlier image **`0.117.
 
 **[MCP Armor](https://github.com/aira-security/mcp-armor)** — MCP Armor is an open-source tool for checking Model Context Protocol (MCP) configuration, the file that tells an AI app which outside tools to connect to. Two of its checks read that file: one looks for keys and other secrets written into it, the other flags tool commands and permissions broader than needed. The report leaves out the matched secret. Upstream, it can also contact the configured servers and run tests that use a model. We include it in this app because it helps you quickly find exposed keys and overly broad tool permissions in the configuration you select. Here it reads only that file from the saved project; it does not start or contact an MCP server, load a model, or show what a running server enforces.
 
-Discovery, inventory, SBOM generation, and the localhost TCP utility remain clearly separated from vulnerability findings. The complete pinned versions, licenses, profiles, and execution boundaries are recorded in the [engine catalog](docs/engine-catalog.md).
+Service discovery, inventory, SBOM generation and the local TCP connection check are kept separate from vulnerability findings. The complete pinned versions, licenses, profiles, and execution boundaries are recorded in the [engine catalog](docs/engine-catalog.md).
 
 Exact scan boundaries and profile behavior are documented in [Scanning scope](docs/scanning-scope.md).
 
@@ -256,13 +162,19 @@ Tools still under evaluation are tracked separately and are not available for sc
 
 </details>
 
+## What's new in v0.8.0
+
+The app opens faster and shows the same final scan outcome in saved reports, archives and exports. On Windows, cancelling a container runtime command or reaching its timeout stops the whole process tree. See the [v0.8.0 release notes](docs/release/v0.8.0.md).
+
+Changes in earlier versions are in the [release records](docs/release/README.md).
+
 ## More information
 
 - [Getting started](docs/getting-started.md)
 - [Scan coverage](docs/scanning-scope.md)
 - [Reading and sharing results](docs/results-and-exports.md)
 - [Current development status](docs/development-status.md)
-- [Changes in v0.6.2](docs/release/v0.6.2.md) · [Changes in v0.6.1](docs/release/v0.6.1.md) · [Changes in v0.6.0](docs/release/v0.6.0.md) · [Changes in v0.5.3](docs/release/v0.5.3.md) · [Changes in v0.5.2](docs/release/v0.5.2.md) · [Changes in v0.5.1](docs/release/v0.5.1.md) · [Changes in v0.5.0](docs/release/v0.5.0.md) · [Earlier changes in v0.3.1](docs/release/v0.3.1.md)
+- [Release records](docs/release/README.md) for every version
 - [Contributing](CONTRIBUTING.md) · [Contributors](CONTRIBUTORS.md) · [Security policy](SECURITY.md)
 
 ## Development
@@ -282,6 +194,15 @@ npm run tauri dev
 `npm run dev` opens a browser preview with sample data. Desktop scanning runs through the Tauri application.
 
 `npm run upstream:refresh -- --engine <id>` produces an offline adapter refresh proposal bundle, and `npm run upstream:propose -- --bundle <path>` re-validates it. `mechanical` is the default deterministic path; the optional AI path is selected explicitly with `--provider cli --ai-cli <executable>`. `--open-pr` or `--no-open-pr` records whether the change should be sent back to this repository. These commands print commands for a human to run and never execute them. The full procedure is in [Engine maintenance](docs/engine-maintenance.md).
+
+The v0.8.0 core already includes the parts of the skill-first entry: pinned source bootstrap, foreground scans and recovery, Cloudflare source audits, saved reports and complete case archives. The complete skill-first entry is still in development. See [what is new in development](docs/README.md#new-in-development), the [bootstrap guide](docs/skill-bootstrap.md) and [development status](docs/development-status.md). [Hosted checks](.github/workflows/host-acceptance.yml) run real scans on Linux and Windows every week; a real Mac scan remains unverified.
+
+To build the core from a development checkout, use a separate private cache, the [build prerequisites](docs/skill-bootstrap.md#check-and-prepare) and the full commit you verified as `DEV_REV`. Check the core identity offline before preparing any engines.
+
+```sh
+node scripts/skill/bootstrap.mjs prepare --revision DEV_REV --cache-dir DEV_CACHE --profile dev --build-from-source
+node scripts/skill/bootstrap.mjs run --revision DEV_REV --cache-dir DEV_CACHE --profile dev --offline -- --json build-identity
+```
 
 ## License
 

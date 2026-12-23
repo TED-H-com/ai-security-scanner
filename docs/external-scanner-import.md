@@ -2,7 +2,7 @@
 
 Strix findings can be imported into an existing project's unified report without running Strix. In the project's advanced coverage controls, select the native `vulnerabilities.json`, select one target found in that file, associate it with an existing asset, and import. Imported evidence appears in a new terminal report alongside its original finding IDs, ratings, timestamps, remediation and raw JSON attachment. Scan coverage remains unverified; an import does not produce a clean scan verdict.
 
-Cloudflare has a separate development [validation and private-retention path](cloudflare-provider.md). Its reported-only projection is not accepted by these Strix import commands and is not yet integrated into case reports or complete case archives. See [current availability](release-model.md).
+Use the separate [Cloudflare workflow](cloudflare-provider.md) to validate and privately retain a supplied bundle. Its `reported_only` projection stays outside Strix imports and case reports. The v0.8.0 core can admit a sealed, host-led audit into the shared report and preserve it in a complete archive. See [current availability](release-model.md).
 
 The CLI exposes the same boundary:
 

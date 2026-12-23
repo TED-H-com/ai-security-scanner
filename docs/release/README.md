@@ -2,42 +2,40 @@
 
 [繁體中文](README.zh-TW.md) · [Documentation](../README.md)
 
-Current operations are documented in [Release operations](../releasing.md). The product owner controls version numbers, release timing, channels, supported installers, signing, and publication.
+The current stable desktop release is [v0.8.0](v0.8.0.md), published on December 23, 2026 for Windows, macOS and Linux. It is the default entry for beginners. The current assistant preview is [skill preview 2](skill-v0.8.0-preview.2.md): Gitleaks on an approved local folder from Codex or Claude Code on Linux x86_64 and Windows x64, using the published v0.8.0 core. [Preview 1](skill-v0.8.0-preview.1.md) is superseded. The complete skill-first entry remains in development; see [publication and release definitions](../release-model.md).
 
-The [2026-10-03 desktop delivery record](desktop-readiness-2026-10-03.md) records the owner decision, exact candidate verification, publication and remaining follow-ups.
+This directory contains historical release records, exact delivery observations, artifact references, and schemas. It is not the product roadmap. These records do not imply that newer source changes have shipped.
 
-The current stable release is [v0.7.0](v0.7.0.md), with saved reports, complete private case archives and foreground execution in the core. The desktop remains the default beginner entry. The exact installers, public verification and platform observations are recorded with the release.
-
-[v0.5.0 consolidated stable release](v0.5.0.md) ([繁體中文](v0.5.0.zh-TW.md)) collects all completed updates since v0.4.1, Linux build fixes and two dependency security updates. Windows, macOS and Linux installers are published with verified public bytes and source provenance.
-
-This directory contains historical release records, exact delivery observations, artifact references, and schemas. It is not the product roadmap.
-
-See [publication and release definitions](../release-model.md) for the public operator skill and the unreleased skill-first path. These desktop records do not imply that newer source changes have shipped.
+The product owner controls version numbers, release timing, channels, supported installers, signing, and publication. Current operations are documented in [Release operations](../releasing.md). The [2026-10-03 desktop delivery record](desktop-readiness-2026-10-03.md) records the owner decision, exact candidate verification, publication and remaining follow-ups.
 
 ## Version records
 
-- [v0.7.0 saved reports and portable cases](v0.7.0.md)
+- [v0.8.0 faster start, one final outcome per scan and safer Windows process handling](v0.8.0.md): current stable desktop release, December 23, 2026 ([publication receipt](v0.8.0-publication.json))
+- [Skill preview 2 (skill-v0.8.0-preview.2)](skill-v0.8.0-preview.2.md): current assistant preview, December 23, 2026; Gitleaks on an approved local folder on Linux x86_64 and Windows x64 with the pinned v0.8.0 core
+- [Skill preview 1 (skill-v0.8.0-preview.1)](skill-v0.8.0-preview.1.md): superseded, December 22, 2026; the same Gitleaks preview with the v0.7.1 core
+- [v0.7.1 safer scan targets and a Windows scan fix](v0.7.1.md): December 18, 2026
+- [v0.7.0 saved reports and portable cases](v0.7.0.md): report snapshots, complete private case archives and foreground execution in the core
 - [v0.6.2 Windows website scan fix](v0.6.2.md)
 - [v0.6.1 security update](v0.6.1.md)
 - [v0.6.0 upstream engines and runtime refresh](v0.6.0.md)
 - [v0.5.3 October 21 incident scan pack](v0.5.3.md)
 - [v0.5.2 upstream engine updates](v0.5.2.md) ([日本語](v0.5.2.ja.md) · [繁體中文](v0.5.2.zh-TW.md))
 - [v0.5.1 Japanese support](v0.5.1.md) ([日本語](v0.5.1.ja.md) · [繁體中文](v0.5.1.zh-TW.md))
-- [v0.5.0 stable](v0.5.0.md) ([繁體中文](v0.5.0.zh-TW.md))
+- [v0.5.0 consolidated stable release](v0.5.0.md) ([繁體中文](v0.5.0.zh-TW.md)): all completed updates since v0.4.1, Linux build fixes and two dependency security updates
 - [v0.4.1 stable](v0.4.1.md) ([繁體中文](v0.4.1.zh-TW.md))
 - [v0.4.0 stable](v0.4.0.md) ([繁體中文](v0.4.0.zh-TW.md))
 - [v0.3.1](v0.3.1.md) ([繁體中文](v0.3.1.zh-TW.md))
-- [v0.1.1](v0.1.1.md)
-- [v0.1.2](v0.1.2.md)
-- [v0.1.3](v0.1.3.md)
-- [v0.1.4](v0.1.4.md)
-- [v0.1.5](v0.1.5.md)
-- [v0.1.6](v0.1.6.md)
-- [v0.1.7](v0.1.7.md)
-- [v0.1.8](v0.1.8.md)
-- [v0.1.9](v0.1.9.md)
-- [v0.1.10](v0.1.10.md)
 - [v0.2.0](v0.2.0.md)
+- [v0.1.10](v0.1.10.md)
+- [v0.1.9](v0.1.9.md)
+- [v0.1.8](v0.1.8.md)
+- [v0.1.7](v0.1.7.md)
+- [v0.1.6](v0.1.6.md)
+- [v0.1.5](v0.1.5.md)
+- [v0.1.4](v0.1.4.md)
+- [v0.1.3](v0.1.3.md)
+- [v0.1.2](v0.1.2.md)
+- [v0.1.1](v0.1.1.md)
 
 The [v0.2.0 archived proposal](v0.2.0-archived-proposal.md) is retained as an unshipped product proposal.
 

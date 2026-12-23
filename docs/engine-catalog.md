@@ -10,7 +10,7 @@ Product behavior: [Product specification](product-spec.md)
 
 This document answers two questions: what each upstream engine actually checks, and what the product adapter is allowed to do around it. An engine being present does not mean every product path performs a vulnerability scan.
 
-The development [Cloudflare provider](cloudflare-provider.md) validates and retains reported data. It does not execute audits or import case findings and is not an additional runnable entry in this catalog. [Publication status](release-model.md) distinguishes that development work from the released desktop.
+The [Cloudflare provider](cloudflare-provider.md) validates and retains reported data. Validation alone neither runs an audit nor imports findings. The v0.8.0 core also records host-led audits and admits sealed results into case reports. The provider is outside the 25 runnable catalog entries and the [Gitleaks preview](release-model.md).
 
 ## 1. Upstream-first integration rule
 

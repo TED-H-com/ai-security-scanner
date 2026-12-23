@@ -4,9 +4,9 @@
 
 更新：2026-12-23。
 
-**第一次掃描請使用 v0.8.0 桌面正式版。** 在 Linux x86_64 或 Windows x64 上，也可透過支援的本機程式助手使用[技能預覽版 2](release/skill-v0.8.0-preview.2.md)，由 Gitleaks 檢查你核准的本機資料夾是否含有密鑰。macOS 和其他檢查請使用桌面版。
+**第一次掃描請使用 v0.8.0 桌面正式版。** 在 Linux x86_64 或 Windows x64 上，也可透過支援的本機程式助手使用[技能預覽版 2](release/skill-v0.8.0-preview.2.md)，由 Gitleaks 檢查你核准的本機資料夾是否含有密鑰。Windows x64 仍屬早期預覽版，尚未驗證以下載的核心執行掃描。macOS 和其他檢查請使用桌面版。
 
-## 開發中的新功能
+## v0.8.0 核心支援的功能
 
 以下能力已包含於 v0.8.0 核心，完整 skill 主入口仍在開發中：
 
@@ -22,9 +22,11 @@
 **先前開發版本的驗收與待驗證項目**
 
 - 真實宿主驗收已在一個 Linux 宿主以合成專案完成，從空的固定版本 bootstrap 快取一路到還原。GitHub 代管的執行機現在每週以從原始碼建置的核心重跑實際掃描（[工作流程](../.github/workflows/host-acceptance.yml)）。在 Linux 上，同一案件含兩個自有資產（一個放有測試用秘密、一個乾淨），完成 Gitleaks 掃描、報告、封存與還原，報告顯示一個資產有問題、一個資產乾淨。同一案件接著加入第三個含已知不安全 Python 程式碼的資產並執行實際 Semgrep 掃描，結果只落在該資產。在 Windows 上，從固定封存下載的執行環境可以啟動、完成 Gitleaks 掃描，並保存可一致重播的報告。GitHub 的 macOS 執行機無法啟動受管理執行環境（`vfkit exited unexpectedly`，缺少巢狀虛擬化），因此實體 Mac、其他資產類型與其餘掃描工具仍待驗證。
-- 預設 skill 仍使用已發布桌面版，尚未切換。
+- 預設的 AI 助手 skill 仍透過已發布的桌面版運作；由 skill 直接執行掃描目前只限 Gitleaks 預覽版。
 - macOS 的完整掃描執行環境準備仍需實機驗收，Windows 已在 GitHub 代管執行機上通過；公開核心下載、離線報告重播與 runtime 套件驗證已在四種原生 CI 配置通過。
 - 在 Linux x86_64 與 macOS 上，沒有其他執行環境時會從已發布的桌面套件下載掃描執行環境；已在一台 Linux 主機上用它啟動受管理環境並備妥 Gitleaks 映像。Windows x64 現在已固定獨立執行環境封存的下載來源；在 GitHub 的 Windows 執行機上，Windows 封存已啟動受管理環境並完成 Gitleaks 掃描；macOS 下載後的實際啟動仍待實機驗收。macOS 與 Windows 的 CI 現在也會執行程式庫測試，以及使用測試替身的前景掃描與引擎準備測試。實際掃描工具已在 GitHub 的 Windows 執行機上驗證，Mac 上仍未驗證。
+- 啟動程式會核對來源快照和快取檔案；下載或寫入快取中斷後可以重試。進度、報告和匯出共用檢查狀態，既有的歷史報告仍可讀取。
+- Linux x64 上，Chromium 首頁載入的 JavaScript 從 1,793,191 降到 1,014,369 位元組，減少 43.4%。解壓 32 MiB 的模擬執行環境檔案從 126.65 降到 76.42 毫秒，程序峰值記憶體從 87,924 降到 69,620 KiB。解壓數據取自記憶體檔案系統，兩版各執行七次取中位數，不含網路和掃描時間。
 
 以下日期章節保留各階段當時的觀察。[產品規格](product-spec.md)定義產品行為；[遷移計畫](plans/skill-first-cloudflare-migration.md)與[報告及封存契約](specs/report-fidelity-and-archive.md)說明已採納的工作。可用內容請見[發布狀態](release-model.zh-TW.md)。
 
@@ -32,39 +34,39 @@ CI 文件與契約測試目前共 132 項。
 
 ## 12 月 19 日已發布的 v0.7.1 預建核心
 
-Linux x86_64、macOS 與 Windows x64 的 v0.7.1 公開 CLI 已完成釘選，Linux 改用 v0.7.1 桌面安裝檔中重新建置的掃描執行環境，Windows 執行環境封存未變。公開下載流程已在 Linux、Apple silicon Mac、Intel Mac 與 Windows 通過，詳見[發布紀錄](release/v0.7.1.md#繁體中文)。
+Linux x86_64、macOS 與 Windows x64 的 v0.7.1 公開 CLI 當時已完成釘選，Linux 改用 v0.7.1 桌面安裝檔中重新建置的掃描執行環境，Windows 執行環境封存未變。公開下載流程已在 Linux、Apple silicon Mac、Intel Mac 與 Windows 通過，詳見[發布紀錄](release/v0.7.1.md#繁體中文)。
 
 ## 11 月 21 日原生公開下載驗收
 
-Linux、Apple silicon Mac、Intel Mac 與 Windows 的 CI 主機，均已實際下載並執行公開的 v0.7.0 核心，通過快取重用與離線報告重播。子程序命令路徑沒有 Rust／原生建置工具或 Docker／Podman。各主機也完成已固定的 runtime 套件下載、驗證與暫存工作區清理。
+Linux、Apple silicon Mac、Intel Mac 與 Windows 的 CI 主機，均於 11 月 21 日實際下載並執行公開的 v0.7.0 核心，通過快取重用與離線報告重播。子程序命令路徑沒有 Rust／原生建置工具或 Docker／Podman。各主機也完成已固定的 runtime 套件下載、驗證與暫存工作區清理。
 
 [Bootstrap 文件與證據](skill-bootstrap.md#native-public-download-acceptance)明確區分本次觀察與 runtime 啟動、安全掃描；這項檢查不執行後兩者。完整掃描器準備與 skill 旅程仍是後續驗收工作。
 
 ## 11 月 16 日已發布的預建核心
 
-Linux x86_64、macOS 與 Windows x64 的 v0.7.0 公開 CLI 已完成釘選，Windows 掃描執行環境也有已驗證的獨立下載來源。所有公開發布檔案均與凍結成品相同，來源證明及更新檢查通過，詳見[發布紀錄](release/v0.7.0.md#繁體中文)。
+Linux x86_64、macOS 與 Windows x64 的 v0.7.0 公開 CLI 當時已完成釘選，Windows 掃描執行環境也有已驗證的獨立下載來源。所有公開發布檔案均與凍結成品相同，來源證明及更新檢查通過，詳見[發布紀錄](release/v0.7.0.md#繁體中文)。
 
-一台 Linux 主機已從乾淨的釘選來源與空的私人快取出發，僅將 Node、Git 放在命令路徑上，即可下載並執行公開核心。再次準備會重用快取，離線準備與執行也通過。Linux 執行檔需要 glibc 2.39 以上，本次使用 glibc 2.43；macOS 與 Windows 的 bootstrap 原生下載仍待實機驗收。[Bootstrap 文件](skill-bootstrap.md#verified-v070-pin)列出已驗證的來源版本。
+一台 Linux 主機已從乾淨的釘選來源與空的私人快取出發，僅將 Node、Git 放在命令路徑上，即可下載並執行公開核心。再次準備會重用快取，離線準備與執行也通過。Linux 執行檔需要 glibc 2.39 以上，本次使用 glibc 2.43。macOS 與 Windows 的原生下載已於 11 月 21 日通過驗證。目前使用的原始碼版本與建置輸入檢查碼，請見 [v0.8.0 核心釘選資訊](skill-bootstrap.md#v080-core-pin)。
 
 ## 11 月 14 日 bootstrap 預建核心 — 34
 
 `prepare` 現在可以把已固定發布版本的 CLI 執行檔當作掃描核心。條件是乾淨的 checkout、`release` 設定檔，且建置輸入與該發布版本相同；此時不需要 Rust 或 C 工具鏈。檔案執行前會先核對固定的大小與 SHA-256，執行檔回報的建置識別也必須與固定資料及 checkout 相符。下載或檢查失敗時 `prepare` 會停止；加上 `--build-from-source` 可改為在本機建置。`doctor` 會回報目前適用的核心來源。
 
-固定清單目前是空的，所以每次 `prepare` 仍從原始碼建置。測試以測試用檔案涵蓋下載、驗證、快取重用與拒絕；尚未有實際發布檔案經由這條路徑下載。
+11 月 14 日的釘選清單還是空的，所以每次 `prepare` 仍從原始碼建置。測試以測試用檔案涵蓋下載、驗證、快取重用與拒絕；尚未有實際發布檔案經由這條路徑下載。
 
-發布建置現在會把 bootstrap 的建置輸入摘要與建置配方名稱寫進隨附的 CLI；建出的 CLI 沒有回報這兩項時，建置會停止。這樣發布後的 CLI 才能固定為預建核心。發布建置也會把 Windows 掃描執行環境打包成獨立檔案 `managed-runtime-windows-x86_64.tar.gz`；只有這個檔案與 Windows 執行環境清單相符時，該次發布才會提供 Windows 版本。測試會拿發布端打包出的檔案，走完 bootstrap 的下載、驗證與重用。目前還沒有發布版本包含這兩項變更：尚未固定任何版本，Windows 仍無法自動取得執行環境，也還沒有 Windows 電腦用這個檔案啟動過掃描執行環境。發布之後的步驟見[固定已發布的版本](skill-bootstrap.md#pinning-a-published-release)。
+發布建置現在會把 bootstrap 的建置輸入摘要與建置配方名稱寫進隨附的 CLI；建出的 CLI 沒有回報這兩項時，建置會停止。這樣發布後的 CLI 才能固定為預建核心。發布建置也會把 Windows 掃描執行環境打包成獨立檔案 `managed-runtime-windows-x86_64.tar.gz`；只有這個檔案與 Windows 執行環境清單相符時，該次發布才會提供 Windows 版本。測試會拿發布端打包出的檔案，走完 bootstrap 的下載、驗證與重用。截至 11 月 14 日，這兩項變更都還沒發布。當時尚未釘選任何版本，Windows 也無法自動取得執行環境，還沒有 Windows 電腦用這個檔案啟動過掃描執行環境。發布之後的步驟見[固定已發布的版本](skill-bootstrap.md#pinning-a-published-release)。
 
 ## 11 月 14 日跨平台檢查與執行環境重用 — 30
 
-沒有 Docker 或 Podman 時，`prepare --capability scan` 可在 Linux x86_64、macOS 與 Windows x64（預設安裝資料夾）重用已安裝桌面程式的掃描執行環境，前提是此原始碼版本認得其套件清單。核心會再次核對清單摘要。若無法準備可用的執行環境，程序會停止並提供一則 `next_step` 供操作人員轉達；不會下載或安裝執行環境。`doctor --capability scan` 會列出可見的執行環境來源，但不會執行它們。
+沒有 Docker 或 Podman 時，`prepare --capability scan` 可在 Linux x86_64、macOS 與 Windows x64（預設安裝資料夾）重用已安裝桌面程式的掃描執行環境，前提是此原始碼版本認得其套件清單。核心會再次核對清單摘要。這個階段尚不支援下載或安裝執行環境。找不到可用的執行環境時，程序會停止並提供一則 `next_step` 供操作人員轉達。`doctor --capability scan` 會列出可見的執行環境來源，但不會執行它們。
 
-沒有將 Docker 或 Podman 放在 `PATH` 的 Linux 主機已完成這條準備流程的端對端驗證；該主機未安裝套件，因此重用本身目前僅由測試涵蓋。前景命令會據實回報已保存的內容；取消會停止進行中的受管理執行環境啟動，每次主控台中斷也都會在工作收束後回報結果。
+沒有將 Docker 或 Podman 放在 `PATH` 的 Linux 主機已完成這條準備流程的端對端驗證；該主機未安裝套件，因此當時只有測試涵蓋重用功能。前景命令會據實回報已保存的內容；取消會停止進行中的受管理執行環境啟動，每次主控台中斷也都會在工作收束後回報結果。
 
 原始碼稽核與整合報告會以讀者的語言說明各來源檢查了什麼。桌面程式也會以日文顯示原始碼稽核數量、涵蓋細節、問題說明與下一步。
 
 封存會拒絕還原工作區自行管理的檔案。Cloudflare 原始碼稽核會說明拒絕原因與封存限制；列舉套件目錄時，也能察覺在同一時鐘刻度內新增或移除的項目。
 
-CI 現在在 macOS 與 Windows 執行程式庫測試，並在 Linux、macOS 與 Windows 執行使用測試替身的前景掃描及引擎準備測試。測試讀取的每個檔案都會觸發對應的 CI 工作；macOS 與 Windows 上實際執行掃描工具仍未驗證。
+CI 現在在 macOS 與 Windows 執行程式庫測試，並在 Linux、macOS 與 Windows 執行使用測試替身的前景掃描及引擎準備測試。測試讀取的每個檔案都會觸發對應的 CI 工作。這個階段尚未驗證在 macOS 與 Windows 上實際執行掃描工具。
 
 ## 11 月 13 日報告與封存驗收門檻 — 27
 
@@ -190,7 +192,7 @@ Linux 原生驗證：完整套件共 **2,070 項 Rust、179 項 CI／skill Node 
 
 含入案來源稽核的完整封存，現在可在暫存資料通過 provider 驗證後還原為新工作區。刪除原始資料與宿主副本後，發現、報告、匯出、案件包、原件下載及過往擷取修訂仍可使用。還原準備紀錄為唯讀歷史；準備重播、checkpoint、驗證、定稿及入案都在舊目錄或案件歷史變動前拒絕，新增授權亦不解除。新的準備可使用目前授權。
 
-還原事件新增嚴格型別的來源省略資料，資料庫不新增 migration。Contextual 讀取明示來源省略，standalone retained 操作維持嚴格驗證。再次封存保存定稿 bytes 與繼承省略，即使選擇包含來源亦同。Provider 預覽與收據增加一項唯讀轉換，舊案欄位及固定封存 byte pin 不變。入案案件的整合附件超限改用私密完整封存；入案輪次比較與未定稿終態失敗列仍不提供。
+還原事件新增嚴格型別的來源省略資料，資料庫不新增 migration。Contextual 讀取明示來源省略，standalone retained 操作維持嚴格驗證。再次封存保存定稿 bytes 與繼承省略，即使選擇包含來源亦同。Provider 預覽與收據增加一項唯讀轉換，舊案欄位及固定封存 byte pin 不變。入案案件的整合附件超限改用私密完整封存；當時尚未提供入案輪次比較與未定稿終態失敗列。
 
 Linux 原生驗證：完整套件共 **2,060 項 Rust、179 項 CI／skill Node 測試通過**。Rust 保留三項 ignored，skill 保留一項平台限定 skipped。下列成功請求沒有失敗或取消，各請求暫存殘留皆為零；格式、Clippy、儲存庫檢查及技能同步通過。還原歷史測試涵蓋驗證入口防護、正確驗證範圍、成功回報不符狀態及繼承工作區來源快照省略。
 
@@ -213,7 +215,7 @@ Linux 原生驗證：完整套件共 **2,060 項 Rust、179 項 CI／skill Node 
 
 完整案件封存已支援入案來源稽核，並保存全部已記錄準備，包括定稿、未定稿與 blocked 歷史。清單涵蓋目前與已取代文件修訂、定稿未選取的已接受輸出，以及僅列不可用的已捨棄輸出；不記錄孤立物件。來源選取包含定稿來源檔案；未選取時只留型別化路徑、摘要與長度省略清單，原始文件及 lineage 不變。來源排除不是遮罩，provider 原件仍可含來源片段。
 
-建立及驗證共用離線入案、原件、證據、事件鏈及定稿資料包核驗。必要 reader capabilities 避免靜默丟失資料。這類封存的 restore／restore-preview 在 staging 前拒絕；入案匯入、比較及整合附件超限拒絕保持不變。舊案固定位元組摘要及既有還原行為維持不變。共用技能指引透過 native suite 同步。
+建立及驗證共用離線入案、原件、證據、事件鏈及定稿資料包核驗。必要 reader capabilities 避免靜默丟失資料。當時這類封存的 restore／restore-preview 在 staging 前就會遭拒；入案匯入、比較及整合附件超限拒絕保持不變。舊案固定位元組摘要及既有還原行為維持不變。共用技能指引透過 native suite 同步。
 
 Linux 原生驗證：**2,057 項 Rust 與 179 項 CI／skill Node 測試通過**。Rust 維持 3 項 ignored，skill 維持 1 項平台限定 skipped；沒有失敗或取消，各 request 的暫存殘留皆為零。格式、Clippy、儲存庫檢查及技能同步通過。舊案固定輸入摘要在 builder 變更前完成原生 pin，之後保持不變。合成測試涵蓋全部穩定拒絕碼、重新計算外層摘要的錯誤封存、schema、雙份原件一致性、來源省略、未完成歷史及拒絕發布。macOS／Windows 原生編譯與執行尚未驗證。
 
@@ -237,7 +239,7 @@ Linux 原生驗證：**2,057 項 Rust 與 179 項 CI／skill Node 測試通過**
 
 恢復使用有容量界限的單一唯讀資料庫快照，不初始化、不取得寫入鎖、不改寫資料庫，也不新增授權。讀取核對物件長度與摘要，固定目的目錄並在發布前重新核對快照。呼叫端摘要不符或不安全目的地會拒絕；歷史改變或資料庫忙碌會回傳衝突，不自動重試；已提交資料遺失或損壞會回傳儲存失敗。進行中、已定稿及已放棄的稽核皆可讀取；後續紀錄仍須有效的現行授權。
 
-合成原生測試涵蓋目前與過往文件、未選入定稿資料包的已接受輸出、已捨棄輸出拒絕、孤立物件排除、跨案件隔離、選擇器與摘要／鏈首不符、私密檔案、既有檔案／連結／特殊檔案／產品儲存目的地、父目錄替換、物件遺失／損壞／超限、已儲存長度界限、忙碌資料庫、並行歷史變更、邏輯資料庫不變及現有探索欄位。原生同步套件已由唯一技能來源重建兩份宿主副本。已入案稽核的完整封存、還原及比較仍拒絕，報告、匯出及案件包行為不變。
+合成原生測試涵蓋目前與過往文件、未選入定稿資料包的已接受輸出、已捨棄輸出拒絕、孤立物件排除、跨案件隔離、選擇器與摘要／鏈首不符、私密檔案、既有檔案／連結／特殊檔案／產品儲存目的地、父目錄替換、物件遺失／損壞／超限、已儲存長度界限、忙碌資料庫、並行歷史變更、邏輯資料庫不變及現有探索欄位。原生同步套件已由唯一技能來源重建兩份宿主副本。當時仍不支援已入案稽核的完整封存、還原及比較，報告、匯出及案件包行為不變。
 
 Linux 原生驗證：完整套件共 **2,045 個 Rust 測試及 179 個 CI／技能 Node 測試通過**。Rust 保留三個忽略測試，技能保留一個平台限定跳過。未選入資料包輸出的聚焦測試亦通過，已包含在完整 Rust 測試數中，不重複加總。沒有失敗或取消，每筆要求都沒有遺留暫存項目。格式、Clippy、儲存庫檢查及技能同步皆通過。本切片未修改 TypeScript；macOS／Windows 原生建置與執行仍未驗證。
 
@@ -259,7 +261,7 @@ Linux 原生驗證：完整套件共 **2,045 個 Rust 測試及 179 個 CI／技
 
 已簽署案件包現包含案件層入案投影、原件繫結與提供者工作來源，即使報告僅選取掃描工具輪次亦同。Standard 隱藏提供者文字／程式碼並保留隱藏數量，遮蔽位置並對涵蓋單元與指紋使用假名；`none` 保留原生值。案件包框架延伸與共用報告的稽核延伸完全相同。入案與原生摘要承諾原始資料，簽署清單另行雜湊匯出文件。稽核工作不列為目錄引擎版本或產品內建檢查。
 
-單輪與整合 HTML 附件現保留原始碼稽核原件的巢狀名稱、提供者／入案／方法來源與逐檔及 ZIP 摘要。只有 `none` 加原始檔案選項會包含提供者原件；Standard 不讀取原件並計入敏感省略。原件消失後仍可重播凍結附件。含入案稽核案件的整合超限會在檔案與歷史發布前以 `source_audit_attachment_overflow` 拒絕，提示減少輪次或匯出案件包；沒有入案稽核的案件維持私密完整封存 fallback。預覽獨立計數稽核工作，桌面已開放附件與案件包；完整稽核封存、還原及比較仍拒絕。
+單輪與整合 HTML 附件現保留原始碼稽核原件的巢狀名稱、提供者／入案／方法來源與逐檔及 ZIP 摘要。只有 `none` 加原始檔案選項會包含提供者原件；Standard 不讀取原件並計入敏感省略。原件消失後仍可重播凍結附件。在這個階段，含入案稽核案件的整合超限會在檔案與歷史發布前以 `source_audit_attachment_overflow` 拒絕，提示減少輪次或匯出案件包；沒有入案稽核的案件維持私密完整封存 fallback。預覽獨立計數稽核工作，桌面已開放附件與案件包；當時仍不支援完整稽核封存、還原及比較。
 
 合成測試涵蓋兩種遮罩設定與原件選項、入案案件選取掃描工具報告、遮罩投影與原始承諾、框架／共用報告一致性、精確原件與 ZIP 摘要、原件刪除／竄改、入案繫結變造、簽署文件竄改／移除／額外加入、名稱衝突、單輪及合計限制、編碼後超限、拒絕時不發布或新增歷史、略過數量、離線重播、預覽與桌面選項。固定輸入／時間／金鑰的案件包在四種遮罩／原件組合中均與變更前位元組相同；既有封存 fallback 與凍結報告基準不變。
 
@@ -284,7 +286,7 @@ Linux 原生驗證：**Rust 2,035、CI／技能 Node 179、前端 957、元件 6
 
 已入案原始碼稽核現可使用 Standard 與 `none` 兩種設定匯出框架報告、OCSF 與 OSCAL。框架報告保留共用報告遮蔽後的 `source_audits` 區塊，稽核工作不計入掃描工具數量與引擎狀態，問題標示為 `source_audit_not_mapped`。OCSF Detection Finding 與 OSCAL `EXAMINE` 觀察只包含已確認問題，另附提供者身分並維持人工處理狀態；提供者確認不是控制項或合規結論。OCSF／OSCAL 必要配套即使在零問題時仍保留線索、缺口、方法與結果，綁定主檔雜湊並維持發布失敗回復。
 
-匯出前驗證唯一入案紀錄與案件、輪次、工作、提供者及原件繫結。標準設定統一未解決指紋假名，衍生缺口標籤不計入隱藏文字數，文字／程式碼隱藏數沿用共用報告。桌面提供三種格式，附件保留尚不可用提示。案件 bundle、單輪及整合附件、完整封存與比較仍拒絕稽核。Schema 定義為附加擴充；常數、聲明、凍結報告基準與宿主技能未變更。
+匯出前驗證唯一入案紀錄與案件、輪次、工作、提供者及原件繫結。標準設定統一未解決指紋假名，衍生缺口標籤不計入隱藏文字數，文字／程式碼隱藏數沿用共用報告。當時桌面版提供三種格式，附件仍標為不可用。這個階段的案件包、單輪及整合附件、完整封存與比較都還不支援稽核。Schema 定義為附加擴充；常數、聲明、凍結報告基準與宿主技能未變更。
 
 最終 Linux 原生驗證：**Rust 2,021、CI／技能 Node 179、前端 956、元件 612 項通過**。保留 Rust 三項 ignored、前端 33 項及技能一項平台略過。所有檢查通過，無失敗或取消，每個要求均無暫存項目遺留。尚未驗證 macOS／Windows 原生執行與打包後桌面程式。
 
@@ -306,7 +308,7 @@ Linux 原生驗證：**Rust 2,035、CI／技能 Node 179、前端 957、元件 6
 
 已入案原始碼稽核已接入桌面掃描結果，英文與繁體中文使用共用報告的文字。已確認問題保留原生影響及修復策略；待驗證清單獨立顯示，不計入問題數。剩餘單元顯示可讀標籤、在地化狀態及繼續路徑；範圍外單元不顯示繼續路徑。方法、嘗試紀錄、來源沿革、摘要及提供者證據保留在可展開的技術詳細資料。提供者文字一律按原文顯示，包含多行程式碼與看似連結的內容。
 
-桌面已辨識稽核工作，不提供目錄引擎執行或復原控制。只有稽核的輪次不能用於確認修復；混合輪次若含掃描工具工作，仍可作為基準。提供單輪 HTML／JSON 與整合報告，整合來源標示為「原始碼稽核」。框架報告、OCSF、OSCAL 及附件不提供給稽核；案件 bundle、完整封存及比較維持後端拒絕。Rust 正式程式碼、凍結基準與宿主技能均未變更。
+桌面已辨識稽核工作，不提供目錄引擎執行或復原控制。只有稽核的輪次不能用於確認修復；混合輪次若含掃描工具工作，仍可作為基準。提供單輪 HTML／JSON 與整合報告，整合來源標示為「原始碼稽核」。當時稽核還不支援框架報告、OCSF、OSCAL 和附件。後端也仍拒絕案件包、完整封存及比較。Rust 正式程式碼、凍結基準與宿主技能均未變更。
 
 最終 Linux 原生驗證已修復原先七項前端 parity 失敗：**前端 956、元件 612、CI 113、技能 66 項通過**。保留前端 33 項及技能一項平台限定略過；無失敗或取消。型別與儲存庫檢查通過，每項最終要求均無暫存項目遺留。尚未驗證打包後桌面程式、各裝置寬度的視覺呈現，以及 macOS／Windows 原生執行。
 
@@ -395,7 +397,7 @@ Linux 原生測試在執行期建立本機儲存庫，設定中指名一個只�
 
 Linux 原生驗證通過 1,857 項 Rust 測試：1,641 項函式庫單元、75 項 CLI 單元、24 項來源目錄 CLI、26 項工作區快照、22 項資料包、六項 provider、六項唯讀狀態、一項建置身分、14 項案件封存、14 項前景掃描、13 項報告快照、七項執行環境準備，以及八項報告保真測試；另有兩項既有保真測試維持忽略。Node 共通過 241 項，包含 113 項 CI、63 項 skill 與 65 項上游測試；一項既有 Windows ACL 測試在 Linux 跳過。格式檢查、禁止警告的 Clippy、差異檢查、skill 副本同步、網站語系與報告保真驗證均通過。
 
-案件封存保留歷史準備紀錄，並明列未包含來源目錄；還原不會重新授權。確認刪除案件檔案時，唯讀來源目錄與保留的損壞副本都會一併移除。Git 擷取、宿主協調、資料包正式接納及案件／報告整合仍待完成；尚未驗證 macOS 與 Windows 原生執行。操作方式見[來源目錄指南](cloudflare-provider.md#product-owned-source-views)。
+案件封存保留歷史準備紀錄，並明列未包含來源目錄；還原不會重新授權。確認刪除案件檔案時，唯讀來源目錄與保留的損壞副本都會一併移除。當時 Git 擷取、宿主協調、資料包正式接納及案件／報告整合仍待完成；尚未驗證 macOS 與 Windows 原生執行。操作方式見[來源目錄指南](cloudflare-provider.md#product-owned-source-views)。
 
 ## 11 月 10 日 Cloudflare 私密保存與離線取回
 
@@ -413,7 +415,7 @@ Linux 通過 1,724 項 Rust 測試：1,616 項核心、74 項 CLI 單元、一�
 
 驗證成功後回傳共用 provider 報告投影，保留原生 records、來源 hash、ledger／attempt 歷史，並分開計算 confirmed、needs_validation、rejected 與未驗證 candidate。Payload 與 proposed code 的空白完整保留；未完成 run 仍保留已完成項目，不偽造發現。Quick 合併驗證與 carried-record owner 例外沿用固定上游語義。
 
-結果一律維持 reported-only，自帶 receipt 不會取得受信 workflow、來源授權或 canonical snapshot 證明；不建立案件、人工確認狀態、掃描、匯出或正式入場紀錄。操作與 manifest 契約見[資料包驗證](cloudflare-provider.md#reported-bundle-validation)。受信 source view、宿主協調 receipts、durable 入場與案件／報告整合仍待接續。
+結果一律維持 reported-only，自帶 receipt 不會取得受信 workflow、來源授權或 canonical snapshot 證明；不建立案件、人工確認狀態、掃描、匯出或正式入場紀錄。操作與 manifest 契約見[資料包驗證](cloudflare-provider.md#reported-bundle-validation)。當時仍待完成可信來源檢視、宿主協調收據、永久入案及案件與報告整合。
 
 Linux 通過 1,716 項 Rust 測試：1,616 項核心、74 項 CLI 單元、一項 build identity、13 項資料包子程序、六項單文件子程序及六項唯讀 status。另通過 240 項 Node／上游／CI 測試；一項 Windows ACL 測試在 Linux 明確跳過。CLI feature 全 workspace targets 的禁止 warning Clippy 通過。CI 已納入三平台資料包命令，但 Windows／macOS 本批實際執行仍未驗證；預設 skill 入口不變。
 
@@ -421,7 +423,7 @@ Linux 通過 1,716 項 Rust 測試：1,616 項核心、74 項 CLI 單元、一�
 
 已依[文件中的固定上游版本](cloudflare-provider.md)原樣保存 Cloudflare 的 22 份檔案，包括 MIT 授權、方法、schema 與 validators；lock 記錄 Git blob、SHA-256 與長度。新增 `provider cloudflare validate-document`，可驗證 findings 或 coverage ledger，回傳原始輸入與內嵌驗證程式的雜湊；文件不合格以 exit 2 回傳。它不建立案件、不取得資料 writer lease、不接觸目標，也不匯入發現。
 
-轉接器保留上游 schema／verdict 與 CLI preflight 限制，另外拒絕重複 JSON 欄位。程式由私密暫存目錄執行，輸入、輸出與執行時間均有上限，不繼承 Node preload／module／loader 環境變數。唯讀輸入拒絕實體連結、特殊檔案、無效 UTF-8、超大或讀取期間改變的檔案；完整 bundle 的根目錄、來源與證據路徑政策仍待接入。方法文件更新維持核心快取可重用，驗證程式與 schema 更新會重建核心。
+轉接器保留上游 schema／verdict 與 CLI preflight 限制，另外拒絕重複 JSON 欄位。程式由私密暫存目錄執行，輸入、輸出與執行時間均有上限，不繼承 Node preload／module／loader 環境變數。唯讀輸入拒絕實體連結、特殊檔案、無效 UTF-8、超大或讀取期間改變的檔案；當時尚未納入完整資料包的根目錄、來源與證據路徑政策。方法文件更新維持核心快取可重用，驗證程式與 schema 更新會重建核心。
 
 Linux 通過 1,700 項 Rust 測試：1,613 項核心、74 項 CLI 單元、一項 build identity、六項 Cloudflare 子程序及六項唯讀 status；包含真正 Node 程序的停滯輸入、stdout／stderr 超限後終止與回收。另通過原樣保存的 65 項上游測試、62 項適用的 skill／bootstrap 測試與 113 項 CI 契約，共 240 項 Node 測試；一項 Windows ACL 測試在 Linux 明確跳過。CLI feature 全 workspace targets 的禁止 warning Clippy、格式與 skill 副本同步均通過。CI 已納入三平台命令測試，本批 Windows／macOS 實際執行仍未驗證。
 
@@ -439,7 +441,7 @@ Linux 通過 1,700 項 Rust 測試：1,613 項核心、74 項 CLI 單元、一�
 
 開發版 CLI 新增 `archive create`、`verify`、`restore-preview` 與 `restore`；既有 `case archive` 狀態指令與 signed report bundle 保持原義。新封存保存原始案件 JSON、全部目前 domain 欄位、事件順序、所有已記錄 raw evidence 及 terminal 報告快照；來源快照與舊匯出檔分別明確選取。缺少已選資料、無法追溯的歷史來源或會被反序列化丟失的欄位均拒絕。
 
-還原在同檔案系統的私密 staging 建立新 DB，先寫 intent／receipt 再原子發布完整目錄，拒絕覆寫。原 DTO 保留歷史，新的 operational copy 停用目前 grants、owner confirmations、來源 capability 與 resume tokens。Archive 的 SHA-256 僅檢查內部完整性；未新增 archive 簽章或匯入私人簽章金鑰。[操作文件](case-archives.md)記錄限制、omissions 與重試語義。Windows／macOS 執行與完整 skill-to-restore 流程仍待驗收。
+還原在同檔案系統的私密 staging 建立新 DB，先寫 intent／receipt 再原子發布完整目錄，拒絕覆寫。原 DTO 保留歷史，新的 operational copy 停用目前 grants、owner confirmations、來源 capability 與 resume tokens。Archive 的 SHA-256 僅檢查內部完整性；未新增 archive 簽章或匯入私人簽章金鑰。[操作文件](case-archives.md)記錄限制、omissions 與重試語義。當時 Windows／macOS 執行與完整 skill-to-restore 流程仍待驗收。
 
 Linux／Rust 1.98.0、`--locked --no-default-features --features cli` 驗證通過：1,544 項核心單元測試、70 項 CLI 單元測試、七項 archive CLI 整合、六項 status、五項 snapshot CLI 與八項報告保真測試（共 1,640 項；兩個明確輸出產生器 ignored）。封存測試涵蓋移除原始資料、來源 writer lease 共存、完整 DTO／事件／blob、歷史來源 omissions、未知欄位、損毀檔案、目錄膨脹上限、私密 staging、不安全目的地拒絕、publish 前後中斷與原工作目錄未變時的重試。全部 106 項 CI 契約與固定 baseline verifier 通過。本批沒有修改 UI 或 scanner 執行行為；重現命令見[英文紀錄](development-status.md#november-8-private-case-archive-implementation)。
 
@@ -457,7 +459,7 @@ Linux／Rust 1.98.0、鎖定依賴驗證通過：1,597 項核心單元測試、7
 
 獨立 egress-gateway 配置亦通過全 targets 禁止 warning 的 Clippy 與 20 項 binary 測試。
 
-以上為 Linux 原始碼與受控 fixture 驗證。子程序使用本機受控 runtime executable，經過真正的 orchestrator 與 Gitleaks adapter，未執行固定上游 scanner image。桌面與 pinned scanner 對照、Windows／macOS 執行及完整 skill-to-restore 仍待驗收。桌面 `cargo check` 因缺少 `dbus-1` 開發檔而停在 `libdbus-sys`，本機亦缺 GTK／WebKit 開發套件，因此未宣稱桌面編譯或執行通過。重現命令見[英文紀錄](development-status.md#november-8-shared-foreground-execution)。
+以上為 Linux 原始碼與受控 fixture 驗證。子程序使用本機受控 runtime executable，經過真正的 orchestrator 與 Gitleaks adapter，未執行固定上游 scanner image。當時桌面與 pinned scanner 對照、Windows／macOS 執行及完整 skill-to-restore 仍待驗收。桌面 `cargo check` 因缺少 `dbus-1` 開發檔而停在 `libdbus-sys`，本機亦缺 GTK／WebKit 開發套件，因此未宣稱桌面編譯或執行通過。重現命令見[英文紀錄](development-status.md#november-8-shared-foreground-execution)。
 
 ## 11 月 8 日固定核心 bootstrap 與 skill 入口
 
@@ -471,7 +473,7 @@ Linux x86_64 使用 Node 24.22.1、Rust 1.98.0 與既有 Cargo 依賴，以 `--o
 
 本批 Rust 驗證通過 73 項 CLI 單元、一項 build-identity 子程序、七項 archive、五項 snapshot 及八項報告保真測試，共 94 項不同測試；兩個明確輸出產生器 ignored。CLI feature 全 workspace targets 的禁止 warning Clippy 與格式檢查通過。38 項可攜 Node skill／bootstrap 測試、112 項 CI 契約、canonical skill 驗證及宿主副本同步檢查全部通過；另有一項真實 Windows ACL 測試在 Linux 明確跳過，已接入 Windows 原生 lane。Windows 快取已加入 owner／ACL 入場檢查，執行前拒絕其他使用者存取、不安全父目錄或無法確認的權限。
 
-各引擎按需 runtime 準備、Cloudflare 協調、Windows／macOS 原生執行及完整 skill-to-restore 仍待完成；core 準備會明確回報 scan 準備尚未提供。正式首選入口尚未切換，本批不要求安裝包或新版發布。重現命令見[英文紀錄](development-status.md#november-8-pinned-core-bootstrap-and-skill-entry)。
+這個階段的各引擎按需 runtime 準備、Cloudflare 協調、Windows／macOS 原生執行及完整 skill-to-restore 仍待完成；core 準備會明確回報 scan 準備尚未提供。正式首選入口尚未切換，本批不要求安裝包或新版發布。重現命令見[英文紀錄](development-status.md#november-8-pinned-core-bootstrap-and-skill-entry)。
 
 ## 11 月 9 日指定引擎的 runtime 準備
 
@@ -483,7 +485,7 @@ Linux 驗證通過 1,611 項核心單元、74 項 CLI 單元、一項編譯身�
 
 Linux x86_64 使用 Node 24.22.1／Rust 1.98.0 完成新的離線 dev bootstrap 建置，再由[可重現的 runtime smoke](../scripts/ci/skill-runtime-smoke.py) 重用快取，以 Docker 29.1.3 執行已存在的固定 Gitleaks 映像。只掃描自建合成 fixture，得到一筆預期秘密發現，原始證據中的秘密值完整遮蔽，完成後沒有遺留容器。移開原 workspace、來源與快照後，完整封存還原保留發現、全部證據、來源快照及前景收據，並停用掃描授權；所有還原檔案 hash 通過，HTML／JSON 取回與重播均和原始 bytes 一致。精確身分見 [bootstrap 驗證紀錄](skill-bootstrap.md#november-9-selected-engine-and-real-scan-validation)。此證據涵蓋 Linux 的自建本機專案流程，尚不代表多資產、Cloudflare 或三平台完整流程。
 
-全新主機自動取得 managed bundle 仍待實作。Windows／macOS 原生執行、桌面對照與 Cloudflare 整合，仍需各自實作或驗證。一般 bootstrap 前景命令已改用下述共用取消管道，Windows 原生驗證仍待完成。現行操作預設維持已發布桌面版。重現命令見[英文紀錄](development-status.md#november-9-selected-engine-runtime-preparation)。
+當時尚未支援在全新主機上自動下載受管理的執行環境套件。Windows／macOS 原生執行、桌面對照與 Cloudflare 整合，仍需各自實作或驗證。一般 bootstrap 前景命令已改用下述共用取消管道，當時 Windows 原生驗證仍待完成。現行操作預設維持已發布桌面版。重現命令見[英文紀錄](development-status.md#november-9-selected-engine-runtime-preparation)。
 
 ## 11 月 9 日 bootstrap 前景取消
 
@@ -491,7 +493,7 @@ Bootstrap 的 `run` 現在為 `scan run`、`scan recover` 及 `runtime prepare` 
 
 Linux 通過 74 項 CLI 單元、13 項前景子程序、七項 runtime 準備、六項唯讀狀態及七項封存測試，共 107 項。前景測試串接實際 Node launcher 與編譯後 CLI，驗證中斷、終止及父程序被強制結束時，精確收據仍保存、原資源完成清理、受控 runtime 程序回收且資料目錄鎖釋放；另驗證 EOF、非法／超長控制訊息及正常完成。此批使用合成 runtime fixture，未執行上游掃描。
 
-54 項適用的 Node skill／bootstrap 測試通過，Windows ACL 測試在 Linux 明確跳過。新增六項可攜測試涵蓋命令辨識、重複取消、父程序結束、正常退出及啟動失敗；三平台 native CI 現在都執行這些 Node 測試。CLI／前景／runtime 準備的禁止 warning Clippy、格式、宿主副本同步及 112 項 CI 契約皆通過。Windows／macOS 原生執行及完整 skill-to-restore 仍待驗收；重現命令見[英文紀錄](development-status.md#november-9-bootstrap-foreground-cancellation)。
+54 項適用的 Node skill／bootstrap 測試通過，Windows ACL 測試在 Linux 明確跳過。新增六項可攜測試涵蓋命令辨識、重複取消、父程序結束、正常退出及啟動失敗；三平台 native CI 現在都執行這些 Node 測試。CLI／前景／runtime 準備的禁止 warning Clippy、格式、宿主副本同步及 112 項 CI 契約皆通過。當時 Windows／macOS 原生執行及完整 skill-to-restore 仍待驗收；重現命令見[英文紀錄](development-status.md#november-9-bootstrap-foreground-cancellation)。
 
 ## 11 月 10 日合併原始附件與超限封存
 
@@ -555,7 +557,7 @@ Linux 通過 2,153 項 Rust 測試：1,611 項核心單元、74 項 CLI 單元�
 
 - [v0.6.2 Windows 網站掃描修正](release/v0.6.2.md#繁體中文)為較早的正式版。修正 Windows 上無法啟動「頁面回應檢查（ZAP）」的問題，並包含 v0.6.1 安全性更新；實際驗證狀態見發布紀錄。
 
-- [v0.6.1 安全性更新](release/v0.6.1.md#繁體中文)為前一個正式版，提供 Windows、macOS 與 Linux 安裝版。掃描不是自己建立的儲存庫之前，請先更新；變更、公告與實際驗證狀態見發布紀錄。
+- [v0.6.1 安全性更新](release/v0.6.1.md#繁體中文)為較早的正式版，提供 Windows、macOS 與 Linux 安裝版。掃描不是自己建立的儲存庫之前，請先更新；變更、公告與實際驗證狀態見發布紀錄。
 
 - [v0.6.0 上游與執行環境更新](release/v0.6.0.md#繁體中文)為較早的正式版，提供 Windows、macOS 與 Linux 安裝版。全部 25 個引擎已核對，十八個自建映像、KICS、離線資料、專用執行環境及應用依賴已更新；精確交付與平台限制見發布紀錄。
 
@@ -591,9 +593,11 @@ Linux 通過 2,153 項 Rust 測試：1,611 項核心單元、74 項 CLI 單元�
 
 - [引擎參考](engines/README.zh-TW.md)與[全部映像檔建置更新筆記](engines/image-build-index.md)
 - [發布流程](releasing.zh-TW.md)與[本版發布紀錄](release/v0.8.0.md#繁體中文)
-- [現行產品檢視](product-audit.md)與[掃描範圍](scanning-scope.zh-TW.md)
+- [產品檢視紀錄](product-audit.md)與[掃描範圍](scanning-scope.zh-TW.md)
 
 掃描只使用明確授權範圍；憑證不透過聊天或指令參數傳遞。版本、發布、簽章與包裝由產品負責人決定。
+
+## 過往 CI 與引擎維護紀錄
 
 CI 文件與合約測試：91 項，新增既有映像與新建置候選分開記錄，以及禁止把可執行輸入藏在發布歷史中的檢查。引擎維護已補齊原先缺漏的實際檔案雜湊、六類下游修改的例外紀錄，並驗證全新 Gitleaks amd64 建置與遮蔽秘密值的合成掃描；新版 Gitleaks `8.30.1-2` 已發布，雙架構來源／SBOM 證據與匿名下載驗證通過，catalog 已固定使用新映像。
 

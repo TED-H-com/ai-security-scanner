@@ -2,11 +2,11 @@
 
 Status: current technical threat model
 
-Last updated: 2026-09-10
+Last updated: 2026-12-23
 
 Product behavior: [Product specification](product-spec.md)
 
-This document defines the product's protected assets, threats, trust boundaries, and required controls. Implementation status is recorded in code, tests, the [product review](product-audit.md), and exact release evidence. Risk acceptance is an explicit product decision.
+This document defines the product's protected assets, threats, trust boundaries, and required controls. Implementation status is recorded in code, tests, [development status](development-status.md), the [historical product review](product-audit.md), and exact release evidence. Risk acceptance is an explicit product decision.
 
 ## 1. Scope
 
@@ -68,9 +68,9 @@ It considers a single human user on one workstation. Shared-workstation authoriz
 
 All UI input is untrusted. Tauri commands validate identifiers, state transitions, paths, scope grants, and target syntax in Rust. A disabled button is not an authorization control.
 
-### Boundary A2: signed installer to Windows WSL servicing
+### Boundary A2: installer or desktop app to Windows WSL servicing
 
-The signed installer resolves the Windows-owned `System32\wsl.exe`, rejects reparse points, detects
+The v0.8.0 Windows installers lack code signatures. The NSIS installer runs the fixed WSL prerequisite step during installation, and the desktop app runs the same step when runtime setup finds WSL missing, disabled or outdated, which also covers MSI installations. The step resolves the Windows-owned `System32\wsl.exe`, rejects reparse points, detects
 prerequisites, and may invoke only the fixed product-defined Microsoft WSL installation/update action
 through normal UAC with a cleared environment and a bounded deadline. The webview cannot supply an
 executable, arguments, working directory, environment, verb, or servicing operation. Restart state

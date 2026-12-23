@@ -10,12 +10,42 @@
 
 ## 用桌面版完成第一次掃描
 
-1. [下載 v0.8.0](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.0)，依你的 Windows、macOS 或 Linux 電腦[完成安裝](docs/getting-started.zh-TW.md#安裝)。程式會準備掃描工具，不需要另外安裝 Docker。
+1. [下載 v0.8.0](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.0)，依你的 Windows、macOS 或 Linux 電腦[完成安裝](docs/getting-started.zh-TW.md#安裝)。Windows 安裝檔未簽章，macOS 應用程式未經 Apple 公證，開啟方式見安裝步驟。程式會準備掃描工具，不需要另外安裝 Docker。
 2. 開啟程式，選擇**掃描公司環境**、**檢查網站**或**檢查程式碼或 AI 專案**，加入想檢查的資料夾、網址或內部系統。
-3. 確認畫面列出的目標與檢查內容。網站及內部系統必須是你有權檢查的對象，再從應用程式視窗開始掃描。
+3. 確認畫面列出的目標與檢查內容。確認你有權掃描其中的網站與內部系統，再從應用程式視窗開始掃描。
 4. 掃描結束後，打開**掃描結果**。按**保存或分享報告**，再儲存 **HTML 報告**，就能用瀏覽器閱讀。
 
 第一次可能需要等候工具下載，之後可以重複使用。每個畫面的操作方式都在[開始使用](docs/getting-started.zh-TW.md#從開始新掃描到-html-報告)。
+
+桌面版也包含日文介面，可在 **設定 → 日本語** 選擇，重新啟動後仍會保留。未翻譯的說明會顯示英文；日文介面匯出的 HTML 報告目前使用英文。另有 [日文 README](README.ja.md) 與[日文網站](https://ted-h-com.github.io/ai-security-scanner/?lang=ja)。
+
+## 可以檢查什麼？
+
+| 你想檢查的東西 | 可以了解的問題 |
+| --- | --- |
+| 程式碼資料夾，包括 AI 專案 | 支援的檔案中，是否留下密碼或金鑰、使用有已知漏洞的套件，或有危險寫法與不安全設定。程式會複製檔案來檢查，不會執行或修改你的專案。 |
+| 網站與 API | 核准範圍內的網站是否有已知漏洞，或暴露了不該公開的資訊。檢查只會在開始前顯示的網址範圍與限制內進行。 |
+| 公司內部系統 | 指定主機與連接埠提供哪些服務，以及適用的安全檢查發現了什麼。連接埠開著，本身不代表有漏洞。 |
+| 雲端帳號與 Microsoft 365 | 支援的帳號與權限檢查發現了什麼。目前 AWS、Azure、GCP 只檢查部分身分與權限設定，還不能代表整個雲端環境的安全狀況。 |
+| 部署設定、容器與 Kubernetes | 支援的設定檔或容器內容，是否使用有已知漏洞的套件，或有不安全設定。可執行的檢查會依提供的資料而定。 |
+
+進階 AI 選項可以整理支援的工作流程、檢查 MCP 設定，或測試一個你核准的模型服務。模型測試會送出 54 個固定提示，可能產生服務商費用；開始前會讓你確認。詳細內容見[掃描範圍](docs/scanning-scope.zh-TW.md)。
+
+## 看完報告，知道下一步
+
+先看需要優先處理的問題。每一項都會說明影響哪個系統或檔案、為什麼值得注意，以及可以先做什麼。負責調查或修正的人，也能展開技術細節，查看掃描工具原本的證據、評級與建議。
+
+報告同時列出已檢查與未檢查的項目。某項檢查失敗，其他結果仍會保留。「沒有發現問題」只代表完成的檢查沒有找到問題，不代表所有風險都已排除。程式會提供修正建議，不會自行更改你的系統。
+
+報告可以重新開啟、比較相容的前後兩次掃描，也能存成英文或繁體中文 HTML 分享。未遮蔽的匯出可在報告最後附上原始掃描報告 ZIP。詳見[閱讀與分享結果](docs/results-and-exports.zh-TW.md)。
+
+### 先看看報告長什麼樣
+
+[打開範例報告](https://ted-h-com.github.io/ai-security-scanner/samples/v0.7.1/sample-report-redacted-zh-TW.html)，或[選擇其他語言或揭露程度](https://ted-h-com.github.io/ai-security-scanner/sample-reports.html?lang=zh-TW)。
+
+範例使用模擬資料，包含 25 個工具的 62 筆發現與 42 筆盤點紀錄。它用來展示報告，不代表任何真實公司的安全狀況。盤點紀錄會另外列出，不算成安全問題。[範例製作方式](docs/samples/v0.7.1/README.zh-TW.md)。
+
+想看真實掃描，請看[修正專案後再檢查一次](https://ted-h-com.github.io/ai-security-scanner/check-fixes-demo.html?lang=zh-TW)：修正前 13 個問題、修正後 8 個，以及兩次之間的變化。
 
 ## 試用 AI 助手預覽版
 
@@ -34,151 +64,27 @@ node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMI
 
 > 使用 ai-security-scanner 預覽版檢查我指定的資料夾是否含有密鑰。先列出確切範圍讓我核准，完成後儲存已遮蔽敏感資訊的 HTML 報告。
 
-[啟動程式](docs/skill-bootstrap.md) 會驗證 v0.8.0 核心並準備 Gitleaks。由你本人核准後，前景掃描會把結果交給共用報告。使用 `--require-prebuilt` 時，找不到相符版本就會停止。
-
-## 介面語言
-
-桌面安裝版包含日文介面，可在 **設定 → 日本語** 選擇，重新啟動後仍會保留。未翻譯的說明會顯示英文；日文介面匯出的 HTML 報告目前使用英文。另有 [日文 README](README.ja.md) 與[日文網站](https://ted-h-com.github.io/ai-security-scanner/?lang=ja)。
-
-## 開發中的新功能
-
-以下能力已包含於 v0.8.0 核心，完整 skill 主入口仍在開發中：
-
-- [Skill 主流程](docs/skill-bootstrap.md)：固定來源 bootstrap 與所選掃描引擎的準備。
-- [前景掃描與復原](docs/foreground-scans.md)：執行已核准的檢查、讀取保存狀態並復原已擷取的結果。
-- [Cloudflare 原始碼稽核](docs/cloudflare-provider.md)：由宿主執行準備、記錄派工與輸出、檢查點、驗證、定稿、案件入案及共用報告整合；不再繼續的稽核可明示終止。
-- [未完成稽核檢查](docs/results-and-exports.zh-TW.md#未開始或未完成的原始碼稽核)：準備受阻與已終止稽核，會在案件、桌面結果與共用報告中列為未開始或失敗的檢查。
-- [報告保存與離線重播](docs/report-snapshots.md)：保存報告、取回原始檔案，並使用完全相容的報告產生器重播。
-- [完整私密案件封存](docs/case-archives.md)：建立、驗證並將案件、證據、保存報告與已記錄稽核歷史還原至新工作區；還原的稽核維持唯讀。
-
-### 開發版的驗證範圍
-
-預設入口仍是桌面版。上方標籤版預覽會使用相符的已發布核心。若開發分支的原生程式碼有變更，請依[建置需求](docs/skill-bootstrap.md)準備環境，使用獨立的私有快取，將 `DEV_REV` 換成已核對的完整提交雜湊。準備引擎前，可先離線核對核心身分。
-
-```sh
-node scripts/skill/bootstrap.mjs prepare --revision DEV_REV --cache-dir DEV_CACHE --profile dev --build-from-source
-node scripts/skill/bootstrap.mjs run --revision DEV_REV --cache-dir DEV_CACHE --profile dev --offline -- --json build-identity
-```
-
-啟動程式會核對來源快照和快取檔案。下載或寫入快取中斷後可以重試。桌面版按需載入其他頁面，頁面載入失敗時可以重新載入。進度、報告和匯出共用檢查狀態，既有的歷史報告仍可讀取。
-
-- Linux 的三資產測試中，Gitleaks 在第一個資料夾找到一筆模擬密鑰，第二個資料夾為零。Semgrep 的三筆發現只出現在第三個資產。還原後的發現、證據和報告一致，掃描授權維持停用。
-- [代管主機驗收](.github/workflows/host-acceptance.yml)也在 Windows 實際執行了 Gitleaks。三個平台的套件均通過下載和完整性檢查。GitHub 的 Mac 缺少啟動受管執行環境所需的虛擬化能力。模擬測試已通過，Mac 真機掃描仍待驗證。
-
-Linux x64 上，Chromium 首頁載入的 JavaScript 從 1,793,191 降到 1,014,369 位元組，減少 43.4%。解壓 32 MiB 的模擬執行環境檔案從 126.65 降到 76.42 毫秒，程序峰值記憶體從 87,924 降到 69,620 KiB。解壓數據取自記憶體檔案系統，兩版各執行七次取中位數，不含網路和掃描時間。
-
-[開發狀態](docs/development-status.zh-TW.md)
-
-## v0.8.0 更新
-
-桌面版開啟更快，已保存的報告、封存與匯出檔都會顯示一致的掃描最終結果。在 Windows 上，容器執行環境指令逾時或取消時會停止整個程序樹。詳見 [v0.8.0 發布說明](docs/release/v0.8.0.md#繁體中文)。
-
-## v0.7.1 更新
-
-拒絕會被系統解析成其他位址的掃描目標：最後一段為數字的主機名稱，以及含前導零的 IPv4 位址或網段。修正 Windows 在資料資料夾路徑較長時，掃描被標為部分完成並遺失發現的問題，並更新相依套件。詳見 [v0.7.1 發布紀錄](docs/release/v0.7.1.md#繁體中文)。
-
-## v0.7.0 更新
-
-新增報告快照、離線原檔取回與完整私人案件封存還原，核心也包含前景掃描及 Cloudflare 原始碼稽核支援。桌面版維持初學者預設入口，完整 skill 主流程仍在開發中。詳見 [v0.7.0 發布紀錄](docs/release/v0.7.0.md#繁體中文)。
-
-## v0.6.2 更新
-
-Windows 使用者現在可以啟動網站掃描的**頁面回應檢查（ZAP）**。本版也包含 v0.6.1 安全性更新。詳見 [v0.6.2 發布紀錄](docs/release/v0.6.2.md#繁體中文)。
-
-## v0.6.1 更新
-
-安全性更新：修正 macOS 與 Linux 的本機專案掃描。掃描不是自己建立的儲存庫之前，請先更新。Windows 不執行受影響的 Git 檢查。
-
-詳見 [GHSA-6w49-gw8c-q7wp](https://github.com/TED-H-com/ai-security-scanner/security/advisories/GHSA-6w49-gw8c-q7wp) 與 [v0.6.1 發布紀錄](docs/release/v0.6.1.md#繁體中文)。
-
-## v0.6.0 更新
-
-- 核對全部 25 個工具，更新 18 個自建掃描器映像與 KICS 官方映像。
-- 同步更新離線漏洞資料庫、Greenbone feed 與 Nuclei 範本，保留各工具的原始證據與修復建議。
-- 更新專用掃描環境及應用依賴，修補報告 ZIP 函式庫的安全問題。
-
-[查看 v0.6.0 更新](docs/release/v0.6.0.md#繁體中文)。
-
-## v0.5.3 更新
-
-- 新增 Mac、Windows、Linux 的 [10/21 事件掃描包](https://ted-h-com.github.io/ai-security-scanner/incident-october-21.html?lang=zh-TW)。
-- 一般掃描與事件專項共用 HTML／JSON 報告，依證據呈現 ISO、NIST、AIDEFEND、OWASP、CIS 對照。
-- 更新 Trivy 與離線資料庫、刷新 Nuclei 範本，並支援匯入及合併已保存的外部掃描結果。
-
-[查看 v0.5.3 更新](docs/release/v0.5.3.md#繁體中文)。
-
-## v0.5.2 更新
-
-- 更新十個掃描引擎，刷新離線弱點資料庫與 Kubernetes 政策。
-- 更新 Steampipe AWS 外掛，修正 Checkov 相依套件一致性與 Grype 資料庫大小檢查。
-- 修正新版 WSL 上 Windows 掃描工具的啟動與閒置穩定性，維持記憶體限制。
-- 保留日文介面與既有安裝的應用程式更新相容性。
-
-[查看 v0.5.2 更新](docs/release/v0.5.2.zh-TW.md)。
-
-## v0.5.1 更新
-
-- 安裝版加入日文介面，可從 **設定 → 日本語** 切換，重新啟動後仍會保留。
-- 新增日文 README 與網站，涵蓋全部 25 個掃描工具介紹。
-- 納入 [@kieiken](https://github.com/kieiken) 的 [#69](https://github.com/TED-H-com/ai-security-scanner/pull/69)，並補齊首頁與掃描環境準備的日文。
-
-[查看 v0.5.1 更新](docs/release/v0.5.1.zh-TW.md)。
-
-## v0.5.0 更新
-
-- 相關發現合併成一張問題卡，展開細節仍可查看原始證據。
-- 用**確認修復**重新選取修改後的資料夾，比對這次沒有再看到、仍然存在與新增的問題，也能看出部分修復的情況。
-- 改善雲端說明、進度與工具版本資訊，補齊中英文指南及[真實修復前後範例](https://ted-h-com.github.io/ai-security-scanner/check-fixes-demo.html?lang=zh-TW)。
-
-本版收納 v0.4.1 之後所有已完成更新，並包含 Linux 建置與依賴安全修正。[查看完整更新](docs/release/v0.5.0.zh-TW.md)。
-
-## 可以檢查什麼？
-
-| 你想檢查的東西 | 可以了解的問題 |
-| --- | --- |
-| 程式碼資料夾，包括 AI 專案 | 支援的檔案中，是否留下密碼或金鑰、使用有已知漏洞的套件，或有危險寫法與不安全設定。程式會複製檔案來檢查，不會執行或修改你的專案。 |
-| 網站與 API | 核准範圍內的網站是否有已知漏洞，或暴露了不該公開的資訊。開始前會列出檢查的網址範圍與限制。 |
-| 公司內部系統 | 指定主機與連接埠提供哪些服務，以及適用的安全檢查發現了什麼。連接埠開著，本身不代表有漏洞。 |
-| 雲端帳號與 Microsoft 365 | 支援的帳號與權限檢查發現了什麼。目前 AWS、Azure、GCP 只檢查部分身分與權限設定，還不能代表整個雲端環境的安全狀況。 |
-| 部署設定、容器與 Kubernetes | 支援的設定檔或容器內容，是否使用有已知漏洞的套件，或有不安全設定。可執行的檢查會依提供的資料而定。 |
-
-進階 AI 選項可以整理支援的工作流程、檢查 MCP 設定，或測試一個你核准的模型服務。模型測試會送出 54 個固定提示，可能產生服務商費用；開始前會讓你確認。詳細內容見[掃描範圍](docs/scanning-scope.zh-TW.md)。
-
-## 看完報告，知道下一步
-
-先看需要優先處理的問題。每一項都會說明影響哪個系統或檔案、為什麼值得注意，以及可以先做什麼。負責調查或修正的人，也能展開技術細節，查看掃描工具原本的證據、評級與建議。
-
-報告同時列出已檢查與未檢查的項目。某項檢查失敗，其他結果仍會保留。「沒有發現問題」只代表完成的檢查沒有找到問題，不代表所有風險都已排除。程式會提供修正建議，不會自行更改你的系統。
-
-報告可以重新開啟、比較相容的前後兩次掃描，也能存成英文或繁體中文 HTML 分享。未遮蔽的匯出可在報告最後附上原始掃描報告 ZIP。詳見[閱讀與分享結果](docs/results-and-exports.zh-TW.md)。
-
-### 先看看報告長什麼樣
-
-[打開範例報告](https://ted-h-com.github.io/ai-security-scanner/samples/v0.7.1/sample-report-redacted-zh-TW.html)，或[選擇其他語言與顯示方式](https://ted-h-com.github.io/ai-security-scanner/sample-reports.html?lang=zh-TW)。
-
-範例使用模擬資料，包含 25 個工具的 62 筆發現與 42 筆盤點紀錄。它用來展示報告，不代表任何真實公司的安全狀況。盤點紀錄會另外列出，不算成安全問題。[範例製作方式](docs/samples/v0.7.1/README.zh-TW.md)。
-
-想看真實掃描，請看[修正專案後再檢查一次](https://ted-h-com.github.io/ai-security-scanner/check-fixes-demo.html?lang=zh-TW)：修正前 13 個問題、修正後 8 個，以及兩次之間的變化。
+[啟動程式](docs/skill-bootstrap.md) 會驗證 v0.8.0 核心並準備 Gitleaks。只有你能核准檢查範圍；掃描結果會寫成與桌面版相同格式的報告。加上 `--require-prebuilt` 時，若沒有相符的預建核心，指令會直接停止，不會改在你的電腦上建置。
 
 ## 請 Claude Code 或 Codex 幫忙
 
-在同一台電腦上的 AI 助手，可以協助安裝、確認設定、解讀結果與儲存報告。你負責選好目標，並在桌面應用程式裡開始、暫停或繼續掃描。
+在同一台電腦上的 AI 助手，可以協助安裝、確認設定、解讀結果與儲存報告。你負責選好目標，並在桌面版裡開始、暫停或繼續掃描。
 
 在 AI 助手中開啟這個專案，告訴它：
 
 > 使用 ai-security-scanner skill，幫我安裝程式、引導我完成第一次掃描，並存下最後的 HTML 報告。
 
-這裡有 [Claude Code 指引](.claude/skills/ai-security-scanner/SKILL.md)與 [Codex 指引](.codex/skills/ai-security-scanner/SKILL.md)。如果助手在另一台機器上，它可以提供操作說明與下載連結，無法直接替你的電腦安裝。[查看使用方式](docs/getting-started.zh-TW.md#透過-agent-skill-使用)。
+請使用 [Claude Code 技能](.claude/skills/ai-security-scanner/SKILL.md)或 [Codex 技能](.codex/skills/ai-security-scanner/SKILL.md)。如果助手在另一台機器上，它可以提供操作說明與下載連結，無法直接替你的電腦安裝。[查看使用方式](docs/getting-started.zh-TW.md#透過-agent-skill-使用)。
 
 ## 資料放在哪裡？權限會留下嗎？
 
 專案、檢查結果與證據存放在你的電腦。本機程式碼檢查不會上傳或執行專案；網站與雲端檢查會連到你核准的服務。儲存 HTML 報告只會建立本機檔案，是否分享由你決定。
 
-雲端登入與雲端權限是兩件事。登入可能已經過期，但設定時建立的權限仍然存在。Microsoft 365 有可選用的[清理 script](cloud-setup/README.md)：等指定掃描結束、存下報告，再撤除紀錄中的設定變更。AWS 也新增了[掃描專用存取與清理](cloud-setup/README.md#aws-專用存取與清理)。執行時須保持清理視窗開啟；管理員登入過期時可能需要重新登入。這些還不是桌面程式的預設動作，也不會一併撤除缺少建立紀錄的舊 AWS 或 Azure 權限。
+雲端登入與雲端權限是兩件事。登入可能已經過期，但設定時建立的權限仍然存在。Microsoft 365 有可選用的[清理 script](cloud-setup/README.md)：等指定掃描結束、存下報告，再撤除紀錄中的設定變更。AWS 也有[暫時存取模式與對應的清理](cloud-setup/README.md#aws-專用存取與清理)。執行時須保持清理視窗開啟；管理員登入過期時可能需要重新登入。這些是選用流程，還不是桌面版的預設做法，也不會撤除沒有建立紀錄的舊 AWS 或 Azure 權限。
 
 ## 報告背後有哪些工具？
 
-程式整合了 25 個開源工具。各工具負責原本的安全檢查，程式再整理結果、說明處理順序。想了解用途、限制與版本，可以閱讀[工具指南](https://ted-h-com.github.io/ai-security-scanner/scanner-guide.html?lang=zh-TW)。
+程式整合了 25 個開源工具。各工具保留自己的偵測規則，程式負責整理結果並說明下一步。想了解用途、限制與版本，可以閱讀[工具指南](https://ted-h-com.github.io/ai-security-scanner/scanner-guide.html?lang=zh-TW)。
 
 <details>
 <summary>這 25 個工具各自在做什麼</summary>
@@ -201,7 +107,7 @@ Windows 使用者現在可以啟動網站掃描的**頁面回應檢查（ZAP）*
 
 **[Syft](https://github.com/anchore/syft)** — Syft 來自 Anchore，是一套廣泛使用的開源工具，用來建立軟體物料清單（SBOM），也就是列出專案或容器映像裡有哪些軟體元件的清單，例如函式庫與作業系統套件。它會記下每個認得出的元件名稱、版本與類型。我們把它放進本程式，是因為它能幫你很快看清所選專案或映像裡有哪些軟體，也就知道漏洞檢查看的是哪些東西。這份清單只說明有什麼，不是漏洞報告。這裡只讀取唯讀副本、不連網路，也不會從 registry 下載映像；已知漏洞交給 Trivy 與 Grype 檢查。
 
-目前目錄將 Grype 映像固定為 **`0.121.2-1`**，digest 為 `sha256:80b8f128…`，可檢查本機專案相依套件的已知弱點。詳見[目前完整釘選與歷史實測紀錄](docs/engine-catalog.md#grype-repository-support)。
+目前目錄將 Grype 映像固定為 **`0.121.2-1`**，digest 為 `sha256:80b8f128…`，可檢查本機專案相依套件的已知弱點。詳見[目前確切的釘選版本與歷史實測紀錄](docs/engine-catalog.md#grype-repository-support)。
 
 **2026-09-20** 使用舊版映像 **`0.117.0-4`** 的受控專案掃描曾記錄 **81 筆 Grype 問題**。這是歷史測試專案的實測結果，不代表目前映像的實測結果，也不能預測其他專案的筆數。
 
@@ -247,14 +153,20 @@ Windows 使用者現在可以啟動網站掃描的**頁面回應檢查（ZAP）*
 
 **[MCP Armor](https://github.com/aira-security/mcp-armor)** — MCP Armor 是一套開源工具，用來檢查 MCP 設定檔。MCP（Model Context Protocol）是 AI 應用程式連接外部工具的協定，設定檔則寫明要連哪些工具。它有兩項檢查直接讀取這個檔案：一項找出寫在檔案裡的金鑰等機密，另一項依上游規則標出範圍過大的工具指令與權限；比對到的機密內容不會寫進報告。上游的 MCP Armor 還能連上設定裡的伺服器，並執行需要模型的測試。我們把它放進本程式，是因為它能幫你很快找出你選定的那份設定裡外露的金鑰與過大的工具權限。這裡只讀取已儲存專案中的那一個檔案，不啟動也不連線任何 MCP 伺服器、不載入模型，也無法顯示運作中的伺服器實際執行的權限控管。
 
-探索、盤點、SBOM 與 localhost TCP 連線工具會和弱點問題清楚分開。完整固定版本、授權、設定與執行界線記錄在[引擎目錄](docs/engine-catalog.md)。
+服務探索、盤點、SBOM 與本機 TCP 連線檢查都和弱點問題分開列出。完整固定版本、授權、設定與執行界線記錄在[引擎目錄](docs/engine-catalog.md)。
 
-完整掃描界線與設定行為請參閱[掃描範圍](docs/scanning-scope.zh-TW.md)。
+確切的掃描界線與各掃描設定的運作方式，請參閱[掃描範圍](docs/scanning-scope.zh-TW.md)。
 
 仍在評估中的工具另行記錄，還不能用來掃描。
 
 
 </details>
+
+## v0.8.0 更新
+
+桌面版開啟更快，已保存的報告、封存與匯出檔都會顯示一致的掃描最終結果。在 Windows 上，容器執行環境指令逾時或取消時會停止整個程序樹。詳見 [v0.8.0 發布說明](docs/release/v0.8.0.md#繁體中文)。
+
+更早版本的變更請見[發布紀錄](docs/release/README.zh-TW.md)。
 
 ## 更多說明
 
@@ -262,7 +174,7 @@ Windows 使用者現在可以啟動網站掃描的**頁面回應檢查（ZAP）*
 - [掃描範圍](docs/scanning-scope.zh-TW.md)
 - [閱讀與分享結果](docs/results-and-exports.zh-TW.md)
 - [目前開發狀態](docs/development-status.zh-TW.md)
-- [v0.6.2 更新](docs/release/v0.6.2.md#繁體中文) · [v0.6.1 更新](docs/release/v0.6.1.md#繁體中文) · [v0.6.0 更新](docs/release/v0.6.0.md#繁體中文) · [v0.5.3 更新](docs/release/v0.5.3.md#繁體中文) · [v0.5.2 更新](docs/release/v0.5.2.zh-TW.md) · [v0.5.1 更新](docs/release/v0.5.1.zh-TW.md) · [v0.5.0 更新](docs/release/v0.5.0.zh-TW.md) · [v0.3.1 更新](docs/release/v0.3.1.md)
+- [各版本發布紀錄](docs/release/README.zh-TW.md)
 - [參與開發](CONTRIBUTING.md) · [貢獻者](CONTRIBUTORS.md) · [安全政策](SECURITY.md)
 
 ## 開發
@@ -282,6 +194,15 @@ npm run tauri dev
 `npm run dev` 會開啟使用範例資料的瀏覽器預覽。桌面掃描由 Tauri 應用程式執行。
 
 `npm run upstream:refresh -- --engine <id>` 會產生離線的 adapter 更新提案套件，再用 `npm run upstream:propose -- --bundle <path>` 重新驗證。預設走確定性的 `mechanical` 路徑；若要使用 AI，需明確指定 `--provider cli --ai-cli <executable>`。`--open-pr` 或 `--no-open-pr` 記錄變更是否應送回本儲存庫。這些指令只會印出供人執行的命令，本身不會執行。完整流程見[引擎維護](docs/engine-maintenance.md)。
+
+v0.8.0 核心已包含 skill 主入口所需的各個部分：固定來源 bootstrap、前景掃描與復原、Cloudflare 原始碼稽核、報告保存與完整案件封存。完整 skill 主入口仍在開發中，詳見[開發中的新功能](docs/README.zh-TW.md#開發中的新功能)、[啟動程式說明](docs/skill-bootstrap.md)與[開發狀態](docs/development-status.zh-TW.md)。[代管主機驗收](.github/workflows/host-acceptance.yml)每週在 Linux 與 Windows 實際掃描，Mac 真機掃描仍待驗證。
+
+若要從開發分支建置核心，請依[建置需求](docs/skill-bootstrap.md#check-and-prepare)準備環境，使用獨立的私有快取，將 `DEV_REV` 換成已核對的完整提交雜湊。準備任何引擎前，請先離線核對核心身分。
+
+```sh
+node scripts/skill/bootstrap.mjs prepare --revision DEV_REV --cache-dir DEV_CACHE --profile dev --build-from-source
+node scripts/skill/bootstrap.mjs run --revision DEV_REV --cache-dir DEV_CACHE --profile dev --offline -- --json build-identity
+```
 
 ## 授權
 

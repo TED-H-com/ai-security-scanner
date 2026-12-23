@@ -1,14 +1,13 @@
-# Saved report snapshots in the development CLI
+# Saved report snapshots in the CLI
 
 [Documentation](README.md) · [文件](README.zh-TW.md) · [Migration plan](plans/skill-first-cloudflare-migration.md)
 
-The current development source automatically preserves snapshots after terminal scans and when
+The v0.8.0 core automatically preserves snapshots after terminal scans and when
 exporting single-run or selected-run combined HTML/JSON reports. It also supports manual snapshots, inspection,
 original-file retrieval, exact-compatible replay, and read-only scan status.
-These additions are not part of the published v0.6.2 installers. The released
-desktop and its operator skill remain the default way to complete a scan.
+Start with the desktop for your first scan.
 
-Prefer the [pinned development bootstrap](skill-bootstrap.md) and pass these CLI arguments after its `run ... --` separator. The direct-binary examples use `./target/debug/ai-security-scanner-cli` from a contributor build with the existing `cli` feature; see [source prerequisites](getting-started.md#build-from-source). See [delivery status](release-model.md) for the distinction from the public operator skill. On Windows, use the corresponding `.exe` path.
+Prefer the [pinned bootstrap](skill-bootstrap.md) and pass these CLI arguments after its `run ... --` separator. The direct-binary examples use `./target/debug/ai-security-scanner-cli` from a contributor build with the existing `cli` feature; see [source prerequisites](getting-started.md#build-from-source). See [delivery status](release-model.md) for the distinction from the public operator skill. On Windows, use the corresponding `.exe` path.
 The commands below operate on saved results; they do not start a scan.
 
 ## Admitted source audits
@@ -376,13 +375,12 @@ Complete case preservation uses the separate [archive commands](case-archives.md
 which include saved snapshots and restore into a new workspace.
 
 Admitted source audits use the shared report surfaces listed above and are kept in [complete archives](case-archives.md); reported-only provider bundles stay outside the case report. The [pinned bootstrap](skill-bootstrap.md)
-and [foreground scan execution](foreground-scans.md) are available in development.
+and [foreground scan execution](foreground-scans.md) work with the v0.8.0 core.
 The accepted [migration specification](plans/skill-first-cloudflare-migration.md)
 and [report fidelity/archive contract](specs/report-fidelity-and-archive.md)
-define that remaining work. The source commands documented here do not switch
-the public skill's default away from the released desktop.
+define the remaining work for the full skill workflow. The public skill still defaults to the desktop.
 
-For the exact flags exposed by a particular development binary:
+For the exact flags exposed by a particular CLI build:
 
 ```sh
 ./target/debug/ai-security-scanner-cli report snapshot --help

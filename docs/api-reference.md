@@ -2,7 +2,7 @@
 
 This document provides a reference for the core backend APIs exposed to the frontend via Tauri, and usage examples for interacting with the backend services.
 
-The development CLI shares the core but has a separate command contract: [bootstrap](skill-bootstrap.md), [foreground execution](foreground-scans.md), [report snapshots](report-snapshots.md), [case archives](case-archives.md), and [Cloudflare validation/retention](cloudflare-provider.md). These newer commands are not in the v0.6.2 installers; see [publication status](release-model.md). They are CLI commands, not new Tauri invoke names.
+The v0.8.0 companion CLI shares the desktop core. Its commands are separate from Tauri’s `invoke` API. See [bootstrap](skill-bootstrap.md), [foreground execution](foreground-scans.md), [report snapshots](report-snapshots.md), [case archives](case-archives.md), [Cloudflare validation, retention and audit admission](cloudflare-provider.md), and [publication status](release-model.md).
 
 ## Core Modules
 
@@ -57,7 +57,7 @@ async function runScan() {
 
 ### `resume_scan`
 
-Resumes a previously paused or interrupted scan.
+Resumes an eligible paused or interrupted scan. The fixed localhost connection test cannot be resumed.
 
 **Arguments:**
 
@@ -84,15 +84,15 @@ async function resumeExistingScan() {
 
 ### `export_selected_run_report`
 
-Exports the report for a selected scan run.
+Combines 2 to 16 distinct finished runs from one case into a single HTML or JSON report.
 
 **Arguments:**
 
-*   `input`: (ExportSelectedRunReportInput) The input containing the case ID, run IDs, and export format preferences.
+*   `input`: (`ExportSelectedRunsInput`) Supply `caseId`, `runIds`, `locale`, `format` and a nonempty `destination`. `redactSensitiveValues` defaults to `true`. Original files are available only for HTML. To request `includeRawArtifacts`, set both `acknowledgeSensitiveRawArtifacts` and `acknowledgeSensitiveData` to `true`. The second flag covers the private archive used when attachments exceed the report limit.
 
 **Returns:**
 
-Returns the exported report data.
+Returns `SelectedRunReportExport` with the file path, SHA-256, selected run IDs and export metadata.
 
 **Usage Example:**
 
@@ -103,7 +103,7 @@ async function exportReport() {
   const report = await invoke("export_selected_run_report", {
     input: {
       caseId: "my-case-id",
-      runIds: ["my-run-id"],
+      runIds: ["first-run-id", "second-run-id"],
       locale: "en",
       format: "html",
       redactSensitiveValues: true,
@@ -124,4 +124,4 @@ Executes the reviewed setup for cloud provider read-only access (e.g., AWS, Azur
 
 **Returns:**
 
-Returns the installed source authorization for that operation.
+Returns `ProviderBootstrapInstalled` with `operationId`, the installed `authorization` and `cleanupLedgerPath`.

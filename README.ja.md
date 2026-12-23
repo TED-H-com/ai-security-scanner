@@ -10,131 +10,14 @@
 
 ## デスクトップアプリで最初のスキャン
 
-1. Windows・macOS・Linux 向けの [v0.8.0 をダウンロード](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.0)し、[インストール手順（英語）](docs/getting-started.md#install)に従います。スキャンツールはアプリが準備するため、Docker は不要です。
-2. **Settings → 日本語** で日本語に切り替えます。**自分の環境をスキャン**、**ウェブサイトをチェック**、**コード・AI プロジェクトをチェック**を選び、フォルダー、URL、社内システムを追加します。
+1. Windows・macOS・Linux 向けの [v0.8.0 をダウンロード](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.0)し、[インストール手順（英語）](docs/getting-started.md#install)に従います。Windows のインストーラーは未署名、macOS アプリは未公証です。開き方はインストール手順に記載しています。スキャンツールはアプリが準備するため、Docker は不要です。
+2. **Settings → 日本語** で日本語に切り替えます。**自分の環境をスキャン**、**ウェブサイトをチェック**、**コード・AI プロジェクトをチェック**のいずれかを選び、チェックしたいフォルダー、URL、社内システムを追加します。
 3. 表示された対象とチェックを確認します。ネットワーク対象をスキャンする権限があることを確認し、アプリ画面でスキャンを開始します。
 4. 終了後に**結果**を開き、**レポートを保存・共有**を選びます。形式を **HTML レポート**にして保存すると、ブラウザーで開けます。
 
 最初はツールのダウンロードで時間がかかる場合があります。次回以降は準備済みのツールを再利用できます。[画面ごとの手順（英語）](docs/getting-started.md#from-new-scan-to-an-html-report)も参照してください。
 
-## スキルのプレビュー版を試す
-
-Linux x86_64 または Windows x64 では、Codex または Claude Code から[スキルのプレビュー 2](docs/release/skill-v0.8.0-preview.2.md) を使い、承認したローカルフォルダー内のシークレットを Gitleaks で検査できます。macOS やその他の検査にはデスクトップ版 v0.8.0 をお使いください。
-
-Node.js 24 と Git を用意し、検査対象とは別の場所にスキャナーを取得します。HEAD が[リリースノート](https://github.com/TED-H-com/ai-security-scanner/releases/tag/skill-v0.8.0-preview.2)のコミットと一致することを確認し、その完全な値で `FULL_COMMIT` を置き換えます。`PRIVATE_CACHE` には両方のプロジェクトの外にある非公開ディレクトリを指定します。
-
-```sh
-git clone --branch skill-v0.8.0-preview.2 --depth 1 https://github.com/TED-H-com/ai-security-scanner.git scanner-preview
-cd scanner-preview
-git rev-parse HEAD
-node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMIT --cache-dir PRIVATE_CACHE
-```
-
-アシスタントで `scanner-preview` を開き、次のように依頼します。
-
-> ai-security-scanner のプレビュー版で指定したフォルダーのシークレットを検査して。承認する範囲を先に見せて、完了後に機密情報を隠した HTML レポートを保存して。
-
-[起動処理](docs/skill-bootstrap.md) は v0.8.0 コアを検証して Gitleaks を準備します。利用者本人が承認した後、フォアグラウンドで検査し、共通レポートに結果をまとめます。`--require-prebuilt` は対応する配布版がない場合に停止します。
-
-## 日本語について
-
-デスクトップのインストーラーに日本語 UI が含まれています。**Settings → 日本語** で画面の言語を選べます。選択は再起動後も保存されます。
-
-未翻訳の動的な説明や上流ツールの出力は英語で表示される場合があります。日本語の画面から保存する HTML レポートは英語です。レポート本体は現在、英語と繁体字中国語に対応しています。
-
-日本語 UI の初期翻訳は [@kieiken](https://github.com/kieiken) の [PR #69](https://github.com/TED-H-com/ai-security-scanner/pull/69) による貢献です。
-
-## 開発中の新機能
-
-以下の機能は v0.8.0 のコアに含まれています。スキル主体の完全な利用フローは引き続き開発中です（リンク先のガイドは英語です）。
-
-- [スキル主体の実行](docs/skill-bootstrap.md)：固定ソースの bootstrap と、選択したスキャンエンジンの準備。
-- [フォアグラウンドスキャンと復旧](docs/foreground-scans.md)：承認済みのチェックを実行し、保存済みの状態を確認して、取得済みの結果を復旧。
-- [Cloudflare ソース監査](docs/cloudflare-provider.md)：ホストによる準備、作業の割り当てと出力の記録、チェックポイント、検証、封印、案件への取り込み、共通レポートへの統合。継続しない監査は明示的に終了できます。
-- [未完了の監査チェック](docs/results-and-exports.md#source-audits-that-did-not-finish)：準備が止まった監査や終了した監査を、未開始または失敗のチェック行として案件、デスクトップの結果画面、共通レポートに表示。
-- [レポート保存とオフライン再生成](docs/report-snapshots.md)：レポートを保存し、元のファイルを取得して、完全に互換性のあるレンダラーで再生成。
-- [完全な非公開案件アーカイブ](docs/case-archives.md)：案件、証拠、保存済みレポート、記録済みの監査履歴をアーカイブし、検証して新しいワークスペースに復元。復元した監査は読み取り専用です。
-
-### 開発版で確認したこと
-
-標準の入口はデスクトップ版です。上記のタグ付きプレビューでは一致する公開済みコアを使います。開発版でネイティブのソースが変わった場合は、[ビルド要件](docs/skill-bootstrap.md)を満たす環境と専用の非公開キャッシュを用意し、確認済みの完全なコミット ID を `DEV_REV` に指定します。エンジンを準備する前にオフラインでコアを確認できます。
-
-```sh
-node scripts/skill/bootstrap.mjs prepare --revision DEV_REV --cache-dir DEV_CACHE --profile dev --build-from-source
-node scripts/skill/bootstrap.mjs run --revision DEV_REV --cache-dir DEV_CACHE --profile dev --offline -- --json build-identity
-```
-
-起動時にソースのスナップショットとキャッシュ内のファイルを検証します。ダウンロードや書き込みが中断しても再試行できます。デスクトップ版は必要に応じて各画面を読み込み、失敗した画面を再読み込みできます。進捗、レポート、エクスポートで検査状態の判定を共有し、過去のレポートも引き続き読めます。
-
-- Linux のテストでは、Gitleaks が最初のフォルダーでテスト用シークレットを 1 件検出し、次のフォルダーは 0 件でした。Semgrep の 3 件は 3 番目の資産だけに記録されました。復元後の検出結果、証拠、レポートは一致し、スキャンの許可は無効のままでした。
-- [ホスト環境の検証](.github/workflows/host-acceptance.yml)では Windows でも Gitleaks を実行しました。3 プラットフォームの配布物はダウンロードと整合性の検証に合格しました。GitHub の Mac は管理ランタイムに必要な仮想化機能を利用できません。代替環境でのテストは通過し、Mac 実機でのスキャンは未検証です。
-
-Linux x64 の Chromium で初期画面の JavaScript が 1,793,191 バイトから 1,014,369 バイトに減りました（43.4% 削減）。32 MiB のテスト用ランタイムの展開は 126.65 ms から 76.42 ms、プロセスのピークメモリは 87,924 KiB から 69,620 KiB になりました。展開の数値はメモリ上のファイルシステムで各版を 7 回実行した中央値で、通信とスキャンの時間は含みません。
-
-[開発状況（英語）](docs/development-status.md)
-
-## v0.8.0 の更新
-
-アプリの起動が速くなり、保存したレポート、アーカイブ、エクスポートでスキャンの最終結果が一致するようになりました。Windows ではコンテナランタイムのコマンドをキャンセルしたときやタイムアウトに達したときに、プロセスツリー全体を停止します。[v0.8.0 のリリースノート（英語）](docs/release/v0.8.0.md)をご覧ください。
-
-## v0.7.1 の更新
-
-システムのリゾルバーが別のアドレスとして解釈するスキャン対象を拒否するようになりました。最後のラベルが数字のホスト名と、先頭にゼロが付いたオクテットを含む IPv4 アドレスやネットワークが対象です。アプリのデータフォルダーのパスが長いと Windows のスキャンが一部完了扱いになり検出結果が失われる問題を修正し、依存関係も更新しました。[v0.7.1 のリリース記録（英語）](docs/release/v0.7.1.md)をご覧ください。
-
-## v0.7.0 の更新
-
-レポートのスナップショット、元ファイルのオフライン取得、完全な非公開案件アーカイブの復元に対応しました。コアにはフォアグラウンドスキャンと Cloudflare ソース監査の機能も含まれます。初めて使う方の標準経路はデスクトップ版で、スキル主体の完全な利用フローは引き続き開発中です。[v0.7.0 のリリース記録](docs/release/v0.7.0.md)をご覧ください。
-
-## v0.6.2 の更新
-
-Windows でウェブサイトの **Page response checks (ZAP)** を開始できるようになりました。v0.6.1 のセキュリティ更新も含まれています。[v0.6.2 のリリース記録（英語・繁体字中国語）](docs/release/v0.6.2.md)をご覧ください。
-
-## v0.6.1 の更新
-
-macOS と Linux のローカルプロジェクトスキャンに関するセキュリティ更新です。自分で作成していないリポジトリをスキャンする前に更新してください。Windows では、対象の Git チェックを実行しません。
-
-[GHSA-6w49-gw8c-q7wp](https://github.com/TED-H-com/ai-security-scanner/security/advisories/GHSA-6w49-gw8c-q7wp) と [v0.6.1 のリリース記録（英語・繁体字中国語）](docs/release/v0.6.1.md)をご覧ください。
-
-## v0.6.0 の更新
-
-- 全 25 ツールを確認し、管理対象のスキャナーイメージ 18 個と KICS の公式イメージを更新しました。
-- オフライン脆弱性データベース、Greenbone フィード、Nuclei テンプレートを更新し、各ツールの証拠と修正案を保持します。
-- 専用スキャン環境とアプリの依存関係を更新し、レポート用 ZIP ライブラリのセキュリティ問題を修正しました。
-
-[変更点の詳細（英語・繁体字中国語）](docs/release/v0.6.0.md)。
-
-## v0.5.3 の更新
-
-- Mac・Windows・Linux 向けの [10/21 検査パック](https://ted-h-com.github.io/ai-security-scanner/incident-october-21.html?lang=ja)を追加しました。
-- 通常スキャンと事案別検査で共通の HTML / JSON レポートを使い、証拠に基づく ISO・NIST・AIDEFEND・OWASP・CIS 参照を表示します。
-- Trivy とオフラインデータベース、Nuclei テンプレートを更新しました。保存済みの外部スキャナー結果の取り込み・統合にも対応します。
-
-[変更点の詳細（英語・繁体字中国語）](docs/release/v0.5.3.md)。
-
-## v0.5.2 の更新
-
-- スキャンエンジン 10 個と、オフラインの脆弱性データベース・Kubernetes ポリシーを更新しました。
-- Steampipe の AWS プラグインを更新し、Checkov の依存関係と Grype データベースの容量チェックを修正しました。
-- 新しい WSL で Windows のスキャン環境が起動・継続できるよう修正し、メモリ上限を維持しました。
-- 日本語 UI と既存アプリの更新機能を引き続き利用できます。
-
-[変更点の詳細](docs/release/v0.5.2.ja.md)。
-
-## v0.5.1 の新機能
-
-- デスクトップアプリで日本語を選べるようになりました。**Settings → 日本語** で切り替えると、再起動後も設定が保存されます。
-- 日本語 README と Web サイトを追加し、全 25 スキャナーの紹介を日本語で読めるようにしました。
-- [@kieiken](https://github.com/kieiken) さんの [#69](https://github.com/TED-H-com/ai-security-scanner/pull/69) の翻訳を取り込み、初期設定とスキャン環境の準備に残っていた未翻訳箇所も補いました。
-
-[変更点の詳細](docs/release/v0.5.1.ja.md)。
-
-## v0.5.0 の新機能
-
-- 関連する検出結果を 1 つの問題カードにまとめ、詳細で元の証拠を確認できます。
-- **Check fixes** で更新後のフォルダーを選び直し、今回は検出されない問題、残った問題、新規の問題、一部だけ修正された問題を比較できます。
-- クラウドの案内、進捗、スキャナーのバージョン表示を改善しました。英語・繁体字中国語のガイドと、[実際の修正前後の比較例](https://ted-h-com.github.io/ai-security-scanner/check-fixes-demo.html?lang=ja)もあります。
-
-v0.4.1 以降の完成済みの更新をまとめ、Linux のビルドと依存関係のセキュリティ修正も含みます。[変更点の詳細（英語）](docs/release/v0.5.0.md)。
+日本語 UI はデスクトップのインストーラーに含まれ、**Settings → 日本語** の選択は再起動後も保存されます。未翻訳の動的な説明や上流ツールの出力は英語で表示される場合があります。日本語の画面から保存する HTML レポートは英語です。レポート本体は現在、英語と繁体字中国語に対応しています。日本語 UI の初期翻訳は [@kieiken](https://github.com/kieiken) の [PR #69](https://github.com/TED-H-com/ai-security-scanner/pull/69) による貢献です。
 
 ## 何をチェックできる？
 
@@ -146,7 +29,7 @@ v0.4.1 以降の完成済みの更新をまとめ、Linux のビルドと依存�
 | クラウドアカウント・Microsoft 365 | 対応するアカウント・アクセス設定の問題。AWS・Azure・GCP は現在、特定の ID・権限設定を対象とし、クラウド全体の監査ではありません。 |
 | デプロイファイル・コンテナー・Kubernetes | 対応するファイルやイメージ内の、既知のパッケージ脆弱性や安全でない設定。実行できるチェックは入力に応じて変わります。 |
 
-任意の AI チェックでは、対応ワークフローの構成一覧、MCP 設定の検査、許可された 1 つのモデル接続先の試験を行えます。モデル試験は固定プロンプト 54 件を送り、プロバイダーの料金が発生する場合があります。開始前に制限を確認します。[スキャン範囲（英語）](docs/scanning-scope.md)。
+任意の AI チェックでは、対応ワークフローの構成の可視化、MCP 設定の検査、許可された 1 つのモデル接続先の試験を行えます。モデル試験は固定プロンプト 54 件を送り、プロバイダーの料金が発生する場合があります。開始前に制限を確認します。[スキャン範囲（英語）](docs/scanning-scope.md)。
 
 ## 行動につながるレポート
 
@@ -164,6 +47,25 @@ v0.4.1 以降の完成済みの更新をまとめ、Linux のビルドと依存�
 
 実際のスキャンについては、[プロジェクトを修正して再確認した例](https://ted-h-com.github.io/ai-security-scanner/check-fixes-demo.html?lang=ja)をご覧ください。修正前 13 件、修正後 8 件の問題と、その変化を確認できます。
 
+## スキルのプレビュー版を試す
+
+Linux x86_64 または Windows x64 では、Codex または Claude Code から[スキルのプレビュー版 2（英語）](docs/release/skill-v0.8.0-preview.2.md)を使い、承認したローカルフォルダー内のシークレットを Gitleaks で検査できます。macOS やその他の検査にはデスクトップ版 v0.8.0 をお使いください。
+
+Node.js 24 と Git を用意し、検査対象とは別の場所にスキャナーを取得します。HEAD が[リリースノート](https://github.com/TED-H-com/ai-security-scanner/releases/tag/skill-v0.8.0-preview.2)のコミットと一致することを確認し、その完全な値で `FULL_COMMIT` を置き換えます。`PRIVATE_CACHE` には両方のプロジェクトの外にある非公開ディレクトリを指定します。
+
+```sh
+git clone --branch skill-v0.8.0-preview.2 --depth 1 https://github.com/TED-H-com/ai-security-scanner.git scanner-preview
+cd scanner-preview
+git rev-parse HEAD
+node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMIT --cache-dir PRIVATE_CACHE
+```
+
+アシスタントで `scanner-preview` を開き、次のように依頼します。
+
+> ai-security-scanner のプレビュー版を使って、私が選ぶフォルダーのシークレットを検査して。承認する範囲を先に見せて、完了後に機密情報を隠した HTML レポートを保存して。
+
+[ブートストラップ（英語）](docs/skill-bootstrap.md)は v0.8.0 コアを検証して Gitleaks を準備します。スキャン範囲を承認できるのは利用者本人だけです。結果はデスクトップ版と同じ形式のレポートにまとめられます。`--require-prebuilt` を付けると、対応するビルド済みコアがない場合はローカルでビルドせずに停止します。
+
 ## Claude Code・Codex に手伝ってもらう
 
 自分のコンピューター上で動くアシスタントは、インストール、準備の確認、結果の説明、レポートの保存を手伝えます。対象の選択、スキャンの開始・一時停止・再開はデスクトップアプリで行います。
@@ -178,7 +80,7 @@ v0.4.1 以降の完成済みの更新をまとめ、Linux のビルドと依存�
 
 プロジェクト、検出結果、証拠は自分のコンピューターに保存します。ローカルのコード検査はプロジェクトをアップロード・実行しません。ウェブ・クラウド検査は、許可したサービスに接続します。HTML の保存はローカルファイルの作成であり、共有するかは自分で決められます。
 
-クラウドへのログインと権限は別です。ログインが期限切れでも、設定時に作った権限は残る場合があります。Microsoft 365 の任意の[クリーンアップスクリプト](cloud-setup/README.md#english-quick-reference)は、選択したスキャンの終了を待ち、レポートを保存して、記録した設定変更を削除します。AWS にも[一時アクセスと対応するクリーンアップ](cloud-setup/README.md#aws-專用存取與清理)があります。実行ウィンドウは開いたままにしてください。管理者のログインが切れた場合は再ログインが必要になることがあります。これらはデスクトップの既定手順ではなく任意の方法で、記録されていない過去の AWS・Azure 権限は削除しません。
+クラウドへのログインと権限は別です。ログインが期限切れでも、設定時に作った権限は残る場合があります。Microsoft 365 の任意の[クリーンアップスクリプト](cloud-setup/README.md#english-quick-reference)は、選択したスキャンの終了を待ち、レポートを保存して、記録した設定変更を削除します。AWS にも[一時アクセスと対応するクリーンアップ](cloud-setup/README.md#aws-專用存取與清理)があります。実行ウィンドウは開いたままにしてください。管理者のログインが切れた場合は再ログインが必要になることがあります。これらは任意のワークフローで、まだデスクトップ版の既定ではありません。記録されていない過去の AWS・Azure 権限は削除しません。
 
 ## レポートを支えるツール
 
@@ -260,13 +162,19 @@ v0.4.1 以降の完成済みの更新をまとめ、Linux のビルドと依存�
 
 </details>
 
+## v0.8.0 の更新
+
+アプリの起動が速くなり、保存したレポート、アーカイブ、エクスポートでスキャンの最終結果が一致するようになりました。Windows ではコンテナランタイムのコマンドをキャンセルしたときやタイムアウトに達したときに、プロセスツリー全体を停止します。[v0.8.0 のリリースノート（英語）](docs/release/v0.8.0.md)をご覧ください。
+
+以前のバージョンの変更点は[リリース記録（英語）](docs/release/README.md)をご覧ください。
+
 ## 関連情報
 
 - [はじめに（英語）](docs/getting-started.md)
 - [スキャン範囲（英語）](docs/scanning-scope.md)
 - [結果の読み方・共有（英語）](docs/results-and-exports.md)
 - [開発状況（英語）](docs/development-status.md)
-- [v0.6.2 の変更（英語・繁体字中国語）](docs/release/v0.6.2.md) · [v0.6.1 の変更（英語・繁体字中国語）](docs/release/v0.6.1.md) · [v0.6.0 の変更（英語・繁体字中国語）](docs/release/v0.6.0.md) · [v0.5.3 の変更（英語・繁体字中国語）](docs/release/v0.5.3.md) · [v0.5.2 の変更](docs/release/v0.5.2.ja.md) · [v0.5.1 の変更](docs/release/v0.5.1.ja.md) · [v0.5.0 の変更（英語）](docs/release/v0.5.0.md) · [v0.3.1 の変更（英語）](docs/release/v0.3.1.md)
+- [各バージョンのリリース記録（英語）](docs/release/README.md)（[v0.5.2](docs/release/v0.5.2.ja.md)・[v0.5.1](docs/release/v0.5.1.ja.md) は日本語版あり）
 - [貢献方法（英語）](CONTRIBUTING.md) · [貢献者](CONTRIBUTORS.md) · [セキュリティ方針（英語）](SECURITY.md)
 
 ## 開発
@@ -286,6 +194,15 @@ npm run tauri dev
 `npm run dev` はサンプルデータを使うブラウザープレビューです。実際のデスクトップスキャンは Tauri アプリから実行します。
 
 `npm run upstream:refresh -- --engine <id>` は、オフラインのアダプター更新提案を作成します。`npm run upstream:propose -- --bundle <path>` で再検証できます。既定は決定的な `mechanical` 方式で、AI を使う場合は `--provider cli --ai-cli <executable>` を明示します。`--open-pr`・`--no-open-pr` はリポジトリに変更を提案するかを記録します。これらは手動実行用のコマンドを表示するだけで、実行しません。[エンジンの保守（英語）](docs/engine-maintenance.md)に手順があります。
+
+v0.8.0 のコアには、スキル主体の利用フローを構成する機能（固定ソースの bootstrap、フォアグラウンドスキャンと復旧、Cloudflare ソース監査、レポート保存、完全な非公開案件アーカイブ）が含まれています。完全な利用フローは引き続き開発中です。[開発中の新機能（英語）](docs/README.md#new-in-development)、[ブートストラップ（英語）](docs/skill-bootstrap.md)、[開発状況（英語）](docs/development-status.md)をご覧ください。[ホスト環境の検証](.github/workflows/host-acceptance.yml)では毎週 Linux と Windows で実際にスキャンしています。Mac 実機でのスキャンは未検証です。
+
+開発版からコアをビルドする場合は、[ビルド要件（英語）](docs/skill-bootstrap.md#check-and-prepare)を満たす環境と専用の非公開キャッシュを用意し、確認済みの完全なコミット ID を `DEV_REV` に指定します。エンジンを準備する前に、オフラインでコアの識別情報を確認してください。
+
+```sh
+node scripts/skill/bootstrap.mjs prepare --revision DEV_REV --cache-dir DEV_CACHE --profile dev --build-from-source
+node scripts/skill/bootstrap.mjs run --revision DEV_REV --cache-dir DEV_CACHE --profile dev --offline -- --json build-identity
+```
 
 ## ライセンス
 

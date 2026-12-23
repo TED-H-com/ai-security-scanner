@@ -1,14 +1,14 @@
-# Current product review
+# Desktop product review
 
-Desktop journey reviewed: 2026-10-03. Development status updated: 2026-11-10.
+> Historical record from November 10, 2026. Current behavior is defined in the [product specification](product-spec.md).
 
-Canonical behavior: [Product specification](product-spec.md)
+The desktop review covers October 3, 2026. The development update covers November 10, 2026.
 
-## Skill-first development status
+## Skill-first development status on November 10
 
-The [accepted migration](plans/skill-first-cloudflare-migration.md) adds one skill entry over the shared core. Foreground execution/recovery, pinned bootstrap with selected-engine preparation, report snapshots/combined originals and existing-case archive/restore are implemented. Cloudflare document/bundle validation and private retention are implemented; trusted audit execution and case/report integration are pending. A real Linux Gitleaks scan through archive/restore is recorded in [development status](development-status.md). Cold-host automatic runtime acquisition and the complete multi-platform/mixed-asset skill journey remain unverified.
+The [accepted migration](plans/skill-first-cloudflare-migration.md) adds one skill entry over the shared core. Foreground execution/recovery, pinned bootstrap with selected-engine preparation, report snapshots/combined originals and existing-case archive/restore were implemented. Cloudflare document/bundle validation and private retention were available. Trusted audit execution and case/report integration were pending. A real Linux Gitleaks scan through archive/restore is recorded in [development status](development-status.md). Cold-host automatic runtime acquisition and the complete multi-platform/mixed-asset skill journey remained unverified.
 
-The desktop and its public repository operator skill remain the default. The new path is not released; see [publication status and the preview recommendation](release-model.md). The desktop review below remains its recorded user-path assessment.
+At the time of the review, the desktop and its public repository operator skill were the default. The new path had yet to ship. See [publication status and the preview recommendation](release-model.md) for current availability.
 
 ## Product outcome
 

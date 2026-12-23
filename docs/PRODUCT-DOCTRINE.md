@@ -1,5 +1,7 @@
 # Product doctrine: ai-security-scanner
 
+> Owner note locked on September 13, 2026. The [product specification](product-spec.md) defines current behavior and takes precedence where they differ.
+
 **Locked:** 2026-09-13 (America/New_York), Ted Huang  
 **Audience:** future Codex / Claude / human sessions on this repo
 

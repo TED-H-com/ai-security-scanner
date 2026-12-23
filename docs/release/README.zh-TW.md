@@ -2,26 +2,48 @@
 
 [English](README.md) · [文件](../README.zh-TW.md)
 
-儲存庫操作 skill 已公開；新的 skill 主流程尚未發布，見[發布內容與新版定義](../release-model.zh-TW.md)。本目錄的桌面交付紀錄不代表後續開發功能已出貨。
+目前的桌面正式版是 [v0.8.0](v0.8.0.md#繁體中文)，2026 年 12 月 23 日發布，支援 Windows、macOS 與 Linux，也是初學者的預設入口。目前的 AI 助手預覽版是[技能預覽版 2](skill-v0.8.0-preview.2.md)：在 Linux x86_64 與 Windows x64 上透過 Codex 或 Claude Code，以已發布的 v0.8.0 核心執行 Gitleaks，檢查你核准的本機資料夾。[預覽版 1](skill-v0.8.0-preview.1.md) 已被取代。
 
-目前版本為 [v0.7.0 正式版](v0.7.0.md#繁體中文)，新增報告快照、完整私人案件封存與核心的前景執行支援。桌面版維持初學者預設入口。精確成品、公開查核與平台觀察保存在發布紀錄。
+完整 skill 主入口仍在開發中，見[公開內容與發布版本定義](../release-model.zh-TW.md)。
 
-[v0.5.0 整合正式版](v0.5.0.zh-TW.md)收納 v0.4.1 之後所有已完成更新、Linux 建置修正及兩項依賴安全更新；Windows、macOS 與 Linux 安裝包已正式發布，公開檔案與來源證明均驗證通過。
+本目錄收錄歷史發布紀錄、實際交付觀察、產物參照與 schema，不是產品路線圖，也不代表後續原始碼變更已經出貨。
 
-- [v0.7.0 報告保存與案件移轉](v0.7.0.md#繁體中文)
+## 版本紀錄
+
+- [v0.8.0 更快啟動、每次掃描只有一個最終結果、更安全的 Windows 程序處理](v0.8.0.md#繁體中文)：目前的桌面正式版，2026-12-23（[發布紀錄 JSON](v0.8.0-publication.json)）
+- [技能預覽版 2（skill-v0.8.0-preview.2）](skill-v0.8.0-preview.2.md)：目前的 AI 助手預覽版，2026-12-23；以固定的 v0.8.0 核心在 Linux x86_64 與 Windows x64 上用 Gitleaks 檢查核准的本機資料夾（英文）
+- [技能預覽版 1（skill-v0.8.0-preview.1）](skill-v0.8.0-preview.1.md)：已被取代，2026-12-22；相同的 Gitleaks 預覽，使用 v0.7.1 核心（英文）
+- [v0.7.1 更安全的掃描目標與 Windows 掃描修正](v0.7.1.md#繁體中文)：2026-12-18
+- [v0.7.0 報告保存與案件移轉](v0.7.0.md#繁體中文)：報告快照、完整私人案件封存與核心的前景執行支援
 - [v0.6.2 Windows 網站掃描修正](v0.6.2.md#繁體中文)
 - [v0.6.1 安全性更新](v0.6.1.md#繁體中文)
-- [v0.6.0 上游與執行環境更新](v0.6.0.md#繁體中文)
+- [v0.6.0 上游引擎與執行環境更新](v0.6.0.md#繁體中文)
 - [v0.5.3 10/21 事件掃描包](v0.5.3.md#繁體中文)
-- [v0.5.2 發布紀錄](v0.5.2.zh-TW.md) · [日本語](v0.5.2.ja.md) · [English](v0.5.2.md)
-- [v0.5.1 發布紀錄](v0.5.1.zh-TW.md) · [日本語](v0.5.1.ja.md) · [English](v0.5.1.md)
-- [v0.5.0 發布紀錄](v0.5.0.zh-TW.md) · [English](v0.5.0.md)
+- [v0.5.2 上游引擎更新](v0.5.2.zh-TW.md) · [日本語](v0.5.2.ja.md) · [English](v0.5.2.md)
+- [v0.5.1 日文支援](v0.5.1.zh-TW.md) · [日本語](v0.5.1.ja.md) · [English](v0.5.1.md)
+- [v0.5.0 整合正式版](v0.5.0.zh-TW.md) · [English](v0.5.0.md)：收納 v0.4.1 之後所有已完成更新、Linux 建置修正及兩項依賴安全更新
 - [v0.4.1 發布紀錄](v0.4.1.zh-TW.md) · [English](v0.4.1.md)
 - [v0.4.0 發布紀錄](v0.4.0.zh-TW.md) · [English](v0.4.0.md)
 - [v0.3.1 發布紀錄](v0.3.1.zh-TW.md) · [English](v0.3.1.md)
-- [2026-10-03 桌面交付紀錄](desktop-readiness-2026-10-03.zh-TW.md)
-- [發布流程](../releasing.zh-TW.md)
-- [引擎映像檔供應鏈](engine-image-supply-chain.md)
 - [完整歷史版本索引](README.md#version-records)
 
-歷史文件只描述其指定版本、來源、安裝檔與觀察日期，不是現行產品待辦。版本、渠道、提供的安裝檔、簽章與發布時機由產品負責人決定；產品行為以[產品規格](../product-spec.md)為準。
+[v0.2.0 封存提案](v0.2.0-archived-proposal.md)保留為未出貨的產品提案（英文）。
+
+## v0.1.9 交付紀錄
+
+- [Concise-first UI／UX 歷史紀錄](v0.1.9-concise-first-ux-pass-2026-09-07.zh-TW.md)
+- [專業精簡介面歷史紀錄](v0.1.9-professional-density-pass-2026-09-07.zh-TW.md)
+- [Windows 原生 UI／UX E2E 歷史紀錄](v0.1.9-windows-native-ui-e2e-2026-09-07.zh-TW.md)
+- [Windows 新手觀察歷史摘要](v0.1.9-windows-beginner-handoff.zh-TW.md)
+- [Windows WL-13 歷史摘要](v0.1.9-windows-wl13-handoff.zh-TW.md)
+- [v0.1.8 前景品質檢查交接](v0.1.8-foreground-qc-handover.md)（英文）
+
+## 其他紀錄
+
+- [2026-10-03 桌面版交付紀錄](desktop-readiness-2026-10-03.zh-TW.md)：負責人決策、候選版驗證、發布與後續待辦
+- [發布流程](../releasing.zh-TW.md)
+- [引擎映像檔供應鏈](engine-image-supply-chain.md)（英文）
+- [歷史 Windows 證據術語](windows-external-qualification-plan.zh-TW.md)（[English](windows-external-qualification-plan.md)）
+- JSON schema 定義發布工具讀取的紀錄格式。
+
+每份紀錄只描述其註明的版本、commit、產物與觀察時間。版本號、發布時機、發布管道、支援的安裝檔、簽章與發布都由產品負責人決定；目前的產品行為以[產品規格](../product-spec.md)為準。
