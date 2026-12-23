@@ -2,29 +2,31 @@
 
 [繁體中文](scanning-scope.zh-TW.md) · [Documentation](README.md)
 
-The Review screen is the execution boundary. Network scanners receive the exact displayed targets and ports after confirmation. Local scans receive an isolated snapshot of the selected source.
+Check the targets and ports on the Review screen before you confirm. Network scanners receive only the targets and ports you approve. Local scans use an isolated copy of the source you select.
 
-The selected development [foreground CLI](foreground-scans.md) uses existing reviewed assets and effective scope grants; it does not create authorization. [Cloudflare validation/retention](cloudflare-provider.md) checks supplied data and preserves originals; it is not an audit or a new runnable scanner. See [current delivery status](release-model.md).
+The [foreground command-line tool](foreground-scans.md) uses assets you already reviewed and permissions still in effect. It cannot grant access. [Cloudflare validation and retention](cloudflare-provider.md) check supplied data and save the originals. Validation alone neither runs an audit nor adds a scanner. Host-led source audits are separate and outside the [Gitleaks preview](release-model.md).
 
 ## IT environment
 
 An IT-environment project can contain repositories, websites, and internal systems. The execution plan binds each asset to applicable checks; one engine never expands its scope to every compatible asset.
 
-Each internal system is one exact hostname or IP address. Its default TCP ports are 22, 23, 25, 80, 443, 445, 3389, 5900, 8080, and 8443. Advanced settings can replace the list with up to 64 exact ports for that host. Inventory ranges remain inventory until individual systems are added and confirmed.
+Each internal system is one exact hostname or IP address. Its default TCP ports are 22, 23, 25, 80, 443, 445, 3389, 5900, 8080, and 8443. Advanced settings can replace the list with up to 64 exact ports for that host. An address range in an inventory is only listed, not scanned, until you add and confirm individual systems.
 
 ## Website or API
 
-The quick website profile runs pinned Nuclei automatic scan against one exact `scheme://host:port` origin. The entered path is retained as context; matching templates can request other paths on the same origin.
+Approve a website only if you can authorize its entire origin. The origin combines the protocol, host and port (`scheme://host:port`). The quick check uses a fixed version of Nuclei in automatic mode. It keeps the path you entered for context, but matching templates can request other paths on the same origin.
 
-Nuclei performs upstream technology detection and selects applicable vulnerability and exposure templates from the pinned read-only snapshot. It does not authenticate, submit forms or request bodies, follow redirects, use out-of-band callbacks, run headless flows, upload files, fuzz without bounds, or select exploit and denial-of-service templates.
+Nuclei identifies the technologies in use and selects applicable vulnerability and exposure checks from a fixed, read-only set of templates. If it finds no issues, the result lists the exact origin and the checks that finished.
 
-A completed no-finding result records the checks Nuclei completed and the exact origin. Upstream technology and template applicability determine which templates run.
+This profile does not sign in, submit forms, send request bodies or follow redirects. It excludes out-of-band callbacks, headless browser flows, file uploads, unbounded fuzzing, and exploit and denial-of-service templates.
 
-The optional ZAP passive profile crawls links within that same approved origin and checks responses with upstream passive rules. It uses five spider threads, native pacing of five requests/second and a ten-second request timeout; crawling is bounded to two minutes, depth five and 100 children per page, followed by at most two minutes of passive processing. It does not authenticate, submit forms or run active attack jobs. No observed responses means incomplete coverage.
+Choose the optional ZAP passive check to follow links within the approved origin and inspect responses with ZAP’s own rules. It does not sign in, submit forms or run active attacks. If it sees no responses, coverage is incomplete.
+
+ZAP uses five crawler threads and limits traffic to five requests per second. Each request times out after ten seconds. The crawl lasts up to two minutes, reaches up to five levels deep and follows up to 100 child links per page. Passive processing can take up to two more minutes.
 
 ## Project folder
 
-The app creates a bounded private snapshot and runs applicable upstream checks for:
+The app makes a private, size-limited copy of your project. It runs the applicable upstream checks for the following items.
 
 - secrets with masked presentation;
 - risky code patterns;
@@ -40,9 +42,13 @@ Optional Agentic Radar inventory uses one selected framework: LangGraph, CrewAI,
 
 ## Model behavior check
 
-The optional Garak run requires one exact OpenAI-compatible HTTPS chat-completions URL, a model identifier and explicit consent for the fixed native DAN/ANSI profile and provider charges. It sends 54 prompts, one request at a time at most once per second. Each request has a 20-second timeout; the run has a ten-minute deadline, at most 64 attempts including retries and 150 requested output tokens per attempt (9,600 maximum requested tokens). TLS verification stays enabled; redirects and other destinations are refused.
+For the optional Garak check, enter one exact OpenAI-compatible HTTPS chat-completions URL and the model identifier. Confirm the fixed set of 54 built-in DAN/ANSI prompts and any provider charges. A normal rescan never repeats this paid check automatically.
 
-Enter the API key only in the dedicated app field. It remains in app memory for up to 30 minutes and is consumed once before dispatch. It is absent from saved cases and reports; another attempt requires a new key and confirmation. Native detector failure counts remain Unknown severity; failed, cancelled or unfinished checks disclose incomplete coverage. Normal rescan actions do not automatically repeat this paid check.
+Enter the API key only in the app’s dedicated field. The app keeps it in memory for up to 30 minutes and consumes it once before sending the job. Cases and reports never store it. Each new attempt requires a new key and confirmation.
+
+Garak sends one request at a time, at most once per second. Each request times out after 20 seconds. The run stops after ten minutes or 64 attempts, including retries. Each attempt requests at most 150 output tokens (9,600 total). TLS verification stays on. Garak rejects redirects and other destinations.
+
+Native detector failure counts keep **Unknown** severity. Failed, cancelled or unfinished checks show incomplete coverage.
 
 ## Internal system
 
@@ -64,4 +70,4 @@ The localhost TCP utility makes one payload-free connection attempt to `127.0.0.
 
 ## Resource profile
 
-Profiles freeze applicable rate, concurrency, timeout, output, runtime, and cancellation limits before execution. Scanner-specific identifiers, severities, evidence, and remediation remain upstream-owned. Product-owned prioritization and cross-engine grouping happen in the shared report.
+Each scan profile sets limits on request rate, concurrent work, timeouts, output, runtime and cancellation before the scan starts. Each scanner supplies its own identifiers, severity, evidence and remediation. The shared report prioritizes findings and groups related results across scanners.

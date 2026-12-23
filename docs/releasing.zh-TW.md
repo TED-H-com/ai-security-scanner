@@ -2,72 +2,78 @@
 
 [English](releasing.md) · [文件](README.zh-TW.md)
 
-產品負責人選擇版本、channel、source commit、支援的安裝檔與發布時間。自動化流程會針對同一個決定完成建置、平台驗證、凍結、重新驗證、attestation 與發布。
+產品負責人決定版本、發布管道、原始碼提交版本、支援的安裝檔與發布時間。自動化流程會建置並驗證指定的安裝檔，凍結檔案後再次核對，產生來源證明，再發布核准的檔案。
 
-本頁說明**桌面安裝檔交付**。儲存庫 skill、skill 預覽／正式版及原始碼公開的區別，見[發布定義](release-model.zh-TW.md)。Skill 發布不以本頁的安裝檔流程為前提。
+本頁說明**桌面安裝檔交付**。儲存庫技能、技能預覽版／正式版及原始碼公開的區別，見[發布定義](release-model.zh-TW.md)。Skill 發布不以本頁的安裝檔流程為前提。
 
 ## 目前發布版本
 
 [v0.8.0](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.0) 是目前 **Linux、macOS、Windows** 的 **stable／latest** 桌面版。桌面版開啟更快，已保存的報告、封存與匯出檔都會顯示一致的掃描最終結果。Windows 上的容器執行環境指令逾時或取消時會停止整個程序樹。精確來源、候選與發布流程、實際成品及查核結果，見[交付紀錄](release/v0.8.0.md#繁體中文)與[發布證據](release/v0.8.0-publication.json)。
 
-Windows 安裝檔未簽章，macOS 應用程式未公證。桌面版仍是初學者的預設入口。[技能預覽版 2](release/skill-v0.8.0-preview.2.md) 僅供 Linux x86_64 和 Windows x64 使用者透過 Gitleaks 檢查已核准的本機資料夾。歷史發布檔案與觀察維持原樣。
+初學者請先使用桌面版。Windows x64 提供 MSI 和 NSIS 安裝檔，兩者都未經程式碼簽章。macOS 通用版 DMG 內的應用程式未經公證。Linux x86_64 只提供 `.deb`，沒有 AppImage 或 RPM。新舊更新清單都指向 v0.8.0。macOS 和 Windows NSIS 版有經過簽章的更新檔。MSI 和 `.deb` 沒有對應的自動更新檔。
+
+安裝檔驗證未涵蓋初學者實際操作的首次使用流程，也未另行驗證 Windows 的生命週期與資料保留。代管的 Mac 無法啟動受管理的執行環境，實體 Mac 上的掃描仍待驗證。
+
+[技能預覽版 2](release/skill-v0.8.0-preview.2.md) 僅供 Linux x86_64 和 Windows x64 使用者透過 Gitleaks 檢查已核准的本機資料夾。Windows 仍屬早期預覽版：GitHub 代管的 Windows 掃描使用從原始碼建置的核心，尚未驗證使用下載的核心在 Windows 上掃描。歷史發布檔案與觀察紀錄維持原樣。
 
 ## 版本身分
 
-每個 `latest.json` 更新檔案 URL 都必須使用 `https://github.com/teddashh/ai-security-scanner/releases/download/v<version>/<file>`，以支援 <= 0.5.1 的既有安裝；GitHub 會將此舊路徑重新導向目前的儲存庫，且絕不可重新建立 `teddashh/ai-security-scanner`。
+每個 `latest.json` 更新檔案 URL 都必須使用 `https://github.com/teddashh/ai-security-scanner/releases/download/v<version>/<file>`，以支援 0.5.1 和更早的版本。GitHub 會將此舊路徑重新導向目前的儲存庫。絕不可重新建立 `teddashh/ai-security-scanner`。
 
-`package.json`、`package-lock.json`、`src-tauri/tauri.conf.json`、Rust package 與 release-owned runtime manifests 使用同一個 numeric SemVer。每個公開版本使用新的 immutable `vX.Y.Z` tag。
+`package.json`、`package-lock.json`、`src-tauri/tauri.conf.json`、Rust 套件與隨版本發布的執行環境清單，都使用同一組數字版本號（`X.Y.Z`）。每個公開版本都要建立新的 `vX.Y.Z` 標籤，建立後不可更改。
 
 `package.json` 另外記錄：
 
-- `release.channel`：`prerelease` 或 `stable`；
-- `release.target`：prerelease 必須低於預定正式版本；stable 必須等於本版版本號。
+- `release.channel` 設為 `prerelease` 或 `stable`。
+- `release.target` 是預定的正式版版本號。預覽版的版本號必須低於這個值，正式版則必須與它相同。
 
 ## 準備 main
 
-1. 完成 release notes 與現行文件。
-2. 執行變更範圍要求的 repository validation、frontend、component、Rust、build、release-policy 與 release-evidence suites。
-3. Commit 一致的版本與 channel 更新。
-4. 把精確 candidate commit 推到 protected `main`。
+1. 完成版本說明並更新文件。
+2. 依變更範圍執行儲存庫驗證，以及前端、元件、Rust、建置、發布政策與發布證據測試。
+3. 一併提交版本號與發布管道的變更。
+4. 將候選版本對應的那筆提交推送到受保護的 `main` 分支。
 
-## 建置與 platform qualification，不執行公開發布
+## 建置與平台驗證（不公開發布）
 
-產品負責人要求 QC 建置時，**Release desktop installers** 使用：
+產品負責人要求品質檢查（QC）時，請執行 **Release desktop installers**。
 
-- `public_release_candidate: false`：只完成 commit-bound QC artifacts，不發布任何內容；
-- 僅在負責人要求 Windows N-1 upgrade 與 ambiguous-runtime recovery fixtures 時使用選用的 `windows_data_preservation` 輸入。v0.3.0 紀錄仍標示未觀察這些項目。
+- 設定 `public_release_candidate: false`。流程只會儲存對應這次提交的測試檔案，不會公開發布。
+- 只有負責人要求測試 Windows 從前一版（N-1）升級，以及執行環境狀態不明時的復原流程，才使用 `windows_data_preservation`。v0.3.0 紀錄沒有這些測試結果。
 
-Workflow 定義以下四條 qualification 路徑，各路徑最終可記為 `not-offered`。實際提供哪些安裝檔，應以該次 run 的 metadata 判定，不可只看路徑清單。
+請查看該次執行的中繼資料，確認實際提供哪些安裝檔。工作流程會驗證下列四種組合，任一組合最後都可能標示為 `not-offered`（未提供）。
 
-| Qualification | Runner | 安裝檔 |
+| 驗證平台 | 全新執行環境 | 安裝檔 |
 | --- | --- | --- |
-| Linux x86-64 | Ubuntu 24.04 | Debian package |
-| macOS Universal | macOS 15 Intel | DMG application |
+| Linux x86-64 | Ubuntu 24.04 | Debian 套件 |
+| macOS Universal | macOS 15 Intel | DMG 應用程式 |
 | Windows x86-64 | Windows Server 2025 | MSI |
 | Windows x86-64 | Windows Server 2025 | NSIS installer |
 
-各 lane 如實記錄觀察到的安裝、application 與 companion layout、桌面啟動、支援的 managed-runtime operations、runtime／container evidence，以及測試狀態移除。JSON qualification record 將這些觀察綁定 version、source commit 與 artifact digest。安裝檔檢查通過不代表已觀察 runtime 執行或 Windows lifecycle；本次 macOS／Windows 限制已列於上方。
+請查看各平台的 JSON 驗證紀錄。紀錄會列出版本、原始碼提交版本、檔案雜湊值與實際觀察到的項目。項目包括安裝、應用程式與隨附工具的檔案配置、桌面版啟動、受管理的執行環境操作、執行環境與容器的驗證證據，以及測試後的清理。請另外核對執行環境是否啟動，以及 Windows 生命週期的測試結果。本版限制見上方說明。
 
-Finalized QC 集合記錄所提供的 artifacts 及其 qualification evidence、checksums、runtime manifests、notices、SBOM 與限制。Workflow summary 識別 run、artifact 與 source commit；finalization 不會發布任何內容。Windows 建置路徑亦會將 staged runtime 打包為 `managed-runtime-windows-x86_64.tar.gz`，並以 bootstrap 本身的讀取器進行檢查。Release 釘選後，skill bootstrap 即可在不依賴桌面應用程式的情況下準備 Windows 掃描。Finalization 會把此封存檔納入 Windows runtime evidence；若該封存檔遺失或與 runtime manifest 不符，則不提供 Windows 建置。發布前對 finalized 集合的檢查會再比對一次封存檔與該 manifest。
+工作流程摘要會列出執行編號、建置成品與原始碼提交版本。QC 定稿資料包含實際提供的檔案、驗證證據、檢查碼、執行環境清單、聲明、軟體物料清單（SBOM）與已知限制。定稿時不會公開發布。
 
-Sidecar 建置會在 companion CLI（`ai-security-scanner-cli`）嵌入 checkout 的 bootstrap input digest 與 recipe 名稱。若建置目標可在該建置主機執行，腳本會執行 `--json build-identity` 檢查，只要建置出的 CLI 未回報預期的 digest、recipe、target 與 features 即中止建置。這讓 skill bootstrap 日後可將 pinned release CLI 接受為預先建置的核心。
+Windows 建置流程會將備妥的執行環境打包成 `managed-runtime-windows-x86_64.tar.gz`，並用啟動腳本（bootstrap）的讀取器檢查。固定版本後，技能就能在未安裝桌面版的電腦上準備 Windows 掃描。定稿時，流程會把封存檔列入 Windows 執行環境的驗證證據。檔案遺失或與清單不符時，不提供 Windows 版。發布前會再次比對封存檔和清單。
 
-## 發布 public candidate
+建置流程會把該份原始碼的啟動腳本輸入雜湊值和建置方式名稱嵌入隨附的命令列工具（`ai-security-scanner-cli`）。若建置主機能執行該工具，就會執行 `--json build-identity`。雜湊值、建置方式、目標平台或功能有任何一項不符，就會停止建置。啟動腳本據此驗證指定版本的命令列工具，將它當作預建核心。
 
-公開發布由產品負責人另外決定。負責人授權後，從 `main` 以 `public_release_candidate: true` 執行 **Release desktop installers**；**Promote frozen desktop release candidate** 再使用該 run summary 中的五個值：
+## 公開發布候選版本
 
-- candidate run ID；
-- candidate run attempt；
-- candidate artifact ID；
-- candidate artifact SHA-256；
-- exact source commit。
+公開發布須由產品負責人另外授權。取得授權後，從 `main` 執行 **Release desktop installers**，設定 `public_release_candidate: true`。接著將該次執行摘要中的下列五個值填入 **Promote frozen desktop release candidate**。
 
-使用 Windows external-evidence bundle 時，四個 evidence 欄位必須一起填寫；不使用時全部留空。
+- 候選版本的工作流程執行編號（run ID）
+- 該次執行的嘗試次數（run attempt）
+- 候選成品識別碼（artifact ID）
+- 候選成品的 SHA-256
+- 確切的原始碼提交版本
 
-Promotion workflow 會重新驗證 candidate lock 與 checksums，在不重新建置的情況下組合公開檔案，建立 build-provenance attestations，並進入 `release-publication` environment 等待核准。核准後會把同一批檔案發布到 immutable version tag。Stable channel 會成為 latest release；prerelease channel 會標示為 prerelease。
+若本版使用已驗收的 Windows 外部證據套件，四個證據欄位必須一起填寫。未使用時，四個欄位都留空。
+
+發布流程會重新驗證候選版本鎖定檔與檢查碼，直接使用已建置的檔案組成發布內容。產生建置來源證明後，流程會在 `release-publication` 環境等待核准。核准後，這批檔案會發布到不可變更的版本標籤下。GitHub 會將正式版標為最新版本（Latest），預覽版則標為 prerelease。
 
 ## 確認發布內容
 
-GitHub Release 應包含選定的安裝檔、`SHA256SUMS.txt`、release index、runtime manifests、SBOMs、notices、release notes 與 platform qualification records。Published tag 與 source commit 必須和 frozen candidate summary 完全一致。
+確認 GitHub Release 包含指定的安裝檔、`SHA256SUMS.txt`、發布索引、執行環境清單、軟體物料清單、聲明、版本說明和各平台驗證紀錄。核對發布標籤與原始碼提交版本，兩者都必須與凍結的候選版本摘要一致。
 
-安裝版產品驗收依[開始使用](getting-started.zh-TW.md)完成新手路徑。
+安裝版產品驗收需使用已發布的安裝檔，依[開始使用](getting-started.zh-TW.md)完成新手路徑。

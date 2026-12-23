@@ -47,9 +47,11 @@ When findings have framework mappings, their references follow the actionable re
 
 With sensitive identifiers hidden, asset numbers follow the project's asset list, so a run that includes only some assets may have gaps. Traditional Chinese HTML shows an alias such as `Asset 1` as `資產 1`; JSON keeps `Asset 1`. A combined report uses the same alias for an asset across its selected reports.
 
-To keep the original reports in that same HTML file, turn off **Hide sensitive identifiers** and select **Attach original reports at the end**. The final section offers one ZIP per scanner check. Download and extract the entire ZIP to open its original reports with their images and other supporting files. Tools that did not produce an HTML report may have JSON, XML or logs instead; unfinished checks keep their recorded status. Original files may contain sensitive information.
+Attach original reports only if the recipient may see sensitive data. Turn off **Hide sensitive identifiers** and select **Attach original reports at the end**. The last section offers a ZIP for each scanner check. Extract the whole ZIP to keep images and supporting files together. Some scanners provide JSON, XML or logs instead of HTML. Unfinished checks keep their recorded status.
 
-Keep the HTML when sharing attachments: printing or saving it as a PDF does not include them. The HTML attachment limit is 64 MiB of original files or 10,000 files; use a technical case bundle for larger collections.
+Share the HTML file if you need the attachments. Printing or saving a PDF leaves them out. HTML can include up to 64 MiB of originals and 10,000 files. For a larger single-run collection, use a technical case bundle.
+
+For a combined report, select 2 to 16 distinct finished or stopped runs from one case. The attachment limits apply across all selected runs. If you allow original files and they exceed the limits, the app saves them in a separate private case archive beside the report. **Keep the archive private.** It can contain sensitive evidence from other runs in the case, even when the HTML hides identifiers.
 
 <details>
 <summary>Formats for technical teams</summary>
@@ -63,33 +65,30 @@ All formats use the same finished or stopped scan. SHA-256 hashes identify the e
 
 </details>
 
-## Development preservation and restore
+## Save reports and restore a case
 
-The unreleased development core adds [automatic terminal/export report snapshots and offline retrieval/replay](report-snapshots.md), combined original-file downloads and [private case archive/restore](case-archives.md). Archive restore preserves the existing case domain and does not restore permission to scan. Original attachments and private archives require the documented explicit sensitive-data choice.
+The v0.8.0 core saves a [report snapshot](report-snapshots.md) when a scan finishes or stops and when you export a single or combined HTML or JSON report. You can retrieve the saved files offline or recreate the report with a compatible renderer. Combined HTML reports also support original-file downloads.
 
-In development, admitted [Cloudflare source audits](cloudflare-provider.md#admitting-a-sealed-audit) appear in **Results** and in the same single-run and combined reports: confirmed findings with the others, leads under **To validate** (candidates do not count as problems), and paths still to audit under **What was not tested**. Single-run and combined HTML can include the original audit files. Redaction, framework, OCSF, OSCAL, case bundle and attachment details are in [Saved report snapshots](report-snapshots.md#admitted-source-audits); see also [release definitions and current availability](release-model.md).
+Use a [private case archive](case-archives.md) to restore case data in a new workspace. You must approve the scope again before scanning. Original attachments and private archives require explicit consent to include sensitive data.
+
+Cloudflare source audits run through the assistant workflow that is still in development (not part of the Gitleaks preview) appear in **Results** once [admitted to the case](cloudflare-provider.md#admitting-a-sealed-audit). Single and combined reports list confirmed findings alongside other problems. Leads appear under **To validate** and do not count as problems. Look under **What was not tested** for paths still awaiting review.
+
+Single and combined HTML reports can include original audit files when you turn off redaction and request originals. See [Saved report snapshots](report-snapshots.md#admitted-source-audits) for details on redaction, framework reports, OCSF, OSCAL, case bundles and attachments. See [release definitions and current availability](release-model.md) for supported workflows.
 
 Combined HTML shows each source's check names, recorded versions, outcomes and coverage gaps before its technical details.
 For a source-audit lead, Standard HTML counts hidden evidence locations and directs the code owner to the claim and validation plan in the unredacted report or app.
 
 ### Source audits that did not finish
 
-Blocked preparation appears as a not-executed **Cloudflare source audit** check:
-“The Cloudflare source audit did not start.” A terminated audit appears as failed:
-“The Cloudflare source audit ended before completion.” Each row includes one typed
-reason and a next action. For example, an interrupted audit says “The audit was
-interrupted.” and “Start a new source audit.”
+Check the reason and next action in **Results**. Each unfinished **Cloudflare source audit** shows one reason and one coverage gap for the affected asset. For example, an interruption shows “The audit was interrupted.” and “Start a new source audit.”
 
-Each failure has exactly one asset-bound gap: “No source audit was performed for
-this asset.” for blocked preparation, or “The source audit ended before completion;
-no audit results are available for this asset.” for termination. These checks add
-no tested dimensions, completed coverage, findings or validation leads. Technical
-detail contains codes, custody times and digests, run/task IDs and recorded counts;
-Standard redaction applies. Combined reports preserve each selected run and asset.
+| Outcome | Message | What was not tested |
+| --- | --- | --- |
+| Preparation blocked (not executed) | “The Cloudflare source audit did not start.” | “No source audit was performed for this asset.” |
+| Audit terminated (failed) | “The Cloudflare source audit ended before completion.” | “The source audit ended before completion; no audit results are available for this asset.” |
 
-Framework reports count these as incomplete checks without creating control
-verdicts or findings. OCSF and OSCAL create no observations for them; their required
-coverage companions carry the shared report rows. Case bundles retain their runs
-and tasks, and export previews do not count them as scanner engine jobs. Scanner
-resume, recovery, rescan, cleanup and check-fix work exclude these tasks; comparisons
-involving them remain unavailable. Desktop Results show the same outcome, reason, next action and asset gap, with outcome-first technical details under “Source audit”. Both endings are selectable in combined reports, without scanner recovery or Check fixes controls.
+Neither outcome adds findings, validation leads, tested dimensions or completed coverage. You can select either outcome for a combined report. Each run and asset keeps its identity. Scanner resume, recovery, rescan, cleanup, **Check fixes** and comparisons are unavailable for these checks.
+
+Expand **Source audit** in desktop Results to see the outcome first, followed by reason codes, custody times, digests, run and task IDs, and recorded counts. Standard redaction applies.
+
+Framework reports count incomplete checks without adding control verdicts or findings. OCSF and OSCAL record no observations for these checks. Their required coverage files include the shared report rows. Case bundles keep the runs and tasks. Export previews count them separately from scanner jobs.

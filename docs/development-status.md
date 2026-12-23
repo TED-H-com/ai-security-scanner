@@ -4,9 +4,9 @@
 
 _Updated 2026-12-23._
 
-**Start with desktop v0.8.0, the stable release for Linux, macOS and Windows.** On Linux x86_64 or Windows x64, you can also use [skill preview 2](release/skill-v0.8.0-preview.2.md) with a supported local coding assistant to check a local folder you approve for secrets with Gitleaks. Use desktop for macOS and all other checks.
+**Start with desktop v0.8.0, the stable release for Linux, macOS and Windows.** On Linux x86_64 or Windows x64, you can also use [skill preview 2](release/skill-v0.8.0-preview.2.md) with a supported local coding assistant to check a local folder you approve for secrets with Gitleaks. Windows x64 is an early preview; a scan with the downloaded core is not verified yet. Use desktop for macOS and all other checks.
 
-## New in development
+## What the v0.8.0 core supports
 
 These capabilities are included in the v0.8.0 core. The complete skill-first entry remains in development:
 
@@ -22,9 +22,11 @@ These capabilities are included in the v0.8.0 core. The complete skill-first ent
 **Earlier development checks and remaining gaps**
 
 - Real-host acceptance has covered one Linux host on a synthetic repository, from an empty pinned-bootstrap cache through restore. GitHub's hosted runners now repeat real scans every week from a source-built core ([workflow](../.github/workflows/host-acceptance.yml)). On Linux, one case with two owned assets, one holding a test secret and one clean, goes through the Gitleaks scan, report, archive and restore, and the report shows one asset with problems and one clean. The same case then adds a third asset with known-insecure Python and runs a real Semgrep scan, whose findings land only on that asset. On Windows, the runtime downloaded from the pinned archive starts, runs the Gitleaks scan and saves a report that replays identically. GitHub's macOS runners cannot start the managed runtime (`vfkit exited unexpectedly`; they lack nested virtualization), so a real Mac remains untested, as do other asset kinds and the remaining scanners.
-- The default skill has not switched from the released desktop.
+- The default assistant skill still works through the released desktop app; running scans directly from the skill is limited to the Gitleaks preview.
 - Full scanner-runtime preparation on macOS still needs host acceptance; on Windows it passed on GitHub's hosted runner. Public core downloads, offline report replay and runtime-bundle verification have passed on all four native CI configurations.
 - On Linux x86_64 and macOS, the scan runtime downloads from the published desktop package when no other runtime is available; on one Linux host this started the managed runtime and prepared the Gitleaks image. Windows x64 now has a pinned standalone runtime archive. On GitHub's Windows runner, the Windows archive started the managed runtime and the Gitleaks scan completed; starting from the macOS download still needs host acceptance. CI on macOS and Windows now also runs the library tests and the foreground-scan and engine-preparation fixture suites. Real scanner execution has been verified on GitHub's Windows runner, not yet on a Mac.
+- The bootstrap checks the source snapshot and cached files before use; a failed download or partial cache write can be retried. Progress, reports and exports share the same check states, and saved historical reports remain readable.
+- On Linux x64, Chromium loaded 1,014,369 bytes of JavaScript on the first page, down from 1,793,191 bytes (43.4% less). Extracting a synthetic 32 MiB runtime payload took 76.42 ms instead of 126.65 ms, and peak process memory fell from 87,924 to 69,620 KiB. These extraction figures are medians of seven runs per version on a memory-backed filesystem, excluding network and scan time.
 
 The dated sections below preserve observations at each milestone. [The product specification](product-spec.md) defines product behavior; [the migration plan](plans/skill-first-cloudflare-migration.md) and [report and archive contract](specs/report-fidelity-and-archive.md) describe the accepted work. See [publication status](release-model.md) for availability.
 
@@ -32,39 +34,39 @@ CI document and contract tests: 132 tests cover the current source boundaries.
 
 ## December 19 published v0.7.1 prebuilt core
 
-The v0.7.1 public CLI files are pinned for Linux x86_64, macOS and Windows x64, with the rebuilt Linux scan runtime from the v0.7.1 desktop package and the unchanged Windows runtime archive. The public download workflow passed on Linux, Apple silicon Mac, Intel Mac and Windows; see the [release record](release/v0.7.1.md).
+The v0.7.1 public CLI files were pinned for Linux x86_64, macOS and Windows x64, with the rebuilt Linux scan runtime from the v0.7.1 desktop package and the unchanged Windows runtime archive. The public download workflow passed on Linux, Apple silicon Mac, Intel Mac and Windows; see the [release record](release/v0.7.1.md).
 
 ## November 21 native public downloads
 
-The public v0.7.0 core now has actual download, execution, cache reuse and offline report replay observations from Linux, Apple silicon Mac, Intel Mac and Windows CI hosts. The child command path contains no Rust/native build tools or Docker/Podman. Each host also downloaded and verified its pinned runtime bundle, and removed its temporary workspace.
+The November 21 checks verified v0.7.0 core download, execution, cache reuse and offline report replay on Linux, Apple silicon Mac, Intel Mac and Windows CI hosts. The child command path contains no Rust/native build tools or Docker/Podman. Each host also downloaded and verified its pinned runtime bundle, and removed its temporary workspace.
 
 The [bootstrap guide and evidence](skill-bootstrap.md#native-public-download-acceptance) distinguish these observations from runtime startup or a security scan, neither of which this check performs. Full scanner preparation and the complete skill journey remain separate acceptance work.
 
 ## November 16 published prebuilt core
 
-The v0.7.0 public CLI files are pinned for Linux x86_64, macOS and Windows x64. The Windows scan runtime also has a verified standalone download. All public release files matched the frozen promotion, and their source provenance and updater checks passed; see the [release record](release/v0.7.0.md).
+The v0.7.0 public CLI files were pinned for Linux x86_64, macOS and Windows x64. The Windows scan runtime also had a verified standalone download. All public release files matched the frozen promotion, and their source provenance and updater checks passed; see the [release record](release/v0.7.0.md).
 
-On one Linux host, a clean pinned checkout and an empty private cache downloaded and ran the public core with only Node and Git on the command path. Repeated preparation reused the cache; offline preparation and execution passed. The Linux binary requires glibc 2.39 or newer, and this check used glibc 2.43. Native macOS and Windows bootstrap downloads still need host acceptance. The [bootstrap guide](skill-bootstrap.md#verified-v070-pin) gives the verified revision.
+On one Linux host, a clean pinned checkout and an empty private cache downloaded and ran the public core with only Node and Git on the command path. Repeated preparation reused the cache; offline preparation and execution passed. The Linux binary requires glibc 2.39 or newer, and this check used glibc 2.43. Native macOS and Windows downloads were verified on November 21. For the current source revision and build-input checksum, see the [v0.8.0 core pin](skill-bootstrap.md#v080-core-pin).
 
 ## November 14 prebuilt core for the bootstrap — 34
 
 `prepare` can now take the CLI executable of a pinned release as the scanner core. This applies to a clean checkout on the `release` profile whose build inputs equal that release's, and it needs no Rust or C toolchain. The file is checked against its pinned size and SHA-256 before it runs, and its build identity must then match the pin and the checkout. A failed download or check stops `prepare`; `--build-from-source` builds locally instead. `doctor` reports which core source applies.
 
-The pin list is empty, so every `prepare` still builds from source. Tests cover download, verification, cache reuse and refusal with fixture files; no real release file has been downloaded through this path.
+On November 14 the pin list was empty, so every `prepare` built from source. Tests used fixtures to cover download, verification, cache reuse and refusal. No real release file had been downloaded through this path yet.
 
-Release builds now embed the bootstrap's build-input digest and recipe name in the companion CLI and stop when the built CLI does not report them, so a published CLI can be pinned as a prebuilt core. A release build also packs the Windows scan runtime as a standalone file, `managed-runtime-windows-x86_64.tar.gz`, and the release offers the Windows build only when that file matches the Windows runtime manifest. Tests take a file made by the release packer through the bootstrap's download, verification and reuse. No release carries either change yet: nothing is pinned, automatic runtime acquisition on Windows is still unavailable, and no Windows computer has started a scan runtime from this file. [Pinning a published release](skill-bootstrap.md#pinning-a-published-release) lists the steps that follow a release.
+Release builds now embed the bootstrap's build-input digest and recipe name in the companion CLI and stop when the built CLI does not report them, so a published CLI can be pinned as a prebuilt core. A release build also packs the Windows scan runtime as a standalone file, `managed-runtime-windows-x86_64.tar.gz`, and the release offers the Windows build only when that file matches the Windows runtime manifest. Tests take a file made by the release packer through the bootstrap's download, verification and reuse. On November 14 neither change had shipped. No release was pinned, Windows could not yet acquire the runtime automatically, and no Windows computer had started a scan runtime from this file. [Pinning a published release](skill-bootstrap.md#pinning-a-published-release) lists the steps that follow a release.
 
 ## November 14 cross-platform checks and runtime reuse — 30
 
-Without Docker or Podman, `prepare --capability scan` can reuse an installed desktop app's scan runtime on Linux x86_64, macOS and Windows x64 (default install folders) when this source revision recognizes its manifest. The core checks the manifest digest again. If preparation cannot find a usable runtime, it stops with one `next_step` for the operator to relay; it never downloads or installs a runtime. `doctor --capability scan` lists the runtime sources it can see without running them.
+Without Docker or Podman, `prepare --capability scan` can reuse an installed desktop app's scan runtime on Linux x86_64, macOS and Windows x64 (default install folders) when this source revision recognizes its manifest. The core checks the manifest digest again. At this milestone, preparation stopped with one `next_step` for the operator to relay if it found no usable runtime. It could not yet download or install one. `doctor --capability scan` lists the runtime sources it can see without running them.
 
-The preparation flow was verified end to end on a Linux host without Docker or Podman on `PATH`; no bundle was installed there, so reuse itself is covered by tests only. Foreground commands report what was actually saved, cancellation stops a managed-runtime start, and every console interruption ends with a settled outcome.
+The preparation flow was verified end to end on a Linux host without Docker or Podman on `PATH`; no bundle was installed there, so only tests covered reuse at that point. Foreground commands report what was actually saved, cancellation stops a managed-runtime start, and every console interruption ends with a settled outcome.
 
 Source-audit and combined reports say what each source checked in the reader's language. The desktop app also shows source-audit counts, coverage details, finding explanations and next steps in Japanese.
 
 Archives refuse files owned by the restore workspace. Cloudflare source audits state refusal reasons and archive limits; checks of bundle directories also notice entries added or removed within one clock tick.
 
-CI now runs library tests on macOS and Windows and foreground-scan and engine-preparation fixture suites on Linux, macOS and Windows. Every file a test reads schedules an appropriate CI lane. Real scanner execution on macOS and Windows remains unverified.
+CI now runs library tests on macOS and Windows and foreground-scan and engine-preparation fixture suites on Linux, macOS and Windows. Every file a test reads schedules an appropriate CI lane. At this milestone, real scanner execution on macOS and Windows was unverified.
 
 ## November 13 report and archive gates — 27
 
@@ -86,7 +88,7 @@ Evidence: native checks `b26-01` passed (2 frozen cases, 26 document snapshots, 
 
 ## November 13 real-host journey — 25b
 
-One request to a Linux host (synthetic repository, quick profile, budget seven) ran the development skill journey end to end: the Gitleaks secret scan first, then the Cloudflare source audit through sealing, automatic admission with the three verified digests, one combined Traditional Chinese report of both runs, and a complete private archive with source snapshots that the host verified. All 33 approved commands succeeded with no refusals, and the scan never overlapped audit custody or admission. All seven assignments were issued before delegation, and each captured output equals the sub-agent's final message; no agent read data outside the source view or executed the target. Gitleaks found no secrets; the audit has no confirmed findings and one To validate lead without severity (concurrent redemption can issue two vouchers for one credit).
+One request to a Linux host (synthetic repository, quick profile, budget seven) ran the development skill journey end to end: the Gitleaks secret scan first, then the Cloudflare source audit through sealing, automatic admission with the three verified digests, one combined Traditional Chinese report of both runs, and a complete private archive with source snapshots that the host verified. All 33 approved commands completed successfully with no refusals, and the scan never overlapped audit custody or admission. All seven assignments were issued before delegation, and each captured output equals the sub-agent's final message; no agent read data outside the source view or executed the target. Gitleaks found no secrets; the audit has no confirmed findings and one To validate lead without severity (concurrent redemption can issue two vouchers for one credit).
 
 The lead's restore verifier then passed 78 checks over 68 public CLI commands. The host archive and a second, source-excluded archive verify and restore into fresh workspaces with `full_payload` and `included_payload` scope. All three saved reports (scan, admitted audit and combined) retrieve and replay byte-identically from both restores, and the combined one equals the HTML the host saved. The captured output matches, a fresh admission of a restored audit is refused because restored audits are read-only, and public reads of the original and restored cases are unchanged. The first verifier attempt stopped because it compared snapshot references by key order; it now compares their identifying fields, with a unit test. The published v0.6.2 CLI lists no cases in a copy of the restored workspace and refuses to open, export, compare, archive or plan deletion of the case; every data file is unchanged.
 
@@ -190,7 +192,7 @@ Synthetic coverage includes every reason, empty and populated custody, both reco
 
 Complete archives with admitted source audits now restore into a new workspace after staged provider verification. Preserved findings, reports, exports, bundles, original downloads and captured revisions remain usable after original data and host copies are removed. Restored preparations are read-only history: preparation replay, checkpoints, validation, sealing and admission refuse before old directories or case history can change, even with fresh grants. New preparations remain available under current authorization.
 
-Provider restore events retain typed omission metadata without a database migration. Contextual reads identify omitted source bodies; standalone retained-package reads remain strict. Rearchiving preserves sealed bytes and inherited omissions, even with sources selected. Provider previews and receipts add one read-only transformation; legacy fields and the fixed archive byte pin stay unchanged. Combined attachment overflow now uses the private complete-archive fallback for admitted cases. Admitted-run comparisons and unsealed terminal failure rows remain unavailable.
+Provider restore events retain typed omission metadata without a database migration. Contextual reads identify omitted source bodies; standalone retained-package reads remain strict. Rearchiving preserves sealed bytes and inherited omissions, even with sources selected. Provider previews and receipts add one read-only transformation; legacy fields and the fixed archive byte pin stay unchanged. Combined attachment overflow now uses the private complete-archive fallback for admitted cases. Admitted-run comparisons and unsealed terminal failure rows were unavailable at this stage.
 
 Native Linux verification: **2,060 Rust and 179 CI/skill Node tests passed** across the full suites below. Three Rust tests remain ignored and one platform-specific skill test remains skipped. No tests failed or were cancelled in these successful requests; every request left zero temporary entries. Formatting, Clippy, repository checks and skill synchronization passed. Restored-history coverage includes the validation guard, accurate verification scopes, successful mismatch status and the inherited workspace-snapshot omission.
 
@@ -213,7 +215,7 @@ Synthetic coverage includes sources included and omitted, source deletion follow
 
 Complete archives now preserve admitted source audits and every recorded preparation, including sealed, unsealed and blocked history. Inventories retain current and superseded documents, accepted outputs omitted from a seal, and unavailable discarded-output metadata. Unrecorded objects are excluded. Source selection includes sealed source bodies; without it, typed omissions retain their paths, digests and lengths while documents and lineage remain unchanged. Provider text may still contain source excerpts.
 
-Creation and verification share offline admission, original-file, evidence, event-chain and sealed-package checks. Required reader capabilities prevent silent data loss. Restore and restore preview refuse these archives before staging; admitted-case import, comparisons and combined-attachment overflow remain refused. Legacy archive bytes remain pinned, and legacy restore behavior is unchanged. The canonical skill reference was synchronized through the native suite.
+Creation and verification share offline admission, original-file, evidence, event-chain and sealed-package checks. Required reader capabilities prevent silent data loss. At this stage, restore and restore preview refused these archives before staging. Import of admitted cases, comparisons and combined-attachment overflow were also refused. Legacy archive bytes remain pinned, and legacy restore behavior is unchanged. The canonical skill reference was synchronized through the native suite.
 
 Native Linux verification: **2,057 Rust and 179 CI/skill Node tests passed**. Three Rust tests remain ignored and one platform-specific skill test remains skipped. No tests failed or were cancelled; every request left zero temporary entries. Formatting, Clippy, repository checks and skill synchronization passed. The fixed legacy archive pin was established natively before the builder changes and remains unchanged. Synthetic coverage includes every stable refusal code, rehashed malformed archives, schema validation, duplicate original/package bytes, omitted sources, inert unfinished history and publication refusal. Native macOS/Windows builds and execution remain unverified.
 
@@ -237,7 +239,7 @@ The development core now enumerates captured audit history directly from validat
 
 Recovery reads one bounded database snapshot without initialization, a writer lease, database changes or new authority. It verifies object lengths and digests, pins the destination namespace and rechecks the snapshot before publication. Caller digest mismatches and unsafe destinations are refused; changed history and busy storage return conflict without automatic retries; missing or corrupt committed bytes return storage failure. Active, sealed and abandoned audits remain readable. Further recording still requires current authority.
 
-Synthetic native tests cover current and superseded documents, accepted outputs omitted from sealed bundles, discarded output refusal, orphan exclusion, wrong-case isolation, invalid selectors, digest/head mismatches, private files, existing/link/special/storage destinations, parent replacement, missing/corrupt/oversized objects, stored-length bounds, busy storage, concurrent history changes, unchanged logical database content and existing discovery fields. The canonical skill recovery reference was regenerated into both host copies by the native synchronization suite. Complete archives, restore and comparisons for admitted audits remain refused; reports, exports and bundles retain their existing behavior.
+Synthetic native tests cover current and superseded documents, accepted outputs omitted from sealed bundles, discarded output refusal, orphan exclusion, wrong-case isolation, invalid selectors, digest/head mismatches, private files, existing/link/special/storage destinations, parent replacement, missing/corrupt/oversized objects, stored-length bounds, busy storage, concurrent history changes, unchanged logical database content and existing discovery fields. The canonical skill recovery reference was regenerated into both host copies by the native synchronization suite. At that point, complete archives, restore and comparisons for admitted audits were refused. Reports, exports and bundles kept their existing behavior.
 
 Native Linux verification: **2,045 Rust and 179 CI/skill Node tests passed** across the full suites below. Three Rust tests remain ignored and one platform-specific skill test remains skipped. The focused unselected-output check also passed and is already included in the full Rust test count. No tests failed or were cancelled, and every request left zero temporary entries. Formatting, Clippy, repository checks and skill synchronization passed. No TypeScript changed in this slice. Native macOS/Windows builds and execution remain unverified.
 
@@ -259,7 +261,7 @@ Native Linux verification: **2,045 Rust and 179 CI/skill Node tests passed** acr
 
 Signed case bundles now include the case-wide admission projection, artifact bindings and explicit provider task provenance, including when their report selects a scanner run. Standard withholds provider text/code with counts, masks locations and pseudonymizes coverage IDs/fingerprints; `none` keeps native values. The bundle framework extension equals the shared report's audit extension. Admission and native digests commit to original material, while the signed manifest hashes the exported document. Audit tasks are excluded from catalog engine versions and product-owned built-in task records.
 
-Single-run and combined HTML attachments now preserve source audit originals with nested member names, provider/admission/method attribution and file/ZIP digests. Only `none` plus the raw-artifact choice includes provider originals; Standard excludes and counts them without reading bytes. Frozen attachments replay after originals disappear. Combined overflow in an admitted case refuses before file or history publication with `source_audit_attachment_overflow` and “Select fewer runs or export a case bundle.” Scanner-only cases retain the existing private archive fallback. Preview counts audits separately; desktop eligibility offers attachments and bundles. Complete audit archives, restore and comparisons remain refused.
+Single-run and combined HTML attachments now preserve source audit originals with nested member names, provider/admission/method attribution and file/ZIP digests. Only `none` plus the raw-artifact choice includes provider originals; Standard excludes and counts them without reading bytes. Frozen attachments replay after originals disappear. At this milestone, combined overflow in an admitted case was refused before file or history publication with `source_audit_attachment_overflow` and “Select fewer runs or export a case bundle.” Scanner-only cases retain the existing private archive fallback. Preview counts audits separately; desktop eligibility offers attachments and bundles. Complete audit archives, restore and comparisons were still refused then.
 
 Synthetic tests cover both profiles and raw choices, scanner-selected bundles in admitted cases, masked admissions and original commitments, framework/shared-report equality, exact originals and ZIP digests, deleted/tampered originals, admission graph mutations, signed-document tampering/removal/addition, collisions, individual and aggregate limits, encoded-document overflow, no publication/history on refusal, omission counts, offline replay, preview and desktop eligibility. Fixed-input/time/key bundles match pre-change bytes in all four profile/raw combinations. Existing archive fallback and frozen report baselines remain unchanged.
 
@@ -284,7 +286,7 @@ Native Linux verification: **2,035 Rust, 179 CI/skill Node, 957 frontend and 612
 
 Admitted source audits now export through framework reports, OCSF and OSCAL in both Standard and `none` profiles. Framework reports carry the shared report's redacted `source_audits` extension, exclude audit tasks from scanner counts and engine states, and mark their findings `source_audit_not_mapped`. OCSF Detection Finding events and OSCAL `EXAMINE` observations include confirmed findings only, with provider identity and unchanged human workflow status. Provider confirmation is not a control or compliance conclusion. The mandatory OCSF/OSCAL companion preserves leads, gaps, method and outcome even with zero finding events, binds the main file hash, and retains publication rollback.
 
-The export gate validates unique admission and case/run/task/provider/artifact bindings before writing. Standard masks unresolved fingerprints consistently, omits derived gap labels from withheld-text counts, and preserves exact text/code counts from the shared report. Desktop eligibility offers the three formats; attachments retain the unavailable message. Case bundles, single and combined attachments, complete archives and comparisons still refuse audits. Schema definitions are additive; constants, notices, frozen report baselines and host skills are unchanged.
+The export gate validates unique admission and case/run/task/provider/artifact bindings before writing. Standard masks unresolved fingerprints consistently, omits derived gap labels from withheld-text counts, and preserves exact text/code counts from the shared report. At this stage the desktop offered the three formats and marked attachments unavailable. Case bundles, single and combined attachments, complete archives and comparisons still refused audits. Schema definitions are additive; constants, notices, frozen report baselines and host skills are unchanged.
 
 Final native Linux verification passed **2,021 Rust tests, 179 CI/skill Node tests, 956 frontend tests and 612 component tests**. Three Rust tests remain ignored; the frontend retains 33 skips and the skill suite one platform skip. All checks passed with no failed or cancelled tests and zero temporary entries left by every request. Native macOS/Windows execution and packaged desktop execution remain unverified.
 
@@ -306,7 +308,7 @@ Final native Linux verification passed **2,021 Rust tests, 179 CI/skill Node tes
 
 Admitted source audits now appear in desktop Results with the shared report's English and Traditional Chinese wording. Confirmed findings retain native impact and remediation, while To validate stays separate from problem counts. Remaining units show readable labels, localized states and continuation paths; out-of-scope units have no continuation. Method, attempts, lineage, digests and provider evidence remain in collapsed technical details. Provider strings stay literal text, including multiline code and link-like values.
 
-Audit tasks are recognized without catalog execution or recovery controls. Audit-only runs are excluded from Check fixes; scanner siblings still qualify a mixed baseline. Single-run HTML/JSON and combined reports are offered with a Source audit selection label. Framework reports, OCSF, OSCAL and attachments are unavailable for audits; case bundles, complete archives and comparisons retain backend refusals. Rust production code, frozen baselines and host skills are unchanged.
+Audit tasks are recognized without catalog execution or recovery controls. Audit-only runs are excluded from Check fixes; scanner siblings still qualify a mixed baseline. Single-run HTML/JSON and combined reports are offered with a Source audit selection label. At this stage, framework reports, OCSF, OSCAL and attachments were unavailable for audits. The backend still refused case bundles, complete archives and comparisons. Rust production code, frozen baselines and host skills are unchanged.
 
 Final native Linux verification passed all seven previously failing frontend parity tests, with **956 frontend, 612 component, 113 CI and 66 skill tests passed**. The 33 frontend skips and one platform-specific skill skip remain; no tests failed or were cancelled. Typechecking and repository checks passed. Every final request left zero temporary entries. The packaged desktop build, visual checks at device widths, and native macOS/Windows execution remain unverified.
 
@@ -526,8 +528,8 @@ check, skill sync, site locale and the fidelity verifier passed.
 
 Archives preserve receipts as historical events and explicitly omit source-view
 bytes; restore does not renew authorization. Confirmed case artifact deletion
-removes sealed and set-aside views. Git capture, host coordination, bundle
-admission and case/report integration remain pending. Native macOS and Windows
+removes sealed and set-aside views. At this stage, Git capture, host coordination, bundle
+admission and case/report integration were pending. Native macOS and Windows
 execution has not been verified. See the [source-view guide](cloudflare-provider.md#product-owned-source-views).
 
 ## November 10 private Cloudflare retention and offline retrieval
@@ -561,7 +563,7 @@ formatting and skill-copy synchronization.
 
 This is private provider-data preservation, not a full canonical repository or
 case backup. At that milestone, trusted source/view policy, authenticated host coordination, durable
-case admission and case/report integration remain pending. Windows/macOS native
+case admission and case/report integration were pending. Windows/macOS native
 execution is still unverified for this milestone. See the
 [retention instructions](cloudflare-provider.md#private-retention-and-offline-retrieval).
 
@@ -587,8 +589,8 @@ source authorization or a verified canonical-snapshot lineage. No case, human
 triage state, scanner execution, report export or admission receipt is created.
 The completed boundary and manifest recipe are in the
 [bundle guide](cloudflare-provider.md#reported-bundle-validation). Trusted source
-views, coordination receipts, durable admission and case/report integration remain
-pending; this milestone does not complete the host audit workflow.
+views, coordination receipts, durable admission and case/report integration were
+pending at this milestone. The host audit workflow was still incomplete.
 
 Linux passed 1,716 Rust tests: 1,616 core units, 74 CLI units, one build-identity
 check, 13 bundle subprocess tests, six document subprocess tests and six read-only
@@ -614,7 +616,7 @@ The adapter preserves upstream schema/verdict checks and CLI preflight limits,
 adds duplicate-key rejection, and runs embedded code from private staging with
 bounded stdin, output and execution time. Node preload/module/loader environment
 variables are removed. The standalone reader rejects physical links, special
-files, invalid UTF-8, oversized files and changed file identity. It does not yet
+files, invalid UTF-8, oversized files and changed file identity. At that stage it did not
 provide a bundle root or evidence/source traversal policy. Prompt documents stay
 outside the native cache key; executable validator/schema changes invalidate it.
 
@@ -679,10 +681,10 @@ Exact source, fixture and artifact identities are in the
 This proves the owned local-project path on Linux; it does not establish the full
 multi-asset, Cloudflare or three-platform journey.
 
-Automatic acquisition of the managed bundle on a cold host remains pending.
-Windows/macOS execution, desktop comparison and Cloudflare integration still need
-their own implementation or evidence. Bootstrap foreground cancellation now uses
-the shared control pipe described below; native Windows evidence remains pending.
+At this milestone the bootstrap could not yet download the managed bundle on a new host.
+Windows/macOS execution, desktop comparison and Cloudflare integration still needed
+their own implementation or evidence. Bootstrap foreground cancellation used
+the shared control pipe described below. Native Windows evidence was still pending.
 The default operator route remains the released desktop.
 
 Reproduce the source regression checks with:
@@ -724,7 +726,7 @@ repeated cancellation, parent death, normal exit and failed spawn. The native CI
 matrix now runs these Node tests on all three operating systems. Targeted
 CLI/foreground/runtime-preparation Clippy passed with warnings denied, along with
 formatting, skill-copy synchronization and all 112 CI contracts. Windows/macOS
-native execution and the full skill-to-restore acceptance remain pending.
+native execution and the full skill-to-restore acceptance were pending at this stage.
 
 Reproduce the focused checks with:
 
@@ -958,7 +960,7 @@ owner confirmations, source capabilities and continuation tokens. The original
 DTO remains intact. The package proves internal byte consistency, not producer
 identity; it does not introduce archive signing or import private signing keys.
 The [archive guide](case-archives.md) records limits, omissions and retry behavior.
-Windows/macOS execution and the complete skill-to-restore flow remain unverified.
+Windows/macOS execution and the complete skill-to-restore flow were unverified at this stage.
 
 Linux validation with Rust 1.98.0 and `--locked --no-default-features --features cli`
 passed 1,544 core unit tests, 70 CLI unit tests, seven archive CLI integration
@@ -1019,7 +1021,7 @@ These are Linux source and fixture checks. The subprocess suite uses a controlle
 local runtime executable with the real orchestrator and Gitleaks adapter; it does
 not establish execution with a pinned upstream scanner image. Desktop/pinned
 scanner comparison, Windows/macOS execution and the complete skill-to-restore
-flow remain pending. A desktop `cargo check` stopped in `libdbus-sys` because
+flow were pending at this stage. A desktop `cargo check` stopped in `libdbus-sys` because
 `dbus-1` development files are absent; GTK/WebKit development files are also
 unavailable. Desktop compilation and execution are therefore unverified here.
 
@@ -1082,8 +1084,8 @@ checks passed. Windows cache admission now verifies owners and ACLs, rejecting
 foreign access, unsafe ancestors and unverifiable permissions before using code.
 
 Per-engine runtime preparation, Cloudflare orchestration, Windows/macOS native
-execution and the complete skill-to-restore journey remain pending. Core
-preparation explicitly reports scan preparation as unavailable. The default
+execution and the complete skill-to-restore journey were pending at this stage. Core
+preparation explicitly reported scan preparation as unavailable. The default
 operator entry has not switched, and this work does not require a new installer
 or release publication.
 
@@ -1111,7 +1113,7 @@ cargo test --locked -p ai-security-scanner --no-default-features --features cli 
 
 - [v0.6.2 Windows website scan fix](release/v0.6.2.md) is an earlier stable release for Windows, macOS and Linux. It fixes starting Page response checks (ZAP) on Windows and includes the v0.6.1 security update; the release record lists the observed verification.
 
-- [v0.6.1 security update](release/v0.6.1.md) is the preceding stable release for Windows, macOS and Linux. Update before scanning a repository you did not create; the release record links the advisory and records the changes and observed verification.
+- [v0.6.1 security update](release/v0.6.1.md) is an earlier stable release for Windows, macOS and Linux. Update before scanning a repository you did not create; the release record links the advisory and records the changes and observed verification.
 
 - [v0.6.0 upstream and runtime refresh](release/v0.6.0.md) is an earlier stable release for Windows, macOS and Linux. All 25 engines were reviewed; eighteen managed images, KICS, offline data, the private runtime and application dependencies are updated. Exact delivery and platform limits are recorded with the release.
 
@@ -1228,6 +1230,8 @@ through chat or command arguments.
 - [Agentic Radar research decision](research/agentic-radar-evaluation.md)
 - [Augustus research decision](research/augustus-evaluation.md)
 - [Product doctrine](PRODUCT-DOCTRINE.md)
+
+## Earlier CI and engine maintenance milestones
 
 CI document and contract tests: 91 tests now include exact old-image/new-candidate separation and rejection of executable inputs hidden in publication history. Engine maintenance records actual hashes for the former uncovered baseline, reviews six downstream exception families and has verified the fresh Gitleaks native amd64 recipe and redacted synthetic scan. Signed Gitleaks `8.30.1-2` is now published and catalog-pinned, after verifying anonymous access, exact source/workflow provenance and both platform SBOM attestations.
 

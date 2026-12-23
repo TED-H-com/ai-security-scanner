@@ -1,8 +1,8 @@
 # Cloudflare source views and reported-bundle validation
 
-These are unreleased development capabilities; see [publication status](release-model.md).
+The v0.8.0 core supports these commands. Cloudflare audits are outside the scope of [skill preview 2](release-model.md).
 
-The development CLI validates individual Cloudflare documents or cross-checks a
+The CLI validates individual Cloudflare documents or cross-checks a
 reported bundle against an explicitly selected source view, and can preserve a
 validated bundle for offline retrieval. Both validation entries use the
 pinned upstream validators. They do not run an audit, grant scan authorization,
@@ -306,8 +306,8 @@ The native CI matrix runs the document, bundle, source-view and audit tests on
 Linux, macOS and Windows; real-host journeys on macOS and Windows have not been
 run yet. The source-view core below does
 not promote external bundle trust. Audit custody through finalization and host
-instructions are available in development, and one supported host has completed a
-synthetic acceptance run; durable case admission is implemented below, with shared report integration now available,
+instructions are available for development use. One supported host has completed a
+synthetic acceptance run. The core supports durable case admission and shared reporting,
 as described in the [accepted migration plan](plans/skill-first-cloudflare-migration.md).
 
 
@@ -501,7 +501,7 @@ The command formats below remain the reference. Released desktop operation is un
 
 ## Audit preparation and status
 
-The development CLI can bind an audit run to an existing ready product source
+The CLI can bind an audit run to an existing ready product source
 view and record its preparation. **Preparation performs no audit and calls no
 model.** It does not execute target code. The host's declared run directory is
 untrusted and host-owned: the product checks its location and directory type,
@@ -673,7 +673,7 @@ Unknown facts remain null. A document selector is
 
 A caller digest mismatch is a refusal; committed bytes that do not match their
 recorded digest or length are a storage failure. This recovery command does not
-enable restore or comparisons for admitted audits. Complete archive creation and verification are available separately.
+restore an admitted audit or enable comparisons. Separate [archive commands](#complete-archives-of-admitted-audits) support creation, verification and read-only restore.
 
 ### Assignment issuance and interruption
 
@@ -1270,7 +1270,7 @@ neither repairs nor removes damaged data. Admission uses this verifier as descri
 
 ## Admitting a sealed audit
 
-The development command admits one product-recorded sealed audit into its existing
+The `admit` command admits one product-recorded sealed audit into its existing
 open case. The development host skill does this automatically after `finalize`
 commits the seal and `status` reports `next_operation: "admit"`. Obtain the three
 verified digests from `inspect-sealed`, then save this strict request with a new
@@ -1397,7 +1397,7 @@ All three formats support Standard and `none`. Standard uses the redacted case/r
 
 Signed case bundles now include a case-wide `source-audit-admissions.json` with retained projections, bindings and provider task provenance; their framework audit extension equals the chosen-profile shared report. Standard withholds text/code with counts, marks locations, pseudonymizes coverage IDs/fingerprints and preserves identities/digests. `none` retains native values. Admission/native digests commit to original material; the manifest hashes the exported document. Catalog engine versions and built-in task records exclude audit tasks.
 
-Single-run and combined HTML attachments now support admitted audits, preserving nested original bytes with provider/admission/method attribution and file/ZIP digests. Only `none` plus the raw-artifact option includes provider originals in bundles or attachments. Standard excludes them without reading bytes and accounts for sensitive omissions; no derived originals are produced. Combined attachments keep run/task namespaces. Combined attachment overflow uses the same explicitly acknowledged private complete-archive fallback for admitted cases and scanner-only cases: retrieve the originals from that private archive. See [profiles, originals and limits](results-and-exports.md#development-preservation-and-restore).
+Single-run and combined HTML attachments now support admitted audits, preserving nested original bytes with provider/admission/method attribution and file/ZIP digests. Only `none` plus the raw-artifact option includes provider originals in bundles or attachments. Standard excludes them without reading bytes and accounts for sensitive omissions; no derived originals are produced. Combined attachments keep run/task namespaces. Combined attachment overflow uses the same explicitly acknowledged private complete-archive fallback for admitted cases and scanner-only cases: retrieve the originals from that private archive. See [profiles, originals and limits](results-and-exports.md#save-reports-and-restore-a-case).
 Complete archives of admitted audits support creation, verification, restore preview and read-only restore. Unknown format requirements still
 block these operations except listing, viewing, deletion and intact original
 snapshot retrieval. See [report snapshots](report-snapshots.md#admitted-source-audits).
@@ -1522,7 +1522,7 @@ the same rule. See [terminated custody in archives](case-archives.md#terminated-
 
 ### Blocked and terminated check rows
 
-Development Rust records one ordinary check run when preparation is blocked or an
+The core records one ordinary check run when preparation is blocked or an
 unsealed audit is explicitly terminated. The check binds only the receipt's asset.
 Blocked checks are `not_executed`, have no start time, and use deterministic product
 run/task IDs derived from the case and receipt digest. Terminated checks are

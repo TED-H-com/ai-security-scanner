@@ -1,50 +1,52 @@
-# 現在發布了什麼？如何定義新版？
+# 目前公開了什麼？什麼才算發布版本？
 
 [English](release-model.md) · [文件](README.zh-TW.md)
 
-**第一次掃描請使用 v0.8.0 桌面正式版。** 在 Linux x86_64 或 Windows x64 上，也可透過 Codex 或 Claude Code 使用[技能預覽版 2](release/skill-v0.8.0-preview.2.md)，由 Gitleaks 檢查你核准的本機資料夾是否含有密鑰。macOS 和其他檢查請使用桌面版。
+**第一次掃描請使用 v0.8.0 桌面正式版**，支援 Linux、macOS 和 Windows。若只想用 Gitleaks 檢查你核准的本機資料夾是否含有密鑰，可在 Codex 或 Claude Code 選用[技能預覽版 2](release/skill-v0.8.0-preview.2.md)。適用平台為 Linux x86_64 和 Windows x64，Windows 仍屬早期預覽版。macOS 和其他檢查請使用桌面版。
 
 ## 目前可取得的內容
 
 | 交付項目 | 發布狀態 | 使用者得到什麼 |
 | --- | --- | --- |
-| 桌面版 | [v0.8.0 正式版](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.0)，2026 年 12 月 23 日發布 | Windows、macOS、Linux 安裝檔，以及既有桌面掃描與報告流程。 |
-| 儲存庫操作 skill | [指引已公開](https://github.com/TED-H-com/ai-security-scanner/blob/main/.codex/skills/ai-security-scanner/SKILL.md)，另有相同的 Claude Code 版本 | 協助安裝及操作桌面版、解讀結果、匯出報告。可以稱為「已公開的儲存庫 skill」。 |
-| Skill 預覽版 | [v0.8.0 預覽版 2](release/skill-v0.8.0-preview.2.md) | 使用已固定的 v0.8.0 核心，在已核准的資料夾執行 Gitleaks 並匯出共用報告。 |
+| 桌面版 | [v0.8.0 正式版](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.0)，自 2026 年 12 月 23 日 09:16 UTC 起為 GitHub 最新正式版 | Windows x64 的 MSI 與 NSIS 安裝檔、macOS 通用版 DMG、Linux x86_64 的 `.deb`。 |
+| 儲存庫操作技能 | [指引已公開](https://github.com/TED-H-com/ai-security-scanner/blob/main/.codex/skills/ai-security-scanner/SKILL.md)，另有相同的 Claude Code 版本 | 協助安裝及操作桌面版、解讀結果、匯出報告。可以稱為「已公開的儲存庫技能」。 |
+| 技能預覽版 | [v0.8.0 預覽版 2](release/skill-v0.8.0-preview.2.md)，2026 年 12 月 23 日在 GitHub 發布的預覽版（prerelease） | 使用已固定的 v0.8.0 核心，在已核准的資料夾執行 Gitleaks 並匯出共用報告。 |
 | Plugin 目錄上架 | 儲存庫公開並不能證明已上架 | 屬於另一個分發管道；沒有實際 listing，就不能宣稱已上架或通過平台審核。 |
 
-[v0.8.0 交付紀錄](release/v0.8.0.md#繁體中文)記錄精確來源、公開檔案與驗證。原始碼公開及核心可下載，本身不代表完整 skill 新手流程已受支援。
+確切的原始碼版本、檔案和驗證結果請見 [v0.8.0 交付紀錄](release/v0.8.0.md#繁體中文)。Windows 安裝檔未經程式碼簽章，macOS 應用程式未經公證。未提供 AppImage 或 RPM。新舊更新清單都指向 v0.8.0。macOS 和 Windows NSIS 版有經過簽章的更新檔。
+
+預覽版 2 已取代[預覽版 1](release/skill-v0.8.0-preview.1.md)。預覽版 1 於 2026 年 12 月 22 日發布，使用 v0.7.1 核心。部分檢查尚未驗證，包括使用下載的核心在 Windows 上掃描（GitHub 代管的 Windows 掃描使用從原始碼建置的核心），以及在實體 Mac 上掃描。所有待驗證項目列在 [v0.8.0 交付紀錄](release/v0.8.0.md#繁體中文)與[預覽版 2 紀錄](release/skill-v0.8.0-preview.2.md#verification-scope)（英文）。能下載原始碼和核心，並不代表完整的新手操作流程已受支援。
 
 ## 建議用「交付內容＋成熟度」命名
 
 | 用語 | 本產品建議定義 |
 | --- | --- |
 | 原始碼／文件公開 | 別人能取得指定來源或頁面；本身不代表完整流程已受支援。 |
-| 儲存庫 skill 已公開 | 指引與必要資源可從指定 revision 取得，並清楚說明它操作桌面版或新核心。 |
-| Skill 預覽版（preview） | 固定且可取得的 skill／core revision，入口已實測，先決條件、支援範圍與缺口清楚，供明確選擇的早期使用者試用。 |
-| Skill 正式版（stable） | 在宣稱支援的宿主與平台上，新手可走完準備、真正掃描、共用報告、完整封存與異地還原。 |
-| 桌面發布版 | 指定版本與平台的安裝檔及更新交付已發布，可依自己的時程推出。 |
+| 儲存庫技能已公開 | 指引和必要資源可從指定版本取得，並清楚說明技能操作的是桌面版還是新核心。 |
+| 技能預覽版（preview） | 願意提早試用的使用者可自行選用指定版本的技能與核心。兩者都能下載，入口已實測，並列明使用條件、支援範圍與已知限制。 |
+| 技能正式版（stable） | 初學者能在支援的助手與平台上完成設定和實際掃描、取得共用報告、完整封存案件並在別處還原。 |
+| 桌面版發布版本 | 指定版本與平台的安裝檔及更新交付已發布，可依自己的時程推出。 |
 | Plugin 發布／上架 | 另外分發的套件或目錄 listing，必須在該管道查證狀態。 |
 
-**Publish 是讓內容可取得；release 是有明確身分、成熟度與支援範圍的一次交付。** Skill 加上固定來源與 bootstrap 就能構成產品 release，不必有桌面安裝檔。GitHub Release 可用來記錄這次交付；是否附二進位檔不是正式版的定義。
+**公開**（publish）代表別人可以取得內容。**發布版本**（release）則要明確標示版本、成熟度和支援範圍。技能搭配固定版本的原始碼與啟動腳本（bootstrap），就能單獨發布。可以透過 GitHub Release 公告，無須附上執行檔或桌面版安裝檔。
 
-OpenAI 官方文件將本機／儲存庫 skill 與透過 plugin 的廣泛分發分開說明；plugin 可以包含 skill，也可以選擇加入 connector。本產品目前採用儲存庫 skill，這份建議沒有新增 plugin 打包工作。見 [Build skills](https://learn.chatgpt.com/docs/build-skills) 與 [Plugin architecture](https://developers.openai.com/plugins/concepts/plugins)。
+OpenAI 文件分別說明如何在本機或儲存庫中編寫技能，以及如何透過外掛程式（plugin）發布技能。外掛程式也可包含連接器。本產品目前使用儲存庫技能，這份建議未增加外掛程式的封裝工作。見 [Build skills](https://learn.chatgpt.com/docs/build-skills) 與 [Plugin architecture](https://developers.openai.com/plugins/concepts/plugins)。
 
-## 新流程現在適合怎麼發布
+## 新流程的就緒程度
 
-目前 source 已有前景執行／復原、所選引擎映像準備、共用報告快照、合併原始附件，以及既有案件 domain 的完整封存還原。Cloudflare 原始碼稽核可由宿主從準備、定稿、案件入案一路完成並納入共用報告，已入案稽核也會保存在完整封存中。完整能力與證據見[開發狀態](development-status.zh-TW.md)。
+v0.8.0 核心可準備指定的掃描工具映像檔、在前景執行檢查，並復原已儲存的工作。核心也能儲存報告快照、合併原始附件，以及完整封存與還原既有案件。Cloudflare 原始碼稽核由執行技能的助手協調準備、定稿與入案。入案後，共用報告與完整封存都會包含該次稽核。詳情與驗證結果請見[開發狀態](development-status.zh-TW.md)。
 
-要把完整新 skill 流程稱為正式版，還需要：
+完整的技能流程要成為正式版，必須達成下列目標。
 
-1. 在宣稱支援的宿主與平台實測文件中的首次入口，完成新手路徑承諾的 managed runtime 自動取得。
-2. 完成 Cloudflare 可信來源處理、宿主協調與案件／報告整合，讓完整封存保存其證據。
-3. 跑通宣稱支援的混合資產掃描、部分失敗、共用報告、離線取回與新 workspace 還原，並保留桌面資料相容性。
-4. 公開實測的來源身分、入口、支援範圍及變更說明；同步 canonical skill、兩份宿主 skill、文件與網站後，再切換預設入口。
+1. 在每個支援的助手與平台上，依文件實測首次操作。確認系統能依承諾自動取得受管理的執行環境。
+2. 在這些環境驗證完整的 Cloudflare 稽核流程。確認來源可信、助手能協調各步驟、案件和報告能納入結果，且完整封存保留證據。
+3. 測試混合資產掃描及部分檢查失敗的情況。確認共用報告、離線取回、還原到新工作區和桌面版資料相容性。
+4. 公開已驗證的原始碼版本、操作方式、支援範圍與變更說明。同步更新技能原稿、兩份助手指引、文件和網站後，再切換預設入口。
 
-這些是既定產品成果，不是追求測試數量，也不要求較窄範圍的預覽先具備所有平台。版本範圍、號碼與日期由產品負責人決定。目前 **桌面 v0.8.0 為正式版**，**完整 skill 主入口仍在開發中**。舊版本的 tag 與 updater 檔案保留原本身分。
+是否準備就緒取決於上述成果，沒有規定測試數量。支援範圍較小的預覽版可以先行發布。產品負責人決定發布範圍、版本號和日期。目前 **v0.8.0 桌面版為正式版**，**完整的技能操作流程仍在開發中**。舊版標籤與更新檔仍對應原來的版本。
 
 ## 下次交付記錄什麼
 
-一份交付說明記錄：交付類型、channel、精確來源 revision、core identity、實測宿主／平台、入口指令、變更、限制與資料相容性。README 與網站連向同一份紀錄。不可重用舊 tag，或偷偷移動已固定的來源。
+在同一份交付說明列出交付類型、發布管道、確切的原始碼版本、核心識別資訊、實測助手與平台、啟動指令、變更、限制及資料相容性。README 與網站都應連向這份紀錄。不可重用舊標籤，也不可擅自更改已固定的來源。
 
 版本編號仍由產品負責人決定；這份建議維持現有 package metadata 與發布自動化。[桌面發布操作](releasing.zh-TW.md)只在交付安裝檔時適用。歷史發布紀錄與凍結範例報告保留原日期、版本和證據。

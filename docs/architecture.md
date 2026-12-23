@@ -2,11 +2,11 @@
 
 Status: current technical architecture
 
-Last updated: 2026-11-10 (shared core, foreground execution and preservation boundaries).
+Last updated: 2026-12-23 (shared core, foreground execution and preservation boundaries).
 
 Product behavior: [Product specification](product-spec.md)
 
-This document defines the component, data, execution, and trust boundaries of the shared core and desktop adapter. [Development status](development-status.md) records the new source capabilities; [publication status](release-model.md) distinguishes them from the released desktop. Existing scanner capability and activation status remain in the machine-readable [engine catalog](../engines/catalog.json).
+This document defines the component, data, execution, and trust boundaries of the shared core and desktop adapter. [Development status](development-status.md) records verified capabilities. [Publication status](release-model.md) distinguishes the desktop release, the repository skill and the limited skill preview. Existing scanner capability and activation status remain in the machine-readable [engine catalog](../engines/catalog.json).
 
 ## 1. Architectural goals
 
@@ -25,7 +25,7 @@ The architecture must support one IT user combining multiple repositories, inter
 ```mermaid
 flowchart LR
     UI[Tauri + React UI] -->|typed commands| CORE[Case service]
-    SKILL[Selected development skill] --> BOOT[Pinned source bootstrap]
+    SKILL[Skill preview or development checkout] --> BOOT[Pinned source bootstrap]
     BOOT --> CLI[Foreground CLI]
     CLI --> CORE
     CLI --> COORD[Shared scan coordinator]
@@ -277,7 +277,7 @@ ScanTask
 
 The run and all tasks known at planning time are committed before disposable runtime, gateway, image, credential, or engine preflight. Those checks update only the affected task or genuinely shared task group. One task failure never rolls back a sibling's evidence. Per-host, port, page, repository, or batch work that can survive independently is represented as a task or append-only subtask rather than one transactional engine output file.
 
-`no_checks_completed` is an honest report outcome, not a first-value success. Every run exposes one beginner master report containing frozen requested scope, append-only executed scope, tested/not-tested/failed coverage, findings, next steps, and collapsed technical evidence.
+`no_checks_completed` is an honest report outcome, not a first-value success. Each terminal run exposes one beginner master report containing frozen requested scope, append-only executed scope, tested/not-tested/failed coverage, findings, next steps, and collapsed technical evidence.
 
 ### 5.7 EngineManifest and EngineRun
 
@@ -672,7 +672,7 @@ Public-data-only discovery and direct network contact are separate capabilities.
 
 The canonical model is the source of truth because the product requires requested and executed scope, task outcomes, evidence, findings, workflow, and comparison semantics that do not map losslessly to one external standard.
 
-The primary result is one versioned beginner master report for every run state. Its first layer identifies which repositories, internal devices or endpoints, and websites have problems; what was and was not tested for each asset; what to do next; and whether the report is still changing. Engine identity, raw evidence, framework provenance, and diagnostics are collapsed Technical details.
+Active work stays in Progress. Each terminal run produces one versioned beginner master report. Its first layer identifies which repositories, internal devices or endpoints, and websites have problems; what was and was not tested for each asset; the final outcome and what to do next. Engine identity, raw evidence, framework provenance, and diagnostics are collapsed Technical details.
 
 - HTML/print and master-report JSON are the default readable exports and work for complete, partial, failed, timed-out, cancelled, and no-checks runs.
 - OCSF and OSCAL are optional Advanced interoperability formats. If they cannot express coverage, they ship with a mandatory coverage sidecar and limitation rather than disabling preservation of existing findings.
@@ -762,9 +762,9 @@ Synthetic cases are permitted for development and onboarding only. `seed_demo_ca
 
 ## 18. Repository skills boundary
 
-The canonical skill generates both host copies. The released operator route still uses the desktop; the selected development route uses the [pinned bootstrap](skill-bootstrap.md) and [foreground coordinator](foreground-scans.md). Read-only scan status and saved report/retention reads avoid writable initialization. Case mutation and foreground execution retain the data-directory writer lease. [Report snapshots](report-snapshots.md) preserve exported bytes; [case archives](case-archives.md) restore existing case data without granting scan authorization.
+The canonical skill generates both host copies. The desktop remains the default. [Gitleaks preview 2](release/skill-v0.8.0-preview.2.md) and development runs use the [pinned bootstrap](skill-bootstrap.md) and [foreground coordinator](foreground-scans.md). Read-only scan status and saved report/retention reads avoid writable initialization. Case mutation and foreground execution retain the data-directory writer lease. [Report snapshots](report-snapshots.md) preserve exported bytes; [case archives](case-archives.md) restore existing case data without granting scan authorization.
 
-[Cloudflare validation/retention](cloudflare-provider.md) keeps supplied bundle claims `reported_only`. The admission domain now represents verified sealed audits with an explicit `AgentAudit` task, an immutable admission record and the unchanged retained provider projection. Its pure planner produces terminal runs, frozen assets, findings and observations only for confirmed native records, and copy plans for non-source originals. Evidence references native records without duplicating them. Cases declare `cloudflare_audit_admission/v1` in their format requirements; unknown requirements block writes, reports, snapshots and archives while listing and viewing remain available. The shared HTML/JSON reports and snapshots include admitted audits; other provider exports, attachments and complete archives remain gated, and a retained provider directory alone is not a complete case archive.
+[Cloudflare validation/retention](cloudflare-provider.md) keeps supplied bundle claims `reported_only`. The admission domain now represents verified sealed audits with an explicit `AgentAudit` task, an immutable admission record and the unchanged retained provider projection. Its pure planner produces terminal runs, frozen assets, findings and observations only for confirmed native records, and copy plans for non-source originals. Evidence references native records without duplicating them. Cases declare `cloudflare_audit_admission/v1` in their format requirements; unknown requirements block writes, reports, snapshots and archives while listing and viewing remain available. Shared HTML/JSON reports, snapshots, framework exports, OCSF, OSCAL, signed case bundles and complete archives support admitted audits. HTML attachments require explicit selection of unredacted originals. A retained provider directory alone is not a complete case archive.
 
 Claude/Codex skills call documented application or maintenance commands. They may inspect manifests, runtime health, job state, and cleanup state. They do not receive secret values, fabricate or bypass the user's scope assertion, connect directly to the runtime socket, execute remediation, or turn a demo result into a real result.
 

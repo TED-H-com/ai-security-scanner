@@ -1,5 +1,7 @@
 # Greenbone refresh contract and adapter risk analysis
 
+> Analysis from September 17, 2026, updated with an October 1, 2026 rebuild note. Current behavior is defined in the [product specification](product-spec.md).
+
 Date of analysis: 2026-09-17
 
 This document records what can change when the managed Greenbone image is

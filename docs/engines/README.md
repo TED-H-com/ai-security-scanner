@@ -1,6 +1,6 @@
 # Engine reference
 
-[Read the scanner purpose, SWOT and version guide](../scanner-guide.md) · [Download standard sample reports](../samples/v0.4.0/README.md)
+[Read the v0.4.0 scanner purpose, SWOT and version guide](../scanner-guide.md) · [Download the matching v0.4.0 sample reports](../samples/v0.4.0/README.md) · [Download the v0.7.1 sample reports](../samples/v0.7.1/README.md)
 
 [繁體中文](README.zh-TW.md) · [Documentation](../README.md)
 

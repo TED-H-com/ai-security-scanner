@@ -2,7 +2,7 @@
 
 [English](getting-started.md) · [文件](README.zh-TW.md)
 
-**第一次掃描請使用 v0.8.0 桌面正式版。** 在 Linux x86_64 或 Windows x64 上，也可透過 Codex 或 Claude Code 使用[技能預覽版 2](release/skill-v0.8.0-preview.2.md)，由 Gitleaks 檢查你核准的本機資料夾是否含有密鑰。macOS 和其他檢查請使用桌面版。
+**第一次掃描請使用 v0.8.0 桌面正式版**，支援 Linux、macOS 和 Windows。若只想用 Gitleaks 檢查你核准的本機資料夾是否含有密鑰，可在 Codex 或 Claude Code 選用[技能預覽版 2](release/skill-v0.8.0-preview.2.md)。適用平台為 Linux x86_64 和 Windows x64，Windows 仍屬早期預覽版。macOS 和其他檢查請使用桌面版。
 
 ## 從開始新掃描到 HTML 報告
 
@@ -11,14 +11,14 @@
 **開始新掃描 → 確認後開始 → 掃描進度 → 掃描結果 → 分享結果 → HTML 報告**
 
 1. 在側欄選擇**開始新掃描**。依目標選擇**掃描公司環境**、**檢查網站**或**檢查程式碼或 AI 專案**。
-2. 在表單加入目標，再按**檢查掃描內容**。本機專案的操作是：**選擇程式碼資料夾** → 選取資料夾 → **檢查掃描內容**。專案名稱可以留白。
-3. 在**確認後開始**確認列出的目標與檢查項目，以及畫面顯示的範圍，再按**開始一次整合掃描**（單一網站或資料夾的按鈕是**確認並開始掃描**）。
+2. 加入掃描目標。本機專案請按**選擇程式碼資料夾**，再選取資料夾。專案名稱可以留白。完成後按**檢查掃描內容**。
+3. 在**確認後開始**畫面核對目標、檢查項目和範圍。確認無誤後，按**開始一次整合掃描**。若只檢查一個網站或資料夾，請按**確認並開始掃描**。
 4. 在**掃描進度**查看執行情況，工具準備也會顯示在這裡。等待這一輪結束或停止；即使個別檢查未完成，其他已完成結果仍會保留。
 5. 在側欄選擇**掃描結果**。若有多筆已保存的掃描，先在**報告輪次**選擇要看的那一輪。查看受影響資產、優先問題與下一步，以及哪些項目未測試。
 6. 按掃描結果上方的**保存或分享報告**。頂端路徑會變成**分享結果**。
-7. 選擇 **HTML 報告（建議）**，保留**遮罩敏感識別資訊（建議）**的勾選，再按**儲存「HTML 報告」**。在存檔視窗選擇檔名與位置並儲存，用瀏覽器開啟保存的 `.html` 檔，即可閱讀或分享專業報告。
+7. 選擇 **HTML 報告（建議）**，保持勾選**遮罩敏感識別資訊（建議）**，再按**儲存「HTML 報告」**。在存檔視窗選擇檔名與位置並儲存，用瀏覽器開啟保存的 `.html` 檔，即可閱讀或分享專業報告。
 
-儲存的 HTML 使用應用程式語言：英文或繁體中文。CLI 匯出預設 `--locale en`；需要繁體中文時加上 `--locale zh-Hant`。掃描事實不變。
+儲存的 HTML 會沿用應用程式的語言，支援英文和繁體中文。從命令列（CLI）匯出時，預設使用英文 `--locale en`。需要繁體中文時，請加上 `--locale zh-Hant`。語言不影響掃描結果。
 
 **確認後開始**、**掃描進度**與**分享結果**由上述操作開啟，側欄沒有獨立入口。儲存報告會產生本機檔案。
 
@@ -39,22 +39,26 @@ AWS 或 Microsoft 365 的唯讀連線過期時，掃描結果會提供**重新�
 | 電腦 | 安裝檔 | 第一次開啟前 |
 | --- | --- | --- |
 | macOS（Apple 晶片或 Intel） | [ai-security-scanner_0.8.0_universal.dmg](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.0/ai-security-scanner_0.8.0_universal.dmg) | 把應用程式拖進**應用程式**資料夾。此版本未經 Apple 公證，開啟前先在「終端機」執行一次 `xattr -dr com.apple.quarantine /Applications/ai-security-scanner.app`。 |
-| Windows x86-64 | [MSI](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.0/ai-security-scanner_0.8.0_x64_en-US.msi) | 安裝檔未簽章。SmartScreen 警告時，選**其他資訊 → 仍要執行**。Windows 要求安裝或更新 WSL 時請允許。 |
+| Windows x86-64 | [MSI](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.0/ai-security-scanner_0.8.0_x64_en-US.msi) 或 [NSIS](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.0/ai-security-scanner_0.8.0_x64-setup.exe) | 兩種安裝檔都未經程式碼簽章。SmartScreen 警告時，選**其他資訊 → 仍要執行**。Windows 要求安裝或更新 Windows Subsystem for Linux（WSL） 時請允許。 |
 | Debian 或 Ubuntu x86-64 | [ai-security-scanner_0.8.0_amd64.deb](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.0/ai-security-scanner_0.8.0_amd64.deb) | 以 `sudo apt install ./ai-security-scanner_0.8.0_amd64.deb` 安裝。 |
 
 安裝完成後啟動 **ai-security-scanner**。第一次需要掃描時，應用程式會自行準備掃描環境，不需要另外安裝 Docker。
 
+各平台的驗證範圍見 [v0.8.0 交付紀錄](release/v0.8.0.md#繁體中文)。
+
 ## 透過 Agent Skill 使用
 
-以下說明桌面版的操作方式。掃描在你自己電腦上的桌面應用程式中執行，**開始**是應用程式視窗裡的按鈕。在同一台電腦上的 Agent 可以安裝應用程式、確認這台電腦能否掃描、引導你操作應用程式、解讀結果，並透過應用程式的 CLI 保存 HTML 報告。它安裝的是上方的發布版本，不需要建置本儲存庫。
+掃描在桌面版中開始，並在你自己的電腦上執行。本機助手能直接安裝上方的正式版，無須從原始碼建置。助手也能確認電腦是否已準備好、引導你操作、解讀結果，並透過命令列儲存 HTML 報告。
 
-在 **Claude Code** 或 **Codex** 開啟本儲存庫，使用其中的 `ai-security-scanner` skill：[Claude Code 指引](../.claude/skills/ai-security-scanner/SKILL.md) · [Codex 指引](../.codex/skills/ai-security-scanner/SKILL.md)。兩份皆由[單一 skill 來源](../skills/ai-security-scanner/SKILL.md)產生。如果宿主未自動找到儲存庫中的 skill，請明確開啟連結的指引。保留 checkout，因為 skill 會引用其中的產品文件。
+在 **Claude Code** 或 **Codex** 開啟本機的儲存庫，使用其中的 `ai-security-scanner` skill：[Claude Code 指引](../.claude/skills/ai-security-scanner/SKILL.md) · [Codex 指引](../.codex/skills/ai-security-scanner/SKILL.md)。兩份皆由[單一 skill 來源](../skills/ai-security-scanner/SKILL.md)產生。如果助手找不到技能，請直接開啟對應的指引。請保留本機的儲存庫，方便技能讀取產品文件。
 
 可以這樣要求 Agent：
 
 > 使用 ai-security-scanner skill 在這台電腦安裝應用程式、確認可以掃描、引導我完成一次掃描，並保存最終 HTML 報告。
 
-Agent 必須和應用程式在同一台電腦上執行，並且能連網。沙箱擋住下載或應用程式時，它會請你允許那一個指令。雲端 Agent 無法在你的電腦上安裝任何東西，會直接提供安裝檔連結，不會反覆排錯。資料夾由你選定，網路目標也由你在應用程式中確認，Skill 不會代為授權。執行中的工作顯示於**掃描進度**，**掃描結果**與**分享結果**使用已結束或停止的掃描。
+請親自在應用程式中選擇資料夾並確認網路目標，技能無法代你授權。在**掃描進度**查看執行中的工作。掃描結束或停止後，才能查看**掃描結果**與**分享結果**。
+
+請在安裝桌面版的電腦上執行助手，並保持網路連線。沙箱擋住下載或應用程式時，助手只會請你允許該指令。雲端助手無法在你的電腦上安裝應用程式，只會提供安裝檔連結。
 
 ### 從原始碼建置
 
@@ -89,26 +93,26 @@ npm run tauri dev
 
 1. 選擇**檢查網站**。
 2. 輸入一個完整網址，再按**檢查掃描內容**。
-3. 在**確認後開始**確認精確 origin，選擇**確認並開始掃描**。
+3. 在**確認後開始**畫面核對通訊協定、主機和連接埠（`scheme://host:port`）。確定整個來源（origin）都在授權範圍內，再按**確認並開始掃描**。
 
-這個設定涵蓋畫面列出的 `scheme://host:port` origin。請在[掃描範圍](scanning-scope.zh-TW.md#網站或-api)查看請求行為。
+掃描可能會存取同一來源的其他路徑。請參閱[掃描範圍](scanning-scope.zh-TW.md#網站或-api)中的請求限制。
 
 ### 專案資料夾
 
 1. 在**開始新掃描**選擇**檢查程式碼或 AI 專案**。
 2. 按**選擇程式碼資料夾**，選取本機資料夾。
 3. 按**檢查掃描內容**。
-4. 在**確認後開始**確認副本界線，選擇**確認並開始掃描**。
+4. 在**確認後開始**畫面核對要複製的檔案範圍，再按**確認並開始掃描**。
 
-應用程式會掃描有界的唯讀副本，不會改動原始資料夾。
+應用程式只掃描核准範圍內的唯讀副本（快照），不會改動原始資料夾。
 
 ### v0.8.0 的可選檢查
 
 本版提供以下明確選項：
 
-- **ZAP：**在網站進階設定選擇被動網站檢查，確認精確 origin 與畫面所列限制。Nuclei 仍是快速預設。
-- **Agentic Radar：**在儲存庫進階設定選擇 LangGraph、CrewAI、n8n、OpenAI Agents 或 AutoGen，離線盤點工作流程；Agent 與工具盤點會與安全問題分開呈現。
-- **Garak：**在 AI 專案或 IT 環境的確認頁面，展開**可選的模型行為檢查**。填入完整的 HTTPS 聊天 API 網址與模型識別碼，再把 API 金鑰輸入專用密碼欄位。依實際情況勾選內部／本機網路，確認授權與服務商費用後按**開始模型檢查**。這會建立獨立的一輪，送出 54 個固定原生 DAN／ANSI 提示；金鑰只在本機保留最多 30 分鐘、派送時使用一次，再次嘗試需新金鑰與確認。
+- **ZAP**：在網站進階設定選擇被動網站檢查，確認精確 origin 與畫面所列限制。Nuclei 仍是快速預設。
+- **Agentic Radar**：在儲存庫進階設定選擇 LangGraph、CrewAI、n8n、OpenAI Agents 或 AutoGen，離線盤點工作流程；Agent 與工具盤點會與安全問題分開呈現。
+- **Garak**：在 AI 專案或 IT 環境的確認頁面，展開**可選的模型行為檢查**。填入完整的 HTTPS 聊天 API 網址與模型識別碼，再把 API 金鑰輸入專用密碼欄位。依實際情況勾選內部／本機網路，確認授權與服務商費用後按**開始模型檢查**。這會建立獨立的一輪，送出 54 個固定原生 DAN／ANSI 提示；金鑰只在本機保留最多 30 分鐘、派送時使用一次，再次嘗試需新金鑰與確認。
 
 精確的請求與 token 限制請見[掃描範圍](scanning-scope.zh-TW.md#模型行為檢查)。模型金鑰只輸入應用程式，不放進聊天或指令參數。
 
@@ -119,14 +123,14 @@ npm run tauri dev
 1. 在**開始新掃描**展開**更多檢查方式**，選擇**檢查雲端帳號**。
 2. 選擇雲端服務，按**建立掃描專案**。
 3. 在**掃描設定**按**開啟連線指南**，保留**以唯讀存取登入**。
-4. 步驟 1 會列出在主控台設定一次唯讀存取的步驟，以及要選的權限集、角色或權限。帳號由別人管理時，展開**帳號由別人管理？**複製請求，再匯入對方寄回的設定檔。
-5. 在步驟 2 填入步驟 1 要你複製的資料。這些都是公開識別碼；不要貼上密碼或秘密值。
+4. 依照連線指南的**步驟 1**，在服務商的主控台設定一次唯讀存取。請選用畫面指定的權限集、角色或權限。若帳號由他人管理，展開**帳號由別人管理？** 複製請求，再匯入對方回傳的設定檔。
+5. 在**步驟 2** 只填入步驟 1 複製的公開識別碼。請勿貼上密碼或密鑰。
 6. 按**前往官方登入**，在雲端服務商自己的頁面登入；頁面要求時，輸入本程式顯示的一次性代碼。
 7. 本程式顯示唯讀存取已驗證後，按**繼續：尋找雲端資產**，確認帳號，再按**掃描這個已登入帳號**。
 
 AWS 和 Microsoft 365 可以用腳本完成步驟 1。腳本會以英文印出步驟 2 要填的資料，並存成設定檔。再執行一次只會補上缺少的部分，不會移除任何東西。
 
-- **AWS：**在管理 IAM Identity Center 的帳號的 AWS 主控台開啟 CloudShell，執行：
+- **AWS**：在管理 IAM Identity Center 的那個帳號中，從 AWS 主控台開啟 CloudShell，執行：
 
   ```sh
   curl -fsSLO https://raw.githubusercontent.com/TED-H-com/ai-security-scanner/main/cloud-setup/aws-read-only.sh
@@ -134,7 +138,7 @@ AWS 和 Microsoft 365 可以用腳本完成步驟 1。腳本會以英文印出�
   ```
 
   啟用 IAM Identity Center 和新增登入用的使用者仍要在主控台完成；缺哪一步，腳本會直接說明。
-- **Microsoft 365：**在 Windows 的 PowerShell 執行下列指令。打開腳本印出的 Microsoft 網頁，輸入它給的代碼，再以全域管理員身分登入。macOS 或 Linux 請改用 `pwsh`（PowerShell 7）執行腳本。
+- **Microsoft 365**：在 Windows 的 PowerShell 執行下列指令。打開腳本印出的 Microsoft 網頁，輸入它給的代碼，再以全域管理員身分登入。macOS 或 Linux 請改用 `pwsh`（PowerShell 7）執行腳本。
 
   ```powershell
   Invoke-WebRequest https://raw.githubusercontent.com/TED-H-com/ai-security-scanner/main/cloud-setup/microsoft365-read-only.ps1 -OutFile microsoft365-read-only.ps1 -UseBasicParsing

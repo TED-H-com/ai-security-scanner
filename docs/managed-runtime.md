@@ -6,9 +6,9 @@ Product behavior: [Product specification](product-spec.md)
 
 The managed runtime executes containerized scanners without turning runtime administration into a user task. Its component, process, directory, ownership, and deletion boundaries isolate disposable scan infrastructure from cases, evidence, reports, and unrelated system state.
 
-## Development skill preparation
+## Preparing scanners with the skill
 
-The [pinned bootstrap](skill-bootstrap.md) and development CLI `runtime prepare` can prepare selected pinned scanner images through an existing compatible runtime or an explicitly selected verified managed-runtime bundle. When a host has neither, the bootstrap reuses a recognized installed desktop runtime, or on Linux x86_64 and macOS downloads the runtime from the published desktop package; on Windows that download waits for a release that includes the standalone runtime file (see [Skill bootstrap](skill-bootstrap.md#prepare-selected-scanners)). The desktop setup behavior below describes the released desktop, not the new skill entry. [Publication status](release-model.md) separates the two deliveries.
+The [pinned bootstrap](skill-bootstrap.md) and CLI `runtime prepare` prepare selected scanner images with a compatible runtime or an explicitly selected, verified bundle. If neither is available, the bootstrap can reuse a recognized desktop runtime. Otherwise it downloads and verifies the runtime from a desktop package on Linux x86_64 and macOS or from the standalone v0.8.0 archive on Windows x64. See [scanner preparation](skill-bootstrap.md#prepare-selected-scanners) for details. The desktop setup below is separate from the [skill preview](release-model.md).
 Use `--expected-managed-runtime-manifest-sha256` with an explicit bundle to require its exact manifest SHA-256.
 
 ## Product-facing runtime contract
@@ -26,11 +26,11 @@ Cases, findings, evidence, exports, settings, signing identity, and user-selecte
 
 ## Windows installation and prerequisite preparation
 
-The official Windows install flow owns prerequisite detection and preparation:
+One fixed, product-defined step detects and prepares the Windows prerequisites. The NSIS installer runs it during installation. The desktop app runs the same step whenever runtime setup finds WSL missing, disabled or outdated, which also covers MSI installations:
 
-1. The signed installer resolves the trusted `%SystemRoot%\System32\wsl.exe` boundary and runs bounded prerequisite probes.
-2. If WSL installation or update is required, the installer invokes only a fixed product-defined Microsoft WSL servicing action through normal UAC. Executable, arguments, working directory, environment, and elevation behavior are compiled installer inputs; no webview or case value can select them.
-3. The installer records restart-required and durable resume state before it exits. It never restarts Windows without the operating system/user decision.
+1. The step resolves the trusted `%SystemRoot%\System32\wsl.exe` boundary and runs bounded prerequisite probes.
+2. If WSL installation or update is required, the step invokes only a fixed product-defined Microsoft WSL servicing action through normal UAC. Executable, arguments, working directory, environment, and elevation behavior are fixed in compiled product code; no webview or case value can select them.
+3. The installer records restart-required and durable resume state before it exits, and the desktop app shows a required restart in its setup status. Neither restarts Windows without the operating system/user decision.
 4. After restart or relaunch, the application opens the main shell and resumes creation of the private runtime automatically.
 
 Servicing failure, cancellation, or timeout marks dependent tasks unavailable and offers **Retry**. The installed application, projects, reports, and independent tasks remain available.
@@ -41,7 +41,7 @@ The installer never exposes a generic elevation helper and the desktop never ask
 
 - A managed-runtime distribution carries or references an immutable platform-specific bundle. Every bundled file has an exact size and SHA-256 in its manifest.
 - The app verifies the bundle before copying or executing it. Managed commands use absolute verified executable paths, a cleared allowlisted environment, a fixed provider working directory, and no current-directory executable lookup.
-- A missing or corrupt installed component is never executed. Bounded automatic Repair restores it from the signed installer payload or another already verified product cache, then reinitializes the manager or relaunches into the same project.
+- A missing or corrupt installed component is never executed. Bounded automatic Repair requires an independently verified source for the same build, such as a verified private product cache. Repair then reinitializes the manager or relaunches into the same project. The v0.8.0 Windows installers are not code-signed.
 - When no verified repair source is available, the exact dependent tasks become `not_tested` or `failed` after bounded reconciliation. Unaffected capabilities continue.
 - VM images and other large payloads download only from manifest-approved HTTPS origins. Resumable partial files remain private and are promoted atomically only after locked size and SHA-256 verification.
 - Cancellation may retain a private partial download. Resume validates its length and range response; an invalid range restarts that download safely rather than trusting mismatched bytes.
@@ -67,7 +67,7 @@ One durable preparation operation owns one generation identity. Retry, app relau
 | Observed state | Required action | Preservation and user outcome |
 | --- | --- | --- |
 | WSL ready; no product runtime | Create and start one unique generation | Unrelated WSL state is untouched; preparation stays in the background |
-| WSL absent, disabled, or outdated | Use the fixed signed-installer servicing/resume path | No Terminal; main shell and saved work remain available |
+| WSL absent, disabled, or outdated | Use the fixed WSL setup and resume steps | No Terminal; main shell and saved work remain available |
 | Unrelated WSL distributions exist | Ignore them and create the product generation | Registrations and storage remain byte-for-byte unchanged |
 | Verified current generation is healthy | Reuse it | Scan starts without a Repair ceremony |
 | Verified older generation is healthy | Create/verify the current generation side by side | Old generation remains until the new one works |
@@ -183,7 +183,7 @@ A breach stops only the owned container/task, preserves already committed bounde
 | --- | --- | --- | --- |
 | Linux x86-64 | Rootless Podman machine + QEMU | Podman, gvproxy, static x86-64 QEMU emulator, `qemu-img`, `virtiofsd`, firmware | None; KVM when available, otherwise the bounded native launcher may use QEMU TCG |
 | macOS Intel/Apple silicon | Rootless Podman machine + AppleHV | Universal Podman, vfkit, gvproxy | Supported macOS with Apple virtualization support |
-| Windows x86-64 | Rootless Podman machine + WSL | Podman, gvproxy, win-sshproxy | WSL 2, detected/prepared by the signed installer flow |
+| Windows x86-64 | Rootless Podman machine + WSL | Podman, gvproxy, win-sshproxy | WSL 2, detected and prepared by the NSIS installer or the desktop app |
 
 Provider payload availability describes implementation capability only. It does not choose platform support, packaging, or release policy.
 

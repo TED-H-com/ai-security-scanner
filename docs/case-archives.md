@@ -1,13 +1,12 @@
-# Private case archives in the development CLI
+# Private case archives in the CLI
 
 [Documentation](README.md) · [文件](README.zh-TW.md) · [Report snapshots](report-snapshots.md)
 
-The development source can preserve a saved case and restore it into a new
+The v0.8.0 companion CLI can preserve a saved case and restore it into a new
 workspace without the original machine, a scanner runtime, or a model service.
-These commands are not in the published v0.6.2 installers. The released desktop
-and its operator skill remain the default scan entry.
+Start with the desktop for your first scan.
 
-Prefer the CLI from the [pinned development bootstrap](skill-bootstrap.md), forwarding arguments after `run ... --`. Direct contributor builds use the existing `cli` feature; see [source prerequisites](getting-started.md#build-from-source) and [delivery status](release-model.md). Examples use
+Prefer the CLI from the [pinned bootstrap](skill-bootstrap.md), forwarding arguments after `run ... --`. Direct contributor builds use the existing `cli` feature; see [source prerequisites](getting-started.md#build-from-source) and [delivery status](release-model.md). Examples use
 `./target/debug/ai-security-scanner-cli` (`.exe` on Windows). These operations
 read saved results and never execute a scan or source file.
 
@@ -137,7 +136,7 @@ Disabled current source capabilities stay disabled; pinned historical archive re
 retain the source inventory for rearchiving. Provider previews and receipts add
 “restored source audits kept as read-only history” after the existing five transformations.
 Legacy preview fields, transformations and event payload keys stay unchanged.
-Admitted-run comparisons and unsealed terminal failure rows remain unavailable.
+Admitted-run comparisons remain unavailable. Archives preserve [blocked and terminated checks](#failure-only-source-audit-cases) as read-only history.
 
 Archive commands retain exit 1 for errors. The JSON error object's `error_code` identifies:
 
@@ -239,7 +238,7 @@ the archive or retrieve a renderer from it.
   Windows uses the existing product namespace verifier and rejects unsafe `TEMP`.
 - The current format preserves the existing domain, including terminal-run and
   combined report snapshots. Admitted Cloudflare archives support creation and
-  verification and read-only restore; the complete skill workflow remains pending. The development
+  verification and read-only restore; the complete skill workflow remains pending. The pinned
   [core bootstrap](skill-bootstrap.md) can run these offline archive commands.
 
 `case archive CASE_ID` still changes a case's lifecycle status. The new top-level
