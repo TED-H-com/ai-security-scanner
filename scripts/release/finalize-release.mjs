@@ -533,6 +533,33 @@ const RELEASE_COPY = new Map([
     },
   ],
   [
+    "0.8.0",
+    {
+      updaterNotes: "Faster start, steadier scan status, safer Windows process handling and dependency updates. 開啟更快、掃描狀態更穩定、Windows 程序管理更安全，並更新相依套件。",
+      releaseNotes: [
+        "Faster desktop start, one final outcome per scan, safer Windows process handling and a verified core for the assistant preview.",
+        "",
+        "- Open faster: secondary pages load on demand, so the first screen loads 1.01 MB of script instead of 1.79 MB. A page that fails to load no longer blocks navigation, and reloading restores it.",
+        "- Show one final outcome per scan: the case view, recovery, saved reports, archives and exports now decide mixed, cancelled and failed runs the same way.",
+        "- Keep live status from hanging: the app reports a status listener that does not start within 30 seconds, releases every listener when it closes, and shares overlapping scanner-list reads.",
+        "- Redact more in diagnostics: quoted and cut-off secret values are hidden in status, export and verification details.",
+        "- Windows: each container-runtime command joins its process job before it runs, so a timeout or cancellation stops the whole process tree.",
+        "- Update SSH key handling and remove the optional RSA dependency named in a GitHub advisory. Update windows-sys, nix, zip, the Tauri CLI with its reviewed Windows installer template, and frontend packages.",
+        "- Assistant preview: the bootstrap can require a verified prebuilt core with `--require-prebuilt`, bounds downloads and tool probes, and refuses linked, replaced or oversized cache files. On Linux, verifying the core peaked at 54 MiB of memory instead of 146 MiB, and checking 287 build inputs took 2.23 s instead of 2.85 s (medians of seven runs).",
+        "",
+        "The desktop remains the default beginner entry. The assistant skill remains a preview for Linux x86_64 and Windows x64. As in v0.7.1, the Windows installers are unsigned and the macOS app is not notarized. GitHub's macOS runners cannot start the managed runtime, so scanning on a real Mac remains untested. Installer qualification is recorded per artifact below.",
+        "",
+        "### 繁體中文",
+        "",
+        "桌面版開啟更快：次要頁面改為需要時才載入，首頁載入的程式由 1.79 MB 降到 1.01 MB；單一頁面載入失敗不再卡住導覽，重新載入即可恢復。案件、復原、已保存報告、封存與匯出改用同一套判定顯示掃描的最終結果。即時狀態的監聽若 30 秒內未啟動會明確回報，關閉時會釋放所有監聽。狀態、匯出與驗證頁的技術明細會遮蔽帶引號或被截斷的機密值。",
+        "",
+        "Windows 上每個容器執行環境指令都先加入程序工作（Job）才開始執行，逾時或取消時會停止整個程序樹。更新 SSH 金鑰處理，並移除 GitHub 安全公告指出的選用 RSA 相依套件；更新 windows-sys、nix、zip、Tauri CLI（含已審查的 Windows 安裝程式範本）與前端套件。",
+        "",
+        "AI 助手預覽：bootstrap 可用 `--require-prebuilt` 要求已驗證的預建核心，下載與工具探測都有上限，並拒絕被連結、被替換或超過大小的快取檔。桌面版仍是初學者預設入口，AI 助手 skill 仍是 Linux x86_64 與 Windows x64 的預覽。與 v0.7.1 相同，Windows 安裝檔未簽章、macOS 應用程式未公證；GitHub 的 macOS 執行機無法啟動受管理執行環境，實體 Mac 上的掃描仍未驗證。各安裝檔的驗證狀態列於下方。",
+      ],
+    },
+  ],
+  [
     "1.0.0",
     {
       updaterNotes:
