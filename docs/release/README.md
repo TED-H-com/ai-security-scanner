@@ -2,7 +2,7 @@
 
 [繁體中文](README.zh-TW.md) · [Documentation](../README.md)
 
-The current stable desktop release is [v0.8.0](v0.8.0.md), published on December 23, 2026 for Windows, macOS and Linux. It is the default entry for beginners. The current assistant preview is [skill preview 2](skill-v0.8.0-preview.2.md): Gitleaks on an approved local folder from Codex or Claude Code on Linux x86_64 and Windows x64, using the published v0.8.0 core. [Preview 1](skill-v0.8.0-preview.1.md) is superseded. The complete skill-first entry remains in development; see [publication and release definitions](../release-model.md).
+The current stable desktop release is [v0.8.1](v0.8.1.md), published on December 24, 2026 for Windows, macOS and Linux. It is the default entry for beginners. The current assistant preview is [skill preview 2](skill-v0.8.0-preview.2.md): Gitleaks on an approved local folder from Codex or Claude Code on Linux x86_64 and Windows x64, using the published v0.8.0 core. [Preview 1](skill-v0.8.0-preview.1.md) is superseded. The complete skill-first entry remains in development; see [publication and release definitions](../release-model.md).
 
 This directory contains historical release records, exact delivery observations, artifact references, and schemas. It is not the product roadmap. These records do not imply that newer source changes have shipped.
 
@@ -10,7 +10,8 @@ The product owner controls version numbers, release timing, channels, supported 
 
 ## Version records
 
-- [v0.8.0 faster start, one final outcome per scan and safer Windows process handling](v0.8.0.md): current stable desktop release, December 23, 2026 ([publication receipt](v0.8.0-publication.json))
+- [v0.8.1 more reliable cancel on Windows and clear Preview labels](v0.8.1.md): current stable desktop release, December 24, 2026 ([publication receipt](v0.8.1-publication.json))
+- [v0.8.0 faster start, one final outcome per scan and safer Windows process handling](v0.8.0.md): December 23, 2026 ([publication receipt](v0.8.0-publication.json))
 - [Skill preview 2 (skill-v0.8.0-preview.2)](skill-v0.8.0-preview.2.md): current assistant preview, December 23, 2026; Gitleaks on an approved local folder on Linux x86_64 and Windows x64 with the pinned v0.8.0 core
 - [Skill preview 1 (skill-v0.8.0-preview.1)](skill-v0.8.0-preview.1.md): superseded, December 22, 2026; the same Gitleaks preview with the v0.7.1 core
 - [v0.7.1 safer scan targets and a Windows scan fix](v0.7.1.md): December 18, 2026

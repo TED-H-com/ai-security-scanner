@@ -70,7 +70,7 @@ All UI input is untrusted. Tauri commands validate identifiers, state transition
 
 ### Boundary A2: installer or desktop app to Windows WSL servicing
 
-The v0.8.0 Windows installers lack code signatures. The NSIS installer runs the fixed WSL prerequisite step during installation, and the desktop app runs the same step when runtime setup finds WSL missing, disabled or outdated, which also covers MSI installations. The step resolves the Windows-owned `System32\wsl.exe`, rejects reparse points, detects
+The v0.8.1 Windows installers lack code signatures. The NSIS installer runs the fixed WSL prerequisite step during installation, and the desktop app runs the same step when runtime setup finds WSL missing, disabled or outdated, which also covers MSI installations. The step resolves the Windows-owned `System32\wsl.exe`, rejects reparse points, detects
 prerequisites, and may invoke only the fixed product-defined Microsoft WSL installation/update action
 through normal UAC with a cleared environment and a bounded deadline. The webview cannot supply an
 executable, arguments, working directory, environment, verb, or servicing operation. Restart state

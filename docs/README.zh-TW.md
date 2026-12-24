@@ -2,13 +2,13 @@
 
 [專案網站](https://ted-h-com.github.io/ai-security-scanner/?lang=zh-TW) · [English](README.md)
 
-**第一次掃描請使用 v0.8.0 桌面正式版，支援 Linux、macOS 與 Windows。** 在 Linux x86_64 或 Windows x64 上，也可透過 Codex 或 Claude Code 使用[技能預覽版 2](release/skill-v0.8.0-preview.2.md)，由 Gitleaks 檢查你核准的本機資料夾是否含有密鑰。macOS 和其他檢查請使用桌面版。
+**第一次掃描請使用 v0.8.1 桌面正式版，支援 Linux、macOS 與 Windows。** 在 Linux x86_64 或 Windows x64 上，也可透過 Codex 或 Claude Code 使用[技能預覽版 2](release/skill-v0.8.0-preview.2.md)，由 Gitleaks 檢查你核准的本機資料夾是否含有密鑰。macOS 和其他檢查請使用桌面版。
 
 ## 從這裡開始
 
-- [下載 v0.8.0 桌面版](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.0)：Windows、macOS 與 Linux 安裝檔的發布頁面。
-- [開始使用](getting-started.zh-TW.md)：安裝 Linux、macOS 或 Windows 的 v0.8.0 桌面版並完成第一次掃描。
-- [v0.8.0 發布說明](release/v0.8.0.md#繁體中文)：桌面版更新與平台限制。
+- [下載 v0.8.1 桌面版](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.1)：Windows、macOS 與 Linux 安裝檔的發布頁面。
+- [開始使用](getting-started.zh-TW.md)：安裝 Linux、macOS 或 Windows 的 v0.8.1 桌面版並完成第一次掃描。
+- [v0.8.1 發布說明](release/v0.8.1.md#繁體中文)：桌面版更新與平台限制。
 
 ## 使用產品
 

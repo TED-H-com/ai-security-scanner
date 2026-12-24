@@ -2,7 +2,7 @@
 
 [English](getting-started.md) · [文件](README.zh-TW.md)
 
-**第一次掃描請使用 v0.8.0 桌面正式版**，支援 Linux、macOS 和 Windows。若只想用 Gitleaks 檢查你核准的本機資料夾是否含有密鑰，可在 Codex 或 Claude Code 選用[技能預覽版 2](release/skill-v0.8.0-preview.2.md)。適用平台為 Linux x86_64 和 Windows x64，Windows 仍屬早期預覽版。macOS 和其他檢查請使用桌面版。
+**第一次掃描請使用 v0.8.1 桌面正式版**，支援 Linux、macOS 和 Windows。若只想用 Gitleaks 檢查你核准的本機資料夾是否含有密鑰，可在 Codex 或 Claude Code 選用[技能預覽版 2](release/skill-v0.8.0-preview.2.md)。適用平台為 Linux x86_64 和 Windows x64，Windows 仍屬早期預覽版。macOS 和其他檢查請使用桌面版。
 
 ## 從開始新掃描到 HTML 報告
 
@@ -34,17 +34,17 @@ AWS 或 Microsoft 365 的唯讀連線過期時，掃描結果會提供**重新�
 
 ## 安裝
 
-從[發布頁](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.0)下載適合你電腦的 **v0.8.0 正式版**：
+從[發布頁](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.1)下載適合你電腦的 **v0.8.1 正式版**：
 
 | 電腦 | 安裝檔 | 第一次開啟前 |
 | --- | --- | --- |
-| macOS（Apple 晶片或 Intel） | [ai-security-scanner_0.8.0_universal.dmg](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.0/ai-security-scanner_0.8.0_universal.dmg) | 把應用程式拖進**應用程式**資料夾。此版本未經 Apple 公證，開啟前先在「終端機」執行一次 `xattr -dr com.apple.quarantine /Applications/ai-security-scanner.app`。 |
-| Windows x86-64 | [MSI](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.0/ai-security-scanner_0.8.0_x64_en-US.msi) 或 [NSIS](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.0/ai-security-scanner_0.8.0_x64-setup.exe) | 兩種安裝檔都未經程式碼簽章。SmartScreen 警告時，選**其他資訊 → 仍要執行**。Windows 要求安裝或更新 Windows Subsystem for Linux（WSL） 時請允許。 |
-| Debian 或 Ubuntu x86-64 | [ai-security-scanner_0.8.0_amd64.deb](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.0/ai-security-scanner_0.8.0_amd64.deb) | 以 `sudo apt install ./ai-security-scanner_0.8.0_amd64.deb` 安裝。 |
+| macOS（Apple 晶片或 Intel） | [ai-security-scanner_0.8.1_universal.dmg](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.1/ai-security-scanner_0.8.1_universal.dmg) | 把應用程式拖進**應用程式**資料夾。此版本未經 Apple 公證，開啟前先在「終端機」執行一次 `xattr -dr com.apple.quarantine /Applications/ai-security-scanner.app`。 |
+| Windows x86-64 | [MSI](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.1/ai-security-scanner_0.8.1_x64_en-US.msi) 或 [NSIS](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.1/ai-security-scanner_0.8.1_x64-setup.exe) | 兩種安裝檔都未經程式碼簽章。SmartScreen 警告時，選**其他資訊 → 仍要執行**。Windows 要求安裝或更新 Windows Subsystem for Linux（WSL） 時請允許。 |
+| Debian 或 Ubuntu x86-64 | [ai-security-scanner_0.8.1_amd64.deb](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.1/ai-security-scanner_0.8.1_amd64.deb) | 以 `sudo apt install ./ai-security-scanner_0.8.1_amd64.deb` 安裝。 |
 
 安裝完成後啟動 **ai-security-scanner**。第一次需要掃描時，應用程式會自行準備掃描環境，不需要另外安裝 Docker。
 
-各平台的驗證範圍見 [v0.8.0 交付紀錄](release/v0.8.0.md#繁體中文)。
+各平台的驗證範圍見 [v0.8.1 交付紀錄](release/v0.8.1.md#繁體中文)。
 
 ## 透過 Agent Skill 使用
 
@@ -106,7 +106,7 @@ npm run tauri dev
 
 應用程式只掃描核准範圍內的唯讀副本（快照），不會改動原始資料夾。
 
-### v0.8.0 的可選檢查
+### v0.8.1 的可選檢查
 
 本版提供以下明確選項：
 

@@ -65,9 +65,10 @@ test("sync refuses redirected destination directories", { skip: process.platform
   await assert.rejects(syncSkills({ repositoryRoot: root, check: false }), /Refusing a skill symlink/);
 });
 
-test("each host gives agents the pinned preview commands and preserves user authorization", async () => {
-  for (const directory of HOST_SKILLS) {
+test("the skill and both hosts lead with stable desktop and preserve the pinned preview and user authorization", async () => {
+  for (const directory of [CANONICAL_SKILL, ...HOST_SKILLS]) {
     const skill = await readFile(new URL(`../../${directory}/SKILL.md`, import.meta.url), "utf8");
+    assert.ok(skill.includes("Start beginners with [stable desktop v0.8.1](#desktop-route)"), directory);
     const tag = "skill-v0.8.0-preview.2";
     const repo = "https://github.com/TED-H-com/ai-security-scanner";
     assert.ok(skill.includes(`${repo}/releases/tag/${tag}`));

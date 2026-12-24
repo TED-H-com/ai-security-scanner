@@ -41,7 +41,7 @@ The installer never exposes a generic elevation helper and the desktop never ask
 
 - A managed-runtime distribution carries or references an immutable platform-specific bundle. Every bundled file has an exact size and SHA-256 in its manifest.
 - The app verifies the bundle before copying or executing it. Managed commands use absolute verified executable paths, a cleared allowlisted environment, a fixed provider working directory, and no current-directory executable lookup.
-- A missing or corrupt installed component is never executed. Bounded automatic Repair requires an independently verified source for the same build, such as a verified private product cache. Repair then reinitializes the manager or relaunches into the same project. The v0.8.0 Windows installers are not code-signed.
+- A missing or corrupt installed component is never executed. Bounded automatic Repair requires an independently verified source for the same build, such as a verified private product cache. Repair then reinitializes the manager or relaunches into the same project. The v0.8.1 Windows installers are not code-signed.
 - When no verified repair source is available, the exact dependent tasks become `not_tested` or `failed` after bounded reconciliation. Unaffected capabilities continue.
 - VM images and other large payloads download only from manifest-approved HTTPS origins. Resumable partial files remain private and are promoted atomically only after locked size and SHA-256 verification.
 - Cancellation may retain a private partial download. Resume validates its length and range response; an invalid range restarts that download safely rather than trusting mismatched bytes.
