@@ -48,6 +48,7 @@ pub mod managed_network;
 pub mod managed_runtime;
 pub mod mcp_armor_input;
 pub mod naabu_work_plan;
+pub mod nsis_recovery;
 pub mod orchestrator;
 pub mod prioritization;
 pub mod priority_guidance;
@@ -420,6 +421,8 @@ pub fn run() {
             commands::setup_managed_runtime,
             commands::get_managed_runtime_setup_status,
             commands::cancel_managed_runtime_setup,
+            commands::get_nsis_recovery_status,
+            commands::recover_from_verified_nsis_installer,
             commands::create_case,
             commands::select_case,
             commands::archive_case,

@@ -25,6 +25,9 @@ use crate::localhost_quick_scan::{
     reconcile_interrupted_localhost_quick_scan, run_is_exact_localhost_quick_scan,
 };
 use crate::managed_runtime::ManagedRuntimeSetupStatus;
+use crate::nsis_recovery::{
+    DEFAULT_NSIS_RECOVERY_TIMEOUT, NsisRecoveryJournal, NsisRecoveryOutcome,
+};
 use crate::scan_coordinator::*;
 use crate::source_authorization::discovery::{
     LiveProviderFailure, LiveProviderFailureKind, capture_provider_inventory,
@@ -174,6 +177,34 @@ pub fn cancel_managed_runtime_setup(
     state: State<'_, AppState>,
 ) -> AppResult<ManagedRuntimeSetupStatus> {
     state.managed_runtime_setup().request_cancel()
+}
+
+#[tauri::command]
+pub fn get_nsis_recovery_status(app: AppHandle) -> AppResult<Option<NsisRecoveryJournal>> {
+    let data_dir = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|error| AppError::Storage(error.to_string()))?;
+    crate::nsis_recovery::read_nsis_recovery_journal(&data_dir)
+}
+
+#[tauri::command]
+pub fn recover_from_verified_nsis_installer(
+    app: AppHandle,
+    source_directory: String,
+    execute: bool,
+) -> AppResult<NsisRecoveryOutcome> {
+    let data_dir = app
+        .path()
+        .app_local_data_dir()
+        .map_err(|error| AppError::Storage(error.to_string()))?;
+    crate::nsis_recovery::recover_from_verified_nsis_installer(
+        &data_dir,
+        Path::new(&source_directory),
+        None,
+        execute,
+        DEFAULT_NSIS_RECOVERY_TIMEOUT,
+    )
 }
 
 fn default_true() -> bool {

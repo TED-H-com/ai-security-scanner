@@ -10,6 +10,7 @@ const MANAGED_RUNTIME_MANIFEST_SHA256_ENV: &str =
 fn main() {
     record_build_identity();
     record_report_core_identity();
+    embed_release_publication_record();
     let desktop = std::env::var_os("CARGO_FEATURE_DESKTOP").is_some();
     let installer_runtime_cache =
         std::env::var_os("CARGO_FEATURE_INSTALLER_RUNTIME_CACHE").is_some();
@@ -178,4 +179,38 @@ fn lowercase_sha256(bytes: &[u8]) -> String {
     }
     debug_assert!(encoded.len() == 64 && encoded.bytes().all(|byte| byte.is_ascii_hexdigit()));
     encoded
+}
+
+fn embed_release_publication_record() {
+    let manifest_dir = PathBuf::from(
+        std::env::var_os("CARGO_MANIFEST_DIR")
+            .expect("Cargo must provide CARGO_MANIFEST_DIR to the package build script"),
+    );
+    let version = std::env::var("CARGO_PKG_VERSION").expect("Cargo package version");
+    let relative = format!("../docs/release/v{version}-publication.json");
+    println!("cargo:rerun-if-changed={relative}");
+    let publication_bytes = std::fs::read(manifest_dir.join(&relative)).unwrap_or_default();
+    let publication_hex: String = publication_bytes
+        .iter()
+        .map(|byte| format!("{byte:02x}"))
+        .collect();
+    println!("cargo:rustc-env=AI_SECURITY_SCANNER_RELEASE_PUBLICATION_HEX={publication_hex}");
+
+    println!("cargo:rerun-if-changed=tauri.conf.json");
+    let tauri_conf =
+        std::fs::read_to_string(manifest_dir.join("tauri.conf.json")).unwrap_or_default();
+    let pubkey = extract_updater_pubkey_from_tauri_conf(&tauri_conf).unwrap_or_default();
+    println!("cargo:rustc-env=AI_SECURITY_SCANNER_UPDATER_PUBKEY={pubkey}");
+}
+
+fn extract_updater_pubkey_from_tauri_conf(conf: &str) -> Option<String> {
+    let updater_idx = conf.find("\"updater\"")?;
+    let after_updater = &conf[updater_idx..];
+    let key_idx = after_updater.find("\"pubkey\"")?;
+    let after_key = &after_updater[key_idx + "\"pubkey\"".len()..];
+    let colon_idx = after_key.find(':')?;
+    let after_colon = after_key[colon_idx + 1..].trim_start();
+    let rest = after_colon.strip_prefix('"')?;
+    let end_quote = rest.find('"')?;
+    Some(rest[..end_quote].to_owned())
 }
