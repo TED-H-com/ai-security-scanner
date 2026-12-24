@@ -17,7 +17,9 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Seek, SeekFrom, Write};
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr};
 use std::path::{Path, PathBuf};
-use std::process::{Child, Command, Stdio};
+use std::process::Command;
+#[cfg(not(windows))]
+use std::process::{Child, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -251,7 +253,7 @@ impl RuntimeCommandContext {
         let mut command = Command::new(&self.binary);
         command.args(args);
         self.apply(&mut command);
-        bounded_command_output_until(&mut command, maximum, deadline)
+        bounded_command_output_with_options(&mut command, true, None, maximum, deadline, &|| false)
     }
 
     fn output_with_stdin(
@@ -270,9 +272,16 @@ impl RuntimeCommandContext {
             return Err(runtime_command_deadline_error());
         }
         let mut command = Command::new(&self.binary);
-        command.args(args).stdin(Stdio::from(stdin));
+        command.args(args);
         self.apply(&mut command);
-        bounded_command_output_with_configured_stdin_until(&mut command, maximum, deadline)
+        bounded_command_output_with_options(
+            &mut command,
+            true,
+            Some(stdin),
+            maximum,
+            deadline,
+            &|| false,
+        )
     }
 
     fn output_for_preparation(
@@ -291,9 +300,15 @@ impl RuntimeCommandContext {
         let _execution_guard = self.acquire_windows_execution_guard(deadline, &is_cancelled)?;
         let mut command = Command::new(&self.binary);
         command.args(args);
-        command.stdin(stdin.map(Stdio::from).unwrap_or_else(Stdio::null));
         self.apply(&mut command);
-        bounded_command_output_with_cancellation(&mut command, maximum, deadline, &is_cancelled)
+        bounded_command_output_with_options(
+            &mut command,
+            true,
+            stdin,
+            maximum,
+            deadline,
+            &is_cancelled,
+        )
     }
 
     #[cfg(windows)]
@@ -2192,30 +2207,33 @@ fn runtime_command_cancelled_error() -> io::Error {
     )
 }
 
+#[cfg(test)]
 fn bounded_command_output_until(
     command: &mut Command,
     maximum: u64,
     deadline: std::time::Instant,
 ) -> io::Result<std::process::Output> {
-    command.stdin(Stdio::null());
-    bounded_command_output_with_configured_stdin_until(command, maximum, deadline)
+    bounded_command_output_with_options(command, false, None, maximum, deadline, &|| false)
 }
 
-fn bounded_command_output_with_configured_stdin_until(
-    command: &mut Command,
-    maximum: u64,
-    deadline: std::time::Instant,
-) -> io::Result<std::process::Output> {
-    bounded_command_output_with_cancellation(command, maximum, deadline, &|| false)
-}
-
+#[cfg(test)]
 fn bounded_command_output_with_cancellation(
     command: &mut Command,
     maximum: u64,
     deadline: std::time::Instant,
     is_cancelled: &dyn Fn() -> bool,
 ) -> io::Result<std::process::Output> {
-    command.stdout(Stdio::piped()).stderr(Stdio::piped());
+    bounded_command_output_with_options(command, false, None, maximum, deadline, is_cancelled)
+}
+
+fn bounded_command_output_with_options(
+    command: &mut Command,
+    clear_environment: bool,
+    stdin: Option<File>,
+    maximum: u64,
+    deadline: std::time::Instant,
+    is_cancelled: &dyn Fn() -> bool,
+) -> io::Result<std::process::Output> {
     if is_cancelled() {
         return Err(runtime_command_cancelled_error());
     }
@@ -2226,23 +2244,21 @@ fn bounded_command_output_with_cancellation(
     if std::time::Instant::now() >= deadline {
         return Err(runtime_command_deadline_error());
     }
-    let mut child = command.spawn()?;
-    if let Err(error) = process_tree.attach(&child).and_then(|()| {
+    let mut child = process_tree.spawn(command, clear_environment, stdin, true, true)?;
+    if let Err(error) = (|| -> io::Result<()> {
         if is_cancelled() {
             return Err(runtime_command_cancelled_error());
         }
-        process_tree.start(&child)
-    }) {
+        process_tree.start(&mut child)
+    })() {
         process_tree.terminate_and_wait(&mut child);
         return Err(error);
     }
     let stdout = child
-        .stdout
-        .take()
+        .take_stdout()
         .ok_or_else(|| io::Error::other("runtime stdout pipe was unavailable"))?;
     let stderr = child
-        .stderr
-        .take()
+        .take_stderr()
         .ok_or_else(|| io::Error::other("runtime stderr pipe was unavailable"))?;
     let captured = Arc::new(AtomicU64::new(0));
     let oversized = Arc::new(AtomicBool::new(false));
@@ -2368,11 +2384,52 @@ where
     }
 }
 
+struct RuntimeChild {
+    #[cfg(windows)]
+    inner: crate::windows_job_spawn::WindowsJobChild,
+    #[cfg(not(windows))]
+    inner: Child,
+}
+
+impl RuntimeChild {
+    #[cfg(windows)]
+    fn take_stdout(&mut self) -> Option<std::io::PipeReader> {
+        self.inner.stdout.take()
+    }
+
+    #[cfg(not(windows))]
+    fn take_stdout(&mut self) -> Option<std::process::ChildStdout> {
+        self.inner.stdout.take()
+    }
+
+    #[cfg(windows)]
+    fn take_stderr(&mut self) -> Option<std::io::PipeReader> {
+        self.inner.stderr.take()
+    }
+
+    #[cfg(not(windows))]
+    fn take_stderr(&mut self) -> Option<std::process::ChildStderr> {
+        self.inner.stderr.take()
+    }
+
+    fn try_wait(&mut self) -> io::Result<Option<std::process::ExitStatus>> {
+        self.inner.try_wait()
+    }
+
+    fn wait(&mut self) -> io::Result<std::process::ExitStatus> {
+        self.inner.wait()
+    }
+
+    fn kill(&mut self) -> io::Result<()> {
+        self.inner.kill()
+    }
+}
+
 struct CommandProcessTree {
     #[cfg(unix)]
     process_group: Option<i32>,
     #[cfg(windows)]
-    job: windows_sys::Win32::Foundation::HANDLE,
+    job: std::os::windows::io::OwnedHandle,
 }
 
 impl CommandProcessTree {
@@ -2387,42 +2444,13 @@ impl CommandProcessTree {
         }
         #[cfg(windows)]
         {
-            use std::os::windows::process::CommandExt;
-            use windows_sys::Win32::System::JobObjects::{
-                CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
-                JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation,
-                SetInformationJobObject,
-            };
-            use windows_sys::Win32::System::Threading::{CREATE_NO_WINDOW, CREATE_SUSPENDED};
-
             // Runtime commands are background implementation details of the
-            // desktop app. Without CREATE_NO_WINDOW, Windows can open its
-            // configured terminal host for Podman and steal focus for every
-            // scanner.
-            // Suspension prevents execution before job attachment. If the parent dies before
-            // attach, the child stays suspended outside our job. Creating it in the job needs
-            // nightly std spawn_with_attributes (PROC_THREAD_ATTRIBUTE_JOB_LIST) or raw CreateProcessW.
-            command.creation_flags(CREATE_NO_WINDOW | CREATE_SUSPENDED);
-            let job = unsafe { CreateJobObjectW(std::ptr::null(), std::ptr::null()) };
-            if job.is_null() {
-                return Err(io::Error::last_os_error());
-            }
-            let mut limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
-            limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-            let configured = unsafe {
-                SetInformationJobObject(
-                    job,
-                    JobObjectExtendedLimitInformation,
-                    std::ptr::addr_of!(limits).cast(),
-                    std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
-                )
-            };
-            if configured == 0 {
-                unsafe {
-                    windows_sys::Win32::Foundation::CloseHandle(job);
-                }
-                return Err(io::Error::last_os_error());
-            }
+            // desktop app. Windows processes are created directly inside this
+            // job via CreateProcessW + PROC_THREAD_ATTRIBUTE_JOB_LIST with
+            // CREATE_NO_WINDOW | CREATE_SUSPENDED, eliminating any spawn->attach
+            // race window.
+            let _ = command;
+            let job = crate::windows_job_spawn::create_kill_on_close_job()?;
             Ok(Self { job })
         }
         #[cfg(not(any(unix, windows)))]
@@ -2432,43 +2460,69 @@ impl CommandProcessTree {
         }
     }
 
-    fn attach(&mut self, child: &Child) -> io::Result<()> {
-        #[cfg(unix)]
-        {
-            self.process_group = Some(i32::try_from(child.id()).map_err(|_| {
-                io::Error::other("runtime child process ID exceeded the platform range")
-            })?);
-            Ok(())
-        }
+    fn spawn(
+        &mut self,
+        command: &mut Command,
+        clear_environment: bool,
+        stdin: Option<File>,
+        pipe_stdout: bool,
+        pipe_stderr: bool,
+    ) -> io::Result<RuntimeChild> {
         #[cfg(windows)]
         {
             use std::os::windows::io::AsRawHandle;
-            use windows_sys::Win32::System::JobObjects::AssignProcessToJobObject;
-            let assigned =
-                unsafe { AssignProcessToJobObject(self.job, child.as_raw_handle().cast()) };
-            if assigned == 0 {
-                Err(io::Error::last_os_error())
-            } else {
-                Ok(())
-            }
+            let args: Vec<OsString> = command.get_args().map(OsStr::to_os_string).collect();
+            let env =
+                crate::windows_job_spawn::resolve_command_environment(command, clear_environment);
+            let child = crate::windows_job_spawn::spawn_suspended_in_job(
+                crate::windows_job_spawn::WindowsJobSpawnSpec {
+                    program: command.get_program(),
+                    args: &args,
+                    environment: Some(&env),
+                    current_dir: command.get_current_dir(),
+                    stdin,
+                    pipe_stdout,
+                    pipe_stderr,
+                },
+                self.job.as_raw_handle().cast(),
+            )?;
+            Ok(RuntimeChild { inner: child })
         }
-        #[cfg(not(any(unix, windows)))]
+        #[cfg(not(windows))]
         {
-            let _ = child;
-            Ok(())
+            let _ = clear_environment;
+            command.stdin(stdin.map(Stdio::from).unwrap_or_else(Stdio::null));
+            command.stdout(if pipe_stdout {
+                Stdio::piped()
+            } else {
+                Stdio::null()
+            });
+            command.stderr(if pipe_stderr {
+                Stdio::piped()
+            } else {
+                Stdio::null()
+            });
+            let child = command.spawn()?;
+            #[cfg(unix)]
+            {
+                self.process_group = Some(i32::try_from(child.id()).map_err(|_| {
+                    io::Error::other("runtime child process ID exceeded the platform range")
+                })?);
+            }
+            Ok(RuntimeChild { inner: child })
         }
     }
 
-    /// Lets the command run. Call it only after `attach` succeeded.
-    fn start(&self, child: &Child) -> io::Result<()> {
+    /// Lets the command run after creation inside its process tree.
+    fn start(&self, child: &mut RuntimeChild) -> io::Result<()> {
         #[cfg(windows)]
-        crate::managed_runtime::resume_suspended_child(child, "container runtime command")?;
+        child.inner.resume("container runtime command")?;
         #[cfg(not(windows))]
         let _ = child;
         Ok(())
     }
 
-    fn terminate_and_wait(&self, child: &mut Child) {
+    fn terminate_and_wait(&self, child: &mut RuntimeChild) {
         #[cfg(unix)]
         if let Some(process_group) = self.process_group {
             unsafe {
@@ -2477,19 +2531,14 @@ impl CommandProcessTree {
         }
         #[cfg(windows)]
         unsafe {
-            windows_sys::Win32::System::JobObjects::TerminateJobObject(self.job, 1);
+            use std::os::windows::io::AsRawHandle;
+            windows_sys::Win32::System::JobObjects::TerminateJobObject(
+                self.job.as_raw_handle().cast(),
+                1,
+            );
         }
         let _ = child.kill();
         let _ = child.wait();
-    }
-}
-
-#[cfg(windows)]
-impl Drop for CommandProcessTree {
-    fn drop(&mut self) {
-        unsafe {
-            windows_sys::Win32::Foundation::CloseHandle(self.job);
-        }
     }
 }
 
@@ -2550,18 +2599,16 @@ struct OutputCaptureWorkers {
 
 impl OutputCaptureWorkers {
     fn start(
-        child: &mut Child,
+        child: &mut RuntimeChild,
         stdout_file: CaptureWriter,
         stderr_file: CaptureWriter,
         budget: &OutputBudget,
     ) -> AppResult<Self> {
         let stdout_pipe = child
-            .stdout
-            .take()
+            .take_stdout()
             .ok_or_else(|| AppError::Runtime("container stdout pipe was unavailable".into()))?;
         let stderr_pipe = child
-            .stderr
-            .take()
+            .take_stderr()
             .ok_or_else(|| AppError::Runtime("container stderr pipe was unavailable".into()))?;
         Ok(Self {
             stdout: spawn_file_capture(stdout_pipe, stdout_file, budget.clone()),
@@ -3157,7 +3204,7 @@ impl ProcessContainerRuntime {
 
     fn wait_for_container(
         &self,
-        child: &mut Child,
+        child: &mut RuntimeChild,
         context: ContainerWaitContext<'_>,
         created_container: &mut Option<CreatedContainer>,
     ) -> AppResult<RuntimeOutcome> {
@@ -3441,10 +3488,6 @@ impl ContainerRuntime for ProcessContainerRuntime {
             let mut command = Command::new(&self.context.binary);
             command.args(&runtime_args);
             self.context.apply(&mut command);
-            command
-                .stdin(Stdio::null())
-                .stdout(Stdio::piped())
-                .stderr(Stdio::piped());
             let mut process_tree = CommandProcessTree::prepare(&mut command).map_err(|error| {
                 AppError::Runtime(format!(
                     "container process tree could not be prepared: {error}"
@@ -3459,21 +3502,17 @@ impl ContainerRuntime for ProcessContainerRuntime {
             if std::time::Instant::now() >= execution_deadline {
                 return Err(AppError::Runtime(CONTAINER_EXECUTION_TIMEOUT_ERROR.into()));
             }
-            let mut child = command.spawn().map_err(|error| {
-                AppError::Runtime(format!("container run could not start: {error}"))
-            })?;
+            let mut child = process_tree
+                .spawn(&mut command, true, None, true, true)
+                .map_err(|error| {
+                    AppError::Runtime(format!("container run could not start: {error}"))
+                })?;
             // From this point until an invocation-only cidfile is verified,
             // the runtime process may have created the planned object without
             // returning its immutable ID. The caller must reconcile by the
             // complete ownership labels and must not treat a missing ID as
             // proof that no container exists.
             *creation_may_be_untracked = true;
-            if let Err(error) = process_tree.attach(&child) {
-                process_tree.terminate_and_wait(&mut child);
-                return Err(AppError::Runtime(format!(
-                    "container process tree could not be attached: {error}"
-                )));
-            }
             if cancellation.is_cancelled() {
                 process_tree.terminate_and_wait(&mut child);
                 return Ok(RuntimeOutcome {
@@ -3481,7 +3520,7 @@ impl ContainerRuntime for ProcessContainerRuntime {
                     cancelled: true,
                 });
             }
-            if let Err(error) = process_tree.start(&child) {
+            if let Err(error) = process_tree.start(&mut child) {
                 process_tree.terminate_and_wait(&mut child);
                 return Err(AppError::Runtime(format!(
                     "container run could not be resumed inside its process tree: {error}"
@@ -6780,44 +6819,59 @@ esac\n",
     #[cfg(windows)]
     #[test]
     fn windows_runtime_command_stays_suspended_until_its_job_owns_it() {
-        let mut command = Command::new("cmd.exe");
-        command
-            .args(["/D", "/C", "exit 7"])
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null());
-        let mut process_tree = CommandProcessTree::prepare(&mut command).expect("prepare the job");
-        let mut child = command.spawn().expect("create the suspended command");
+        use std::os::windows::io::AsRawHandle;
+        use windows_sys::Win32::Foundation::BOOL;
+        use windows_sys::Win32::System::JobObjects::IsProcessInJob;
 
-        let observed = observe_suspended_start(&mut process_tree, &mut child);
+        let mut command = Command::new("cmd.exe");
+        command.args(["/D", "/C", "exit 7"]);
+        let mut process_tree = CommandProcessTree::prepare(&mut command).expect("prepare the job");
+        let mut child = process_tree
+            .spawn(&mut command, false, None, false, false)
+            .expect("create the suspended command inside its job");
+
+        let mut in_job: BOOL = 0;
+        let checked = unsafe {
+            IsProcessInJob(
+                child.inner.process_handle(),
+                process_tree.job.as_raw_handle().cast(),
+                &mut in_job,
+            )
+        };
+        assert_ne!(checked, 0, "IsProcessInJob must succeed");
+        assert_ne!(
+            in_job, 0,
+            "the runtime command must already be inside its job at CreateProcessW return"
+        );
+
+        let observed = observe_suspended_start(&process_tree, &mut child);
         // Stop the command before any assertion, so a failed check cannot
         // leave a suspended process behind.
         if !matches!(observed, Ok((false, Some(_)))) {
             process_tree.terminate_and_wait(&mut child);
         }
-        let (ran_before_joining, exit_code) =
-            observed.expect("the command must join its job and then run");
+        let (ran_before_resume, exit_code) =
+            observed.expect("the command must stay suspended until resumed");
         assert!(
-            !ran_before_joining,
-            "the runtime command ran before it joined its job"
+            !ran_before_resume,
+            "the runtime command ran before it was resumed"
         );
         assert_eq!(exit_code, Some(7));
     }
 
-    /// Reports whether the command finished before it joined the job and, when
+    /// Reports whether the command finished before `start` resumed it and, when
     /// it did not, the exit code it returned after `start`.
     #[cfg(windows)]
     fn observe_suspended_start(
-        process_tree: &mut CommandProcessTree,
-        child: &mut Child,
+        process_tree: &CommandProcessTree,
+        child: &mut RuntimeChild,
     ) -> io::Result<(bool, Option<i32>)> {
         // `exit 7` finishes at once when it runs. A suspended command cannot
-        // finish, so it cannot start a descendant outside the job either.
+        // finish before resume.
         thread::sleep(StdDuration::from_millis(500));
         if child.try_wait()?.is_some() {
             return Ok((true, None));
         }
-        process_tree.attach(child)?;
         // `start` also refuses a command that was not created suspended.
         process_tree.start(child)?;
         let deadline = std::time::Instant::now() + StdDuration::from_secs(30);

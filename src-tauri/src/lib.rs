@@ -74,6 +74,7 @@ mod startup_failure;
 mod state;
 pub mod storage;
 pub mod target_candidates;
+pub(crate) mod windows_job_spawn;
 pub mod workspace_snapshot;
 pub mod zap_work_plan;
 

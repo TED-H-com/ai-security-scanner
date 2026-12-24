@@ -1,0 +1,899 @@
+//! Atomic Windows job-object process creation using `CreateProcessW` and
+//! `PROC_THREAD_ATTRIBUTE_JOB_LIST`.
+//!
+//! Assigning a child process to a containment job after `Command::spawn` leaves
+//! a short window in which a parent crash leaves the suspended child outside
+//! the job. Passing `PROC_THREAD_ATTRIBUTE_JOB_LIST` in `STARTUPINFOEXW` makes
+//! the Windows kernel place the child into the job atomically during process
+//! creation, before `CreateProcessW` returns.
+
+use std::ffi::{OsStr, OsString};
+use std::io;
+use std::process::Command;
+
+#[cfg(windows)]
+use std::fs::File;
+#[cfg(windows)]
+use std::io::PipeReader;
+#[cfg(windows)]
+use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
+#[cfg(windows)]
+use std::os::windows::process::ExitStatusExt;
+#[cfg(windows)]
+use std::path::Path;
+#[cfg(windows)]
+use std::process::ExitStatus;
+
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn encode_windows_wide(value: &OsStr, label: &str) -> io::Result<Vec<u16>> {
+    let mut wide = os_str_to_utf16(value, label)?;
+    if wide.contains(&0) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!("{label} contains an interior NUL code unit"),
+        ));
+    }
+    wide.push(0);
+    Ok(wide)
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn should_pass_application_name(program: &OsStr) -> bool {
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        program.encode_wide().any(|unit| {
+            unit == u16::from(b'\\') || unit == u16::from(b'/') || unit == u16::from(b':')
+        })
+    }
+    #[cfg(not(windows))]
+    {
+        program
+            .to_str()
+            .is_some_and(|text| text.contains('\\') || text.contains('/') || text.contains(':'))
+    }
+}
+
+/// Encodes `program` and `args` into a NUL-terminated UTF-16 command line
+/// matching the Microsoft C runtime / `CommandLineToArgvW` quoting rules used
+/// by Rust's `std::process::Command`.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn encode_windows_command_line(
+    program: &OsStr,
+    args: &[OsString],
+) -> io::Result<Vec<u16>> {
+    let program_units = os_str_to_utf16(program, "command program")?;
+    if program_units.contains(&0) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "command program contains an interior NUL code unit",
+        ));
+    }
+    if program_units.contains(&u16::from(b'"')) {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            "command program cannot contain a double quote on Windows",
+        ));
+    }
+
+    let mut command_line = Vec::with_capacity(program_units.len() + 2);
+    let quote_program = program_units.is_empty()
+        || program_units
+            .iter()
+            .any(|&unit| unit == u16::from(b' ') || unit == u16::from(b'\t'));
+    if quote_program {
+        command_line.push(u16::from(b'"'));
+        command_line.extend_from_slice(&program_units);
+        command_line.push(u16::from(b'"'));
+    } else {
+        command_line.extend_from_slice(&program_units);
+    }
+
+    for arg in args {
+        let arg_units = os_str_to_utf16(arg, "command argument")?;
+        if arg_units.contains(&0) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "command argument contains an interior NUL code unit",
+            ));
+        }
+        command_line.push(u16::from(b' '));
+        append_quoted_windows_arg(&mut command_line, &arg_units);
+    }
+    command_line.push(0);
+    Ok(command_line)
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+fn append_quoted_windows_arg(command_line: &mut Vec<u16>, arg: &[u16]) {
+    let needs_quotes = arg.is_empty()
+        || arg.iter().any(|&unit| {
+            unit == u16::from(b' ') || unit == u16::from(b'\t') || unit == u16::from(b'"')
+        });
+    if !needs_quotes {
+        command_line.extend_from_slice(arg);
+        return;
+    }
+
+    command_line.push(u16::from(b'"'));
+    let mut backslashes = 0usize;
+    for &unit in arg {
+        if unit == u16::from(b'\\') {
+            backslashes += 1;
+        } else if unit == u16::from(b'"') {
+            for _ in 0..(backslashes * 2 + 1) {
+                command_line.push(u16::from(b'\\'));
+            }
+            command_line.push(u16::from(b'"'));
+            backslashes = 0;
+        } else {
+            for _ in 0..backslashes {
+                command_line.push(u16::from(b'\\'));
+            }
+            command_line.push(unit);
+            backslashes = 0;
+        }
+    }
+    for _ in 0..(backslashes * 2) {
+        command_line.push(u16::from(b'\\'));
+    }
+    command_line.push(u16::from(b'"'));
+}
+
+/// Builds a case-insensitively sorted, double-NUL-terminated UTF-16 environment
+/// block suitable for `CreateProcessW(..., CREATE_UNICODE_ENVIRONMENT, ...)`.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn encode_windows_environment_block(
+    entries: &[(OsString, OsString)],
+) -> io::Result<Vec<u16>> {
+    let mut normalized: Vec<(Vec<u16>, Vec<u16>, Vec<u16>)> = Vec::with_capacity(entries.len());
+    for (key, value) in entries {
+        let key_units = os_str_to_utf16(key, "environment variable name")?;
+        if key_units.is_empty() || key_units.contains(&0) || key_units.contains(&u16::from(b'=')) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "environment variable name is empty or contains '=' or NUL",
+            ));
+        }
+        let value_units = os_str_to_utf16(value, "environment variable value")?;
+        if value_units.contains(&0) {
+            return Err(io::Error::new(
+                io::ErrorKind::InvalidInput,
+                "environment variable value contains an interior NUL code unit",
+            ));
+        }
+        let sort_key = uppercase_utf16_ascii(&key_units);
+        if let Some(existing) = normalized.iter_mut().find(|(k, _, _)| *k == sort_key) {
+            existing.1 = key_units;
+            existing.2 = value_units;
+        } else {
+            normalized.push((sort_key, key_units, value_units));
+        }
+    }
+    normalized.sort_by(|left, right| left.0.cmp(&right.0));
+
+    let mut block = Vec::new();
+    for (_, key_units, value_units) in normalized {
+        block.extend_from_slice(&key_units);
+        block.push(u16::from(b'='));
+        block.extend_from_slice(&value_units);
+        block.push(0);
+    }
+    if block.is_empty() {
+        block.push(0);
+    }
+    block.push(0);
+    Ok(block)
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn resolve_command_environment(
+    command: &Command,
+    clear_environment: bool,
+) -> Vec<(OsString, OsString)> {
+    let mut env_entries: Vec<(Vec<u16>, OsString, OsString)> = Vec::new();
+    if !clear_environment {
+        for (key, value) in std::env::vars_os() {
+            if let Ok(key_units) = os_str_to_utf16(&key, "environment variable name") {
+                env_entries.push((uppercase_utf16_ascii(&key_units), key, value));
+            }
+        }
+    }
+    for (key, maybe_value) in command.get_envs() {
+        let Ok(key_units) = os_str_to_utf16(key, "environment variable name") else {
+            continue;
+        };
+        let sort_key = uppercase_utf16_ascii(&key_units);
+        env_entries.retain(|(existing, _, _)| *existing != sort_key);
+        if let Some(value) = maybe_value {
+            env_entries.push((sort_key, key.to_os_string(), value.to_os_string()));
+        }
+    }
+    env_entries
+        .into_iter()
+        .map(|(_, key, value)| (key, value))
+        .collect()
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+fn uppercase_utf16_ascii(units: &[u16]) -> Vec<u16> {
+    units
+        .iter()
+        .map(|&unit| {
+            if (u16::from(b'a')..=u16::from(b'z')).contains(&unit) {
+                unit - (u16::from(b'a') - u16::from(b'A'))
+            } else {
+                unit
+            }
+        })
+        .collect()
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+fn os_str_to_utf16(value: &OsStr, label: &str) -> io::Result<Vec<u16>> {
+    #[cfg(windows)]
+    {
+        use std::os::windows::ffi::OsStrExt;
+        let _ = label;
+        Ok(value.encode_wide().collect())
+    }
+    #[cfg(not(windows))]
+    {
+        let text = value.to_str().ok_or_else(|| {
+            io::Error::new(
+                io::ErrorKind::InvalidInput,
+                format!("{label} is not valid UTF-8"),
+            )
+        })?;
+        Ok(text.encode_utf16().collect())
+    }
+}
+
+#[cfg(windows)]
+pub(crate) struct WindowsJobSpawnSpec<'a> {
+    pub(crate) program: &'a OsStr,
+    pub(crate) args: &'a [OsString],
+    pub(crate) environment: Option<&'a [(OsString, OsString)]>,
+    pub(crate) current_dir: Option<&'a Path>,
+    pub(crate) stdin: Option<File>,
+    pub(crate) pipe_stdout: bool,
+    pub(crate) pipe_stderr: bool,
+}
+
+#[cfg(windows)]
+pub(crate) struct WindowsJobChild {
+    process: OwnedHandle,
+    initial_thread: Option<OwnedHandle>,
+    #[cfg(test)]
+    pid: u32,
+    pub(crate) stdout: Option<PipeReader>,
+    pub(crate) stderr: Option<PipeReader>,
+    exit_status: Option<ExitStatus>,
+}
+
+#[cfg(windows)]
+impl WindowsJobChild {
+    #[cfg(test)]
+    pub(crate) fn process_handle(&self) -> windows_sys::Win32::Foundation::HANDLE {
+        self.process.as_raw_handle().cast()
+    }
+
+    #[cfg(test)]
+    pub(crate) fn id(&self) -> u32 {
+        self.pid
+    }
+
+    /// Resumes the single initial thread created with `CREATE_SUSPENDED`.
+    pub(crate) fn resume(&mut self, subject: &str) -> io::Result<()> {
+        use windows_sys::Win32::System::Threading::ResumeThread;
+
+        let thread = self.initial_thread.take().ok_or_else(|| {
+            io::Error::other(format!(
+                "{subject} child initial thread was already resumed or unavailable"
+            ))
+        })?;
+        let previous_suspend_count = unsafe { ResumeThread(thread.as_raw_handle().cast()) };
+        if previous_suspend_count == u32::MAX {
+            return Err(io::Error::last_os_error());
+        }
+        if previous_suspend_count != 1 {
+            return Err(io::Error::other(format!(
+                "{subject} child had unexpected suspend count {previous_suspend_count}"
+            )));
+        }
+        Ok(())
+    }
+
+    pub(crate) fn try_wait(&mut self) -> io::Result<Option<ExitStatus>> {
+        use windows_sys::Win32::Foundation::{WAIT_OBJECT_0, WAIT_TIMEOUT};
+        use windows_sys::Win32::System::Threading::{GetExitCodeProcess, WaitForSingleObject};
+
+        if let Some(status) = self.exit_status {
+            return Ok(Some(status));
+        }
+        let wait = unsafe { WaitForSingleObject(self.process.as_raw_handle().cast(), 0) };
+        if wait == WAIT_TIMEOUT {
+            return Ok(None);
+        }
+        if wait != WAIT_OBJECT_0 {
+            return Err(io::Error::last_os_error());
+        }
+        let mut code = 0u32;
+        if unsafe { GetExitCodeProcess(self.process.as_raw_handle().cast(), &mut code) } == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        let status = ExitStatus::from_raw(code);
+        self.exit_status = Some(status);
+        Ok(Some(status))
+    }
+
+    pub(crate) fn wait(&mut self) -> io::Result<ExitStatus> {
+        use windows_sys::Win32::Foundation::WAIT_OBJECT_0;
+        use windows_sys::Win32::System::Threading::{
+            GetExitCodeProcess, INFINITE, WaitForSingleObject,
+        };
+
+        if let Some(status) = self.exit_status {
+            return Ok(status);
+        }
+        let wait = unsafe { WaitForSingleObject(self.process.as_raw_handle().cast(), INFINITE) };
+        if wait != WAIT_OBJECT_0 {
+            return Err(io::Error::last_os_error());
+        }
+        let mut code = 0u32;
+        if unsafe { GetExitCodeProcess(self.process.as_raw_handle().cast(), &mut code) } == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        let status = ExitStatus::from_raw(code);
+        self.exit_status = Some(status);
+        Ok(status)
+    }
+
+    pub(crate) fn kill(&mut self) -> io::Result<()> {
+        use windows_sys::Win32::System::Threading::TerminateProcess;
+
+        if self.exit_status.is_some() {
+            return Ok(());
+        }
+        if unsafe { TerminateProcess(self.process.as_raw_handle().cast(), 1) } == 0 {
+            if self.try_wait()?.is_some() {
+                return Ok(());
+            }
+            return Err(io::Error::last_os_error());
+        }
+        Ok(())
+    }
+}
+
+/// Creates an anonymous Windows Job Object configured with
+/// `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`.
+#[cfg(windows)]
+pub(crate) fn create_kill_on_close_job() -> io::Result<OwnedHandle> {
+    use windows_sys::Win32::System::JobObjects::{
+        CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE, JOBOBJECT_EXTENDED_LIMIT_INFORMATION,
+        JobObjectExtendedLimitInformation, SetInformationJobObject,
+    };
+
+    let raw_job = unsafe { CreateJobObjectW(std::ptr::null(), std::ptr::null()) };
+    if raw_job.is_null() {
+        return Err(io::Error::last_os_error());
+    }
+    let job = unsafe { OwnedHandle::from_raw_handle(raw_job.cast()) };
+    let mut limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
+    limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+    let configured = unsafe {
+        SetInformationJobObject(
+            job.as_raw_handle().cast(),
+            JobObjectExtendedLimitInformation,
+            std::ptr::addr_of!(limits).cast(),
+            std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+        )
+    };
+    if configured == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(job)
+}
+
+#[cfg(windows)]
+struct ProcThreadAttributeList {
+    _storage: Vec<usize>,
+    ptr: windows_sys::Win32::System::Threading::LPPROC_THREAD_ATTRIBUTE_LIST,
+}
+
+#[cfg(windows)]
+impl ProcThreadAttributeList {
+    fn new(attribute_count: u32) -> io::Result<Self> {
+        use windows_sys::Win32::Foundation::ERROR_INSUFFICIENT_BUFFER;
+        use windows_sys::Win32::System::Threading::InitializeProcThreadAttributeList;
+
+        let mut required_bytes = 0usize;
+        let query = unsafe {
+            InitializeProcThreadAttributeList(
+                std::ptr::null_mut(),
+                attribute_count,
+                0,
+                &mut required_bytes,
+            )
+        };
+        if query == 0 {
+            let error = io::Error::last_os_error();
+            if error.raw_os_error() != Some(ERROR_INSUFFICIENT_BUFFER as i32) {
+                return Err(error);
+            }
+        }
+        if required_bytes == 0 {
+            return Err(io::Error::other(
+                "InitializeProcThreadAttributeList returned an empty attribute list size",
+            ));
+        }
+        let word_count = required_bytes.div_ceil(std::mem::size_of::<usize>()).max(1);
+        let mut storage = vec![0usize; word_count];
+        let ptr = storage.as_mut_ptr().cast();
+        let initialized = unsafe {
+            InitializeProcThreadAttributeList(ptr, attribute_count, 0, &mut required_bytes)
+        };
+        if initialized == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(Self {
+            _storage: storage,
+            ptr,
+        })
+    }
+
+    unsafe fn update(
+        &mut self,
+        attribute: usize,
+        value: *const core::ffi::c_void,
+        size: usize,
+    ) -> io::Result<()> {
+        use windows_sys::Win32::System::Threading::UpdateProcThreadAttribute;
+
+        let updated = unsafe {
+            UpdateProcThreadAttribute(
+                self.ptr,
+                0,
+                attribute,
+                value,
+                size,
+                std::ptr::null_mut(),
+                std::ptr::null(),
+            )
+        };
+        if updated == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        Ok(())
+    }
+}
+
+#[cfg(windows)]
+impl Drop for ProcThreadAttributeList {
+    fn drop(&mut self) {
+        use windows_sys::Win32::System::Threading::DeleteProcThreadAttributeList;
+
+        unsafe {
+            DeleteProcThreadAttributeList(self.ptr);
+        }
+    }
+}
+
+#[cfg(windows)]
+fn open_inheritable_nul(access: u32) -> io::Result<OwnedHandle> {
+    use windows_sys::Win32::Foundation::{INVALID_HANDLE_VALUE, TRUE};
+    use windows_sys::Win32::Security::SECURITY_ATTRIBUTES;
+    use windows_sys::Win32::Storage::FileSystem::{
+        CreateFileW, FILE_ATTRIBUTE_NORMAL, FILE_SHARE_READ, FILE_SHARE_WRITE, OPEN_EXISTING,
+    };
+
+    let nul_name: [u16; 4] = [u16::from(b'N'), u16::from(b'U'), u16::from(b'L'), 0];
+    let security = SECURITY_ATTRIBUTES {
+        nLength: std::mem::size_of::<SECURITY_ATTRIBUTES>() as u32,
+        lpSecurityDescriptor: std::ptr::null_mut(),
+        bInheritHandle: TRUE,
+    };
+    let raw = unsafe {
+        CreateFileW(
+            nul_name.as_ptr(),
+            access,
+            FILE_SHARE_READ | FILE_SHARE_WRITE,
+            &security,
+            OPEN_EXISTING,
+            FILE_ATTRIBUTE_NORMAL,
+            std::ptr::null_mut(),
+        )
+    };
+    if raw == INVALID_HANDLE_VALUE {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(unsafe { OwnedHandle::from_raw_handle(raw.cast()) })
+}
+
+#[cfg(windows)]
+fn duplicate_as_inheritable(file: &File) -> io::Result<OwnedHandle> {
+    use windows_sys::Win32::Foundation::{DUPLICATE_SAME_ACCESS, DuplicateHandle, HANDLE, TRUE};
+    use windows_sys::Win32::System::Threading::GetCurrentProcess;
+
+    let current = unsafe { GetCurrentProcess() };
+    let mut duplicated: HANDLE = std::ptr::null_mut();
+    let ok = unsafe {
+        DuplicateHandle(
+            current,
+            file.as_raw_handle().cast(),
+            current,
+            &mut duplicated,
+            0,
+            TRUE,
+            DUPLICATE_SAME_ACCESS,
+        )
+    };
+    if ok == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(unsafe { OwnedHandle::from_raw_handle(duplicated.cast()) })
+}
+
+#[cfg(windows)]
+fn create_inheritable_output_pipe() -> io::Result<(PipeReader, OwnedHandle)> {
+    use windows_sys::Win32::Foundation::{HANDLE_FLAG_INHERIT, SetHandleInformation};
+
+    let (reader, writer) = io::pipe()?;
+    let writer_handle: OwnedHandle = writer.into();
+    let ok = unsafe {
+        SetHandleInformation(
+            writer_handle.as_raw_handle().cast(),
+            HANDLE_FLAG_INHERIT,
+            HANDLE_FLAG_INHERIT,
+        )
+    };
+    if ok == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok((reader, writer_handle))
+}
+
+/// Spawns a child process on Windows suspended and atomically assigned to
+/// `job` via `CreateProcessW` + `PROC_THREAD_ATTRIBUTE_JOB_LIST`, inheriting
+/// only the three explicitly prepared standard I/O handles via
+/// `PROC_THREAD_ATTRIBUTE_HANDLE_LIST`.
+#[cfg(windows)]
+pub(crate) fn spawn_suspended_in_job(
+    spec: WindowsJobSpawnSpec<'_>,
+    job: windows_sys::Win32::Foundation::HANDLE,
+) -> io::Result<WindowsJobChild> {
+    use windows_sys::Win32::Foundation::{GENERIC_READ, GENERIC_WRITE, HANDLE, TRUE};
+    use windows_sys::Win32::System::Threading::{
+        CREATE_NO_WINDOW, CREATE_SUSPENDED, CREATE_UNICODE_ENVIRONMENT, CreateProcessW,
+        EXTENDED_STARTUPINFO_PRESENT, PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
+        PROC_THREAD_ATTRIBUTE_JOB_LIST, PROCESS_INFORMATION, STARTF_USESTDHANDLES, STARTUPINFOEXW,
+    };
+
+    let app_name = if should_pass_application_name(spec.program) {
+        Some(encode_windows_wide(spec.program, "command program")?)
+    } else {
+        None
+    };
+    let mut command_line = encode_windows_command_line(spec.program, spec.args)?;
+    let env_block = match spec.environment {
+        Some(entries) => Some(encode_windows_environment_block(entries)?),
+        None => None,
+    };
+    let cwd_wide = match spec.current_dir {
+        Some(dir) => Some(encode_windows_wide(dir.as_os_str(), "working directory")?),
+        None => None,
+    };
+
+    let stdin_child = match spec.stdin {
+        Some(ref file) => duplicate_as_inheritable(file)?,
+        None => open_inheritable_nul(GENERIC_READ)?,
+    };
+    let (stdout_read, stdout_child) = if spec.pipe_stdout {
+        let (reader, writer) = create_inheritable_output_pipe()?;
+        (Some(reader), writer)
+    } else {
+        (None, open_inheritable_nul(GENERIC_WRITE)?)
+    };
+    let (stderr_read, stderr_child) = if spec.pipe_stderr {
+        let (reader, writer) = create_inheritable_output_pipe()?;
+        (Some(reader), writer)
+    } else {
+        (None, open_inheritable_nul(GENERIC_WRITE)?)
+    };
+
+    // Keep attribute values pinned on the stack until DeleteProcThreadAttributeList runs.
+    let job_handle: HANDLE = job;
+    let inherit_handles: [HANDLE; 3] = [
+        stdin_child.as_raw_handle().cast(),
+        stdout_child.as_raw_handle().cast(),
+        stderr_child.as_raw_handle().cast(),
+    ];
+
+    let mut attr_list = ProcThreadAttributeList::new(2)?;
+    unsafe {
+        attr_list.update(
+            PROC_THREAD_ATTRIBUTE_JOB_LIST as usize,
+            std::ptr::addr_of!(job_handle).cast(),
+            std::mem::size_of::<HANDLE>(),
+        )?;
+        attr_list.update(
+            PROC_THREAD_ATTRIBUTE_HANDLE_LIST as usize,
+            inherit_handles.as_ptr().cast(),
+            std::mem::size_of_val(&inherit_handles),
+        )?;
+    }
+
+    let mut startup_info = STARTUPINFOEXW::default();
+    startup_info.StartupInfo.cb = std::mem::size_of::<STARTUPINFOEXW>() as u32;
+    startup_info.StartupInfo.dwFlags = STARTF_USESTDHANDLES;
+    startup_info.StartupInfo.hStdInput = inherit_handles[0];
+    startup_info.StartupInfo.hStdOutput = inherit_handles[1];
+    startup_info.StartupInfo.hStdError = inherit_handles[2];
+    startup_info.lpAttributeList = attr_list.ptr;
+
+    let mut creation_flags = CREATE_NO_WINDOW | CREATE_SUSPENDED | EXTENDED_STARTUPINFO_PRESENT;
+    if env_block.is_some() {
+        creation_flags |= CREATE_UNICODE_ENVIRONMENT;
+    }
+
+    let mut process_info = PROCESS_INFORMATION::default();
+    let created = unsafe {
+        CreateProcessW(
+            app_name.as_ref().map_or(std::ptr::null(), |v| v.as_ptr()),
+            command_line.as_mut_ptr(),
+            std::ptr::null(),
+            std::ptr::null(),
+            TRUE,
+            creation_flags,
+            env_block
+                .as_ref()
+                .map_or(std::ptr::null(), |v| v.as_ptr().cast()),
+            cwd_wide.as_ref().map_or(std::ptr::null(), |v| v.as_ptr()),
+            std::ptr::addr_of!(startup_info).cast(),
+            &mut process_info,
+        )
+    };
+
+    // Delete the attribute list before job_handle / inherit_handles go out of scope,
+    // and close the parent's copies of child standard I/O handles immediately.
+    drop(attr_list);
+    drop(stdin_child);
+    drop(stdout_child);
+    drop(stderr_child);
+
+    if created == 0 {
+        return Err(io::Error::last_os_error());
+    }
+
+    let process = unsafe { OwnedHandle::from_raw_handle(process_info.hProcess.cast()) };
+    let initial_thread = unsafe { OwnedHandle::from_raw_handle(process_info.hThread.cast()) };
+
+    Ok(WindowsJobChild {
+        process,
+        initial_thread: Some(initial_thread),
+        #[cfg(test)]
+        pid: process_info.dwProcessId,
+        stdout: stdout_read,
+        stderr: stderr_read,
+        exit_status: None,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn decode_utf16(units: &[u16]) -> String {
+        String::from_utf16(units).expect("valid UTF-16")
+    }
+
+    #[test]
+    fn command_line_quotes_spaces_empty_args_quotes_and_backslashes() {
+        let wide = encode_windows_command_line(
+            OsStr::new("C:\\Program Files\\Podman\\podman.exe"),
+            &[
+                OsString::from("run"),
+                OsString::from(""),
+                OsString::from("a b"),
+                OsString::from("say \"hi\""),
+                OsString::from("trail\\"),
+                OsString::from("C:\\dir with space\\"),
+            ],
+        )
+        .expect("encoded command line");
+        assert_eq!(*wide.last().unwrap(), 0);
+        assert_eq!(
+            decode_utf16(&wide[..wide.len() - 1]),
+            "\"C:\\Program Files\\Podman\\podman.exe\" run \"\" \"a b\" \"say \\\"hi\\\"\" trail\\ \"C:\\dir with space\\\\\""
+        );
+    }
+
+    #[test]
+    fn command_line_rejects_nul_and_quoted_program() {
+        let err = encode_windows_command_line(OsStr::new("bad\"exe"), &[])
+            .expect_err("quote in program must fail");
+        assert_eq!(err.kind(), io::ErrorKind::InvalidInput);
+
+        let err = encode_windows_command_line(OsStr::new("cmd.exe"), &[OsString::from("a\0b")])
+            .expect_err("interior NUL in arg must fail");
+        assert_eq!(err.kind(), io::ErrorKind::InvalidInput);
+    }
+
+    #[test]
+    fn environment_block_sorts_case_insensitively_and_deduplicates() {
+        let block = encode_windows_environment_block(&[
+            (OsString::from("zeta"), OsString::from("1")),
+            (OsString::from("Alpha"), OsString::from("old")),
+            (OsString::from("ALPHA"), OsString::from("new")),
+            (OsString::from("Beta"), OsString::from("2")),
+        ])
+        .expect("encoded environment block");
+        assert_eq!(decode_utf16(&block), "ALPHA=new\0Beta=2\0zeta=1\0\0");
+    }
+
+    #[test]
+    fn empty_environment_block_is_double_nul_terminated() {
+        let block = encode_windows_environment_block(&[]).expect("empty environment block");
+        assert_eq!(block, vec![0, 0]);
+    }
+
+    #[test]
+    fn environment_block_rejects_invalid_keys() {
+        assert!(
+            encode_windows_environment_block(&[(OsString::from(""), OsString::from("v"))]).is_err()
+        );
+        assert!(
+            encode_windows_environment_block(&[(OsString::from("A=B"), OsString::from("v"))])
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn application_name_detection_distinguishes_bare_and_qualified_paths() {
+        assert!(!should_pass_application_name(OsStr::new("cmd.exe")));
+        assert!(!should_pass_application_name(OsStr::new("podman")));
+        assert!(should_pass_application_name(OsStr::new(
+            "C:\\Windows\\System32\\cmd.exe"
+        )));
+        assert!(should_pass_application_name(OsStr::new("./podman.exe")));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_spawn_in_job_attaches_atomically_before_resume() {
+        use windows_sys::Win32::Foundation::BOOL;
+        use windows_sys::Win32::System::JobObjects::IsProcessInJob;
+
+        let job = create_kill_on_close_job().expect("create job");
+        let mut child = spawn_suspended_in_job(
+            WindowsJobSpawnSpec {
+                program: OsStr::new("cmd.exe"),
+                args: &[
+                    OsString::from("/D"),
+                    OsString::from("/C"),
+                    OsString::from("exit 7"),
+                ],
+                environment: None,
+                current_dir: None,
+                stdin: None,
+                pipe_stdout: false,
+                pipe_stderr: false,
+            },
+            job.as_raw_handle().cast(),
+        )
+        .expect("spawn suspended inside job");
+
+        // Prove atomic kernel-time job membership BEFORE resume.
+        let mut in_job: BOOL = 0;
+        let checked = unsafe {
+            IsProcessInJob(
+                child.process_handle(),
+                job.as_raw_handle().cast(),
+                &mut in_job,
+            )
+        };
+        assert_ne!(checked, 0, "IsProcessInJob failed");
+        assert_ne!(
+            in_job, 0,
+            "child must already belong to the job at CreateProcessW return"
+        );
+        assert!(child.id() > 0, "child must have a valid Windows PID");
+        assert!(
+            child.try_wait().expect("try_wait").is_none(),
+            "child must remain suspended"
+        );
+
+        child
+            .resume("windows_job_spawn test")
+            .expect("resume child");
+        let status = child.wait().expect("wait for child");
+        assert_eq!(status.code(), Some(7));
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_spawn_in_job_kills_suspended_child_when_job_closes_before_resume() {
+        use std::time::{Duration, Instant};
+
+        let job = create_kill_on_close_job().expect("create job");
+        let mut child = spawn_suspended_in_job(
+            WindowsJobSpawnSpec {
+                program: OsStr::new("cmd.exe"),
+                args: &[
+                    OsString::from("/D"),
+                    OsString::from("/C"),
+                    OsString::from("exit 0"),
+                ],
+                environment: None,
+                current_dir: None,
+                stdin: None,
+                pipe_stdout: false,
+                pipe_stderr: false,
+            },
+            job.as_raw_handle().cast(),
+        )
+        .expect("spawn suspended inside job");
+
+        // Dropping the job without ever resuming simulates a parent crash
+        // immediately after CreateProcessW. Because the child was created
+        // inside the job, KILL_ON_JOB_CLOSE must terminate it automatically.
+        drop(job);
+
+        let deadline = Instant::now() + Duration::from_secs(10);
+        loop {
+            if child.try_wait().expect("try_wait").is_some() {
+                break;
+            }
+            assert!(
+                Instant::now() < deadline,
+                "suspended child did not terminate when its job handle closed"
+            );
+            std::thread::sleep(Duration::from_millis(20));
+        }
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_spawn_in_job_pipes_stdout_and_applies_custom_environment() {
+        use std::io::Read;
+
+        let job = create_kill_on_close_job().expect("create job");
+        let mut env = resolve_command_environment(&Command::new("cmd.exe"), false);
+        env.push((
+            OsString::from("AISS_JOB_SPAWN_CHECK"),
+            OsString::from("atomic-ok"),
+        ));
+
+        let mut child = spawn_suspended_in_job(
+            WindowsJobSpawnSpec {
+                program: OsStr::new("cmd.exe"),
+                args: &[
+                    OsString::from("/D"),
+                    OsString::from("/C"),
+                    OsString::from("echo %AISS_JOB_SPAWN_CHECK%"),
+                ],
+                environment: Some(&env),
+                current_dir: None,
+                stdin: None,
+                pipe_stdout: true,
+                pipe_stderr: true,
+            },
+            job.as_raw_handle().cast(),
+        )
+        .expect("spawn suspended inside job");
+
+        child
+            .resume("windows_job_spawn env test")
+            .expect("resume child");
+        let mut out = String::new();
+        child
+            .stdout
+            .take()
+            .expect("stdout pipe")
+            .read_to_string(&mut out)
+            .expect("read stdout");
+        let status = child.wait().expect("wait");
+        assert!(status.success());
+        assert_eq!(out.trim(), "atomic-ok");
+    }
+}
