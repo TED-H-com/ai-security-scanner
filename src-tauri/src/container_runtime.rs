@@ -2216,7 +2216,7 @@ fn bounded_command_output_until(
     bounded_command_output_with_options(command, false, None, maximum, deadline, &|| false)
 }
 
-#[cfg(test)]
+#[cfg(all(test, unix))]
 fn bounded_command_output_with_cancellation(
     command: &mut Command,
     maximum: u64,
