@@ -16,6 +16,18 @@ Installer checks did not cover a human beginner’s first run or the separate Wi
 
 [Skill preview 2](release/skill-v0.8.0-preview.2.md) checks approved local folders with Gitleaks only, on Linux x86_64 and Windows x64. Windows is an early preview: the hosted Windows scan used a core built from source, and a scan with the downloaded core is not verified yet. Earlier releases keep their original files and observations.
 
+## Check a Windows NSIS recovery source
+
+From a trusted checkout matching the installed version, put the original Windows x64 NSIS installer and its adjacent `.exe.sig` file in one directory. With Node.js and the Rust toolchain available, run this command from the repository root, replacing the example directory.
+
+```sh
+node scripts/release/verify-nsis-recovery.mjs ./recovery-files
+```
+
+The check uses the checkout’s stable publication record, exact file sizes and SHA-256 hashes, and the updater key embedded in the desktop configuration. It requires a qualified NSIS package and verifies a private copy of the checked bytes. Missing records, MSI files alone, and mismatched versions cannot pass. A successful check reports the installer digest. It covers only that snapshot and grants no permission to execute a file at the same path later.
+
+This maintenance command does not start an installer or change an installation. The updater signature is separate from Windows Authenticode. Desktop recovery still uses the existing verified cache.
+
 ## Release identity
 
 Every `latest.json` payload URL must use `https://github.com/teddashh/ai-security-scanner/releases/download/v<version>/<file>` to support installations up to and including 0.5.1. GitHub redirects this legacy path to the current repository. The old repository `teddashh/ai-security-scanner` must never be recreated.

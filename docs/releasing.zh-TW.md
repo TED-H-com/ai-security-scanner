@@ -16,6 +16,18 @@
 
 [技能預覽版 2](release/skill-v0.8.0-preview.2.md) 僅供 Linux x86_64 和 Windows x64 使用者透過 Gitleaks 檢查已核准的本機資料夾。Windows 仍屬早期預覽版：GitHub 代管的 Windows 掃描使用從原始碼建置的核心，尚未驗證使用下載的核心在 Windows 上掃描。歷史發布檔案與觀察紀錄維持原樣。
 
+## 驗證 Windows NSIS 復原來源
+
+使用與已安裝版本相符、來源可信的程式碼，將原始 Windows x64 NSIS 安裝檔與同名的 `.exe.sig` 簽章檔放在同一個目錄。準備好 Node.js 和 Rust 工具鏈後，在儲存庫根目錄執行下列指令，並換成實際目錄。
+
+```sh
+node scripts/release/verify-nsis-recovery.mjs ./recovery-files
+```
+
+工具會核對該版正式發布紀錄、NSIS 驗收結果、檔案大小與 SHA-256，再用桌面版設定內的更新公鑰驗證已核對內容的私有副本。缺少發布紀錄、只有 MSI 或版本不符時，驗證會失敗。成功時會顯示安裝檔雜湊，結果只適用於當次讀取的內容，不能用來核准日後執行相同路徑的檔案。
+
+這個維護指令不會啟動安裝程式或變更已安裝的內容。更新簽章與 Windows Authenticode 是兩種不同的驗證。桌面版仍使用既有的已驗證快取進行復原。
+
 ## 版本身分
 
 每個 `latest.json` 更新檔案 URL 都必須使用 `https://github.com/teddashh/ai-security-scanner/releases/download/v<version>/<file>`，以支援 0.5.1 和更早的版本。GitHub 會將此舊路徑重新導向目前的儲存庫。絕不可重新建立 `teddashh/ai-security-scanner`。
