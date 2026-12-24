@@ -6820,8 +6820,8 @@ esac\n",
     #[test]
     fn windows_runtime_command_stays_suspended_until_its_job_owns_it() {
         use std::os::windows::io::AsRawHandle;
-        use windows_sys::Win32::Foundation::BOOL;
         use windows_sys::Win32::System::JobObjects::IsProcessInJob;
+        use windows_sys::core::BOOL;
 
         let mut command = Command::new("cmd.exe");
         command.args(["/D", "/C", "exit 7"]);

@@ -761,8 +761,8 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn windows_spawn_in_job_attaches_atomically_before_resume() {
-        use windows_sys::Win32::Foundation::BOOL;
         use windows_sys::Win32::System::JobObjects::IsProcessInJob;
+        use windows_sys::core::BOOL;
 
         let job = create_kill_on_close_job().expect("create job");
         let mut child = spawn_suspended_in_job(
