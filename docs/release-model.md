@@ -2,24 +2,24 @@
 
 [繁體中文](release-model.zh-TW.md) · [Documentation](README.md)
 
-**Start with desktop v0.8.0**, the stable release for Linux, macOS and Windows. To check an approved local folder for secrets with Gitleaks, you can opt into [skill preview 2](release/skill-v0.8.0-preview.2.md) in Codex or Claude Code. It runs on Linux x86_64 and is an early preview on Windows x64. Use the desktop for macOS and all other checks.
+**Start with desktop v0.8.1**, the stable release for Linux, macOS and Windows. To check an approved local folder for secrets with Gitleaks, you can opt into [skill preview 2](release/skill-v0.8.0-preview.2.md) in Codex or Claude Code. It runs on Linux x86_64 and is an early preview on Windows x64. Use the desktop for macOS and all other checks.
 
 ## Available today
 
 | Delivery | Availability | What users get |
 | --- | --- | --- |
-| Desktop | [v0.8.0 stable](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.0), GitHub Latest since December 23, 2026 at 09:16 UTC | Windows x64 MSI and NSIS installers, universal macOS DMG and Linux x86_64 `.deb`. |
+| Desktop | [v0.8.1 stable](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.1), GitHub Latest since December 24, 2026 at 00:52 UTC | Windows x64 MSI and NSIS installers, universal macOS DMG and Linux x86_64 `.deb`. |
 | Repository operator skill | [Instructions are public](https://github.com/TED-H-com/ai-security-scanner/blob/main/.codex/skills/ai-security-scanner/SKILL.md), with a matching Claude Code copy | Helps install and operate the desktop, inspect results and export reports. This is a published repository skill. |
 | Skill preview | [v0.8.0 preview 2](release/skill-v0.8.0-preview.2.md), GitHub prerelease, December 23, 2026 | Run Gitleaks on an approved folder using the pinned v0.8.0 core and export the shared report. |
 | Plugin directory listing | Not established by the repository publication | A separate distribution channel; do not describe the repository skill as a listed or reviewed plugin without a listing. |
 
-See the [v0.8.0 delivery record](release/v0.8.0.md) for the exact source, files and verification. Windows installers are not code-signed. The macOS app is not notarized. AppImage and RPM are unavailable. The current and legacy update manifests both point to v0.8.0. Signed update files are available for macOS and Windows NSIS.
+See the [v0.8.1 delivery record](release/v0.8.1.md) for the exact source, files and verification. Windows installers are not code-signed. The macOS app is not notarized. AppImage and RPM are unavailable. The current and legacy update manifests both point to v0.8.1. Signed update files are available for macOS and Windows NSIS.
 
 Preview 2 supersedes [preview 1](release/skill-v0.8.0-preview.1.md), released December 22, 2026 with the v0.7.1 core. Some checks are not verified yet, including a Windows scan with the downloaded core (the hosted Windows scan used a core built from source) and scanning on a real Mac. The [v0.8.0 delivery record](release/v0.8.0.md) and the [preview 2 record](release/skill-v0.8.0-preview.2.md#verification-scope) list every open check. Publishing source and a downloadable core does not establish support for the full beginner workflow.
 
 ## Preview features
 
-Desktop v0.8.0 is the stable product. Preview routes are opt-in, run outside the desktop app and are labeled Preview in CLI help.
+Desktop v0.8.1 is the stable product. Preview routes are opt-in, run outside the desktop app and are labeled Preview in CLI help.
 
 | Preview route | Where it runs | How it stays separate from the desktop |
 | --- | --- | --- |
@@ -65,7 +65,7 @@ Before calling the complete new skill path stable:
    and change notes, then synchronize the canonical skill, both host copies,
    documentation and website before changing the default.
 
-These outcomes guide readiness. There is no target test count. A narrower preview can ship before all platforms are ready. The owner selects the release scope, version and date. **Desktop v0.8.0 is stable.** The full skill workflow remains in development. Older release tags and updater files retain their original identities.
+These outcomes guide readiness. There is no target test count. A narrower preview can ship before all platforms are ready. The owner selects the release scope, version and date. **Desktop v0.8.1 is stable.** The full skill workflow remains in development. Older release tags and updater files retain their original identities.
 
 ## Recording the next delivery
 

@@ -4,7 +4,7 @@
 
 _Updated 2026-12-23._
 
-**Start with desktop v0.8.0, the stable release for Linux, macOS and Windows.** On Linux x86_64 or Windows x64, you can also use [skill preview 2](release/skill-v0.8.0-preview.2.md) with a supported local coding assistant to check a local folder you approve for secrets with Gitleaks. Windows x64 is an early preview; a scan with the downloaded core is not verified yet. Use desktop for macOS and all other checks.
+**Start with desktop v0.8.1, the stable release for Linux, macOS and Windows.** On Linux x86_64 or Windows x64, you can also use [skill preview 2](release/skill-v0.8.0-preview.2.md) with a supported local coding assistant to check a local folder you approve for secrets with Gitleaks. Windows x64 is an early preview; a scan with the downloaded core is not verified yet. Use desktop for macOS and all other checks.
 
 ## What the v0.8.0 core supports
 
@@ -1105,7 +1105,9 @@ cargo test --locked -p ai-security-scanner --no-default-features --features cli 
 
 ## At a glance
 
-- [v0.8.0 faster startup and consistent scan outcomes](release/v0.8.0.md) is the current stable/latest desktop release for Windows, macOS and Linux. Reports, archives and exports show the same final outcome for a scan. On Windows, cancelling a container runtime command or reaching its timeout stops the whole process tree.
+- [v0.8.1 more reliable cancel on Windows and clear Preview labels](release/v0.8.1.md) is the current stable/latest desktop release for Windows, macOS and Linux.
+
+- [v0.8.0 faster startup and consistent scan outcomes](release/v0.8.0.md) is an earlier stable release. Reports, archives and exports show the same final outcome for a scan. On Windows, cancelling a container runtime command or reaching its timeout stops the whole process tree.
 
 - [v0.7.1 safer scan targets and a Windows scan fix](release/v0.7.1.md) is an earlier stable release. It refuses scan targets that resolvers would read as another address and keeps Windows findings when the data folder path is long.
 

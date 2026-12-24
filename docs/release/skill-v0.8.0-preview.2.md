@@ -1,6 +1,6 @@
 # Skill v0.8.0 preview 2
 
-[Desktop v0.8.0](v0.8.0.md) is the stable release and the default for beginners.
+[Desktop v0.8.1](v0.8.1.md) is the current stable release and the default for beginners.
 
 On Linux x86_64 and Windows x64, you can opt into this preview in Codex or Claude Code. It uses the pinned v0.8.0 core to check a local folder you approve for secrets with Gitleaks. Use desktop for macOS and all other checks.
 

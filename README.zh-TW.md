@@ -6,11 +6,11 @@
 
 檢查你的程式碼、網站與公司系統，把需要注意的安全問題整理成一份報告。你會知道哪裡有問題、為什麼重要，以及接下來可以怎麼做。
 
-**第一次掃描請使用 v0.8.0 桌面正式版，支援 Windows、macOS 和 Linux。** 程式會依選定項目使用合適的安全工具並彙整結果。可以先從一個資料夾或網站開始，也可以一次檢查公司環境中的多個系統。
+**第一次掃描請使用 v0.8.1 桌面正式版，支援 Windows、macOS 和 Linux。** 程式會依選定項目使用合適的安全工具並彙整結果。可以先從一個資料夾或網站開始，也可以一次檢查公司環境中的多個系統。
 
 ## 用桌面版完成第一次掃描
 
-1. [下載 v0.8.0](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.0)，依你的 Windows、macOS 或 Linux 電腦[完成安裝](docs/getting-started.zh-TW.md#安裝)。Windows 安裝檔未簽章，macOS 應用程式未經 Apple 公證，開啟方式見安裝步驟。程式會準備掃描工具，不需要另外安裝 Docker。
+1. [下載 v0.8.1](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.1)，依你的 Windows、macOS 或 Linux 電腦[完成安裝](docs/getting-started.zh-TW.md#安裝)。Windows 安裝檔未簽章，macOS 應用程式未經 Apple 公證，開啟方式見安裝步驟。程式會準備掃描工具，不需要另外安裝 Docker。
 2. 開啟程式，選擇**掃描公司環境**、**檢查網站**或**檢查程式碼或 AI 專案**，加入想檢查的資料夾、網址或內部系統。
 3. 確認畫面列出的目標與檢查內容。確認你有權掃描其中的網站與內部系統，再從應用程式視窗開始掃描。
 4. 掃描結束後，打開**掃描結果**。按**保存或分享報告**，再儲存 **HTML 報告**，就能用瀏覽器閱讀。
@@ -49,7 +49,7 @@
 
 ## 試用 AI 助手預覽版
 
-在 Linux x86_64 或 Windows x64 上，可透過 Codex 或 Claude Code 使用[技能預覽版 2](docs/release/skill-v0.8.0-preview.2.md)，由 Gitleaks 檢查你核准的本機資料夾是否含有密鑰。macOS 和其他檢查請使用 v0.8.0 桌面版。
+在 Linux x86_64 或 Windows x64 上，可透過 Codex 或 Claude Code 使用[技能預覽版 2](docs/release/skill-v0.8.0-preview.2.md)，由 Gitleaks 檢查你核准的本機資料夾是否含有密鑰。macOS 和其他檢查請使用 v0.8.1 桌面版。
 
 準備 Node.js 24 和 Git。將掃描器與待檢查的專案分開存放。確認 HEAD 與[發布說明](https://github.com/TED-H-com/ai-security-scanner/releases/tag/skill-v0.8.0-preview.2)中的完整提交碼一致，再以該碼取代 `FULL_COMMIT`，並將 `PRIVATE_CACHE` 換成兩個專案以外的私人目錄。
 
@@ -162,9 +162,9 @@ node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMI
 
 </details>
 
-## v0.8.0 更新
+## v0.8.1 更新
 
-桌面版開啟更快，已保存的報告、封存與匯出檔都會顯示一致的掃描最終結果。在 Windows 上，容器執行環境指令逾時或取消時會停止整個程序樹。詳見 [v0.8.0 發布說明](docs/release/v0.8.0.md#繁體中文)。
+在 Windows 上，若在指令啟動過程中取消掃描或設定步驟，程式現在會在指令開始執行前再檢查一次，並在那裡停止它。桌面版與命令列說明現在都會清楚標示[預覽功能](docs/release-model.zh-TW.md#預覽功能)。詳見 [v0.8.1 發布說明](docs/release/v0.8.1.md#繁體中文)與[前一版 v0.8.0 的說明](docs/release/v0.8.0.md#繁體中文)。
 
 更早版本的變更請見[發布紀錄](docs/release/README.zh-TW.md)。
 

@@ -147,12 +147,17 @@ test('desktop, assistant preview and frozen reports keep distinct versions in ev
   const home = await page('index.html');
   const samples = await page('sample-reports.html');
   const doc = home.window.document;
-  const desktop = doc.querySelector<HTMLAnchorElement>('.hero a.button-primary')!;
+  const downloads = doc.querySelectorAll<HTMLAnchorElement>('.hero a.button-primary, .cta-panel a.button-primary');
   const preview = doc.querySelector<HTMLAnchorElement>('#skill-development a.button-primary')!;
-  assert.ok(desktop.href.endsWith('/releases/tag/v0.8.0'));
+  assert.equal(downloads.length, 2);
+  for (const desktop of downloads) {
+    assert.ok(desktop.href.endsWith('/releases/tag/v0.8.1'));
+    for (const locale of ['en', 'zh', 'ja']) {
+      assert.ok(desktop.querySelector('.lang-' + locale)!.textContent.includes('v0.8.1'));
+    }
+  }
   assert.ok(preview.href.endsWith('/releases/tag/skill-v0.8.0-preview.2'));
   for (const locale of ['en', 'zh', 'ja']) {
-    assert.ok(desktop.querySelector('.lang-' + locale)!.textContent.includes('v0.8.0'));
     assert.match(doc.querySelector('#skill-development h3 .lang-' + locale)!.textContent, /v0\.8\.0 .*2$/u);
     assert.ok(samples.window.document.querySelector('.showcase-lead .lang-' + locale)!.textContent.includes('v0.7.1'));
   }

@@ -264,9 +264,12 @@ test("beginner documentation leads with the three scan paths and one report", as
   const english = await load("README.md");
   const chinese = await load("README.zh-TW.md");
   for (const readme of [english, chinese, await load("README.ja.md")]) {
-    const desktop = readme.indexOf("/releases/tag/v0.8.0)");
+    const desktop = readme.indexOf("https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.1)");
     const preview = readme.indexOf("docs/release/skill-v0.8.0-preview.2.md");
     assert.ok(desktop >= 0 && desktop < preview, "Lead with the stable desktop download");
+    assert.match(readme.slice(0, desktop), /desktop v0\.8\.1|v0\.8\.1 桌面正式版|デスクトップ安定版 v0\.8\.1/u);
+    assert.ok(readme.includes("](docs/release/v0.8.1.md"));
+    assert.match(readme, /docs\/release-model(?:\.md#preview-features|\.zh-TW\.md#預覽功能)\)/u);
     assert.ok(readme.includes("git clone --branch skill-v0.8.0-preview.2 "));
   }
   const website = await load("docs/index.html");

@@ -6,11 +6,11 @@
 
 Find security problems in your code, websites and company systems. Get one report that explains what needs attention, why it matters and what to do next.
 
-**Start with desktop v0.8.0, the stable release for Windows, macOS and Linux.** The app selects suitable security tools and combines their results. Start with one folder or website, or check several parts of your IT environment at once.
+**Start with desktop v0.8.1, the stable release for Windows, macOS and Linux.** The app selects suitable security tools and combines their results. Start with one folder or website, or check several parts of your IT environment at once.
 
 ## Run your first scan in the desktop app
 
-1. [Download v0.8.0](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.0) for Windows, macOS or Linux and [follow the install steps](docs/getting-started.md#install). The Windows installer is unsigned and the macOS app is not notarized; the install steps show how to open them. The app prepares its scanning tools; you do not need to install Docker.
+1. [Download v0.8.1](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.1) for Windows, macOS or Linux and [follow the install steps](docs/getting-started.md#install). The Windows installer is unsigned and the macOS app is not notarized; the install steps show how to open them. The app prepares its scanning tools; you do not need to install Docker.
 2. Open the app and choose **Scan my environment**, **Check a website**, or **Check code or an AI project**. Add the folders, URLs or internal systems you want to check.
 3. Review the listed targets and checks. Confirm that you may scan any network targets, then start the scan in the app window.
 4. When the scan ends, open **Results**. Choose **Save or share report**, then **Save HTML report** to save a report you can open in a browser.
@@ -49,7 +49,7 @@ For a real scan, see [a project fixed and checked again](https://ted-h-com.githu
 
 ## Try the assistant preview
 
-With Codex or Claude Code, use [skill preview 2](docs/release/skill-v0.8.0-preview.2.md) to check an approved local folder for secrets with Gitleaks on Linux x86_64 or Windows x64. Use desktop v0.8.0 for macOS and all other checks.
+With Codex or Claude Code, use [skill preview 2](docs/release/skill-v0.8.0-preview.2.md) to check an approved local folder for secrets with Gitleaks on Linux x86_64 or Windows x64. Use desktop v0.8.1 for macOS and all other checks.
 
 With Node.js 24 and Git, clone the scanner separately from the project you want to check. Compare HEAD with the full commit in the [release notes](https://github.com/TED-H-com/ai-security-scanner/releases/tag/skill-v0.8.0-preview.2). Use that value for `FULL_COMMIT` and a private directory outside both projects for `PRIVATE_CACHE`.
 
@@ -162,9 +162,9 @@ Tools still under evaluation are tracked separately and are not available for sc
 
 </details>
 
-## What's new in v0.8.0
+## What's new in v0.8.1
 
-The app opens faster and shows the same final scan outcome in saved reports, archives and exports. On Windows, cancelling a container runtime command or reaching its timeout stops the whole process tree. See the [v0.8.0 release notes](docs/release/v0.8.0.md).
+On Windows, if you cancel a scan or setup step while a command is starting, the app now checks once more right before the command runs and stops it there. The desktop app and CLI help now clearly mark [Preview features](docs/release-model.md#preview-features). See the [v0.8.1 release notes](docs/release/v0.8.1.md) and the [v0.8.0 notes](docs/release/v0.8.0.md).
 
 Changes in earlier versions are in the [release records](docs/release/README.md).
 

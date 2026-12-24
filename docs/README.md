@@ -2,13 +2,13 @@
 
 [Project website](https://ted-h-com.github.io/ai-security-scanner/) · [繁體中文](README.zh-TW.md)
 
-**Start with desktop v0.8.0, the stable release for Linux, macOS and Windows.** On Linux x86_64 or Windows x64, you can also use [skill preview 2](release/skill-v0.8.0-preview.2.md) in Codex or Claude Code to check a local folder you approve for secrets with Gitleaks. Use desktop for macOS and all other checks.
+**Start with desktop v0.8.1, the stable release for Linux, macOS and Windows.** On Linux x86_64 or Windows x64, you can also use [skill preview 2](release/skill-v0.8.0-preview.2.md) in Codex or Claude Code to check a local folder you approve for secrets with Gitleaks. Use desktop for macOS and all other checks.
 
 ## Start here
 
-- [Download desktop v0.8.0](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.0): the release page with the Windows, macOS and Linux installers.
-- [Getting started](getting-started.md): install the v0.8.0 desktop app for Linux, macOS, or Windows and complete the first scan.
-- [v0.8.0 release notes](release/v0.8.0.md): desktop changes and platform limits.
+- [Download desktop v0.8.1](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.1): the release page with the Windows, macOS and Linux installers.
+- [Getting started](getting-started.md): install the v0.8.1 desktop app for Linux, macOS, or Windows and complete the first scan.
+- [v0.8.1 release notes](release/v0.8.1.md): desktop changes and platform limits.
 
 ## Use the product
 

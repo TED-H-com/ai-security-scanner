@@ -4,7 +4,7 @@
 
 更新：2026-12-23。
 
-**第一次掃描請使用 v0.8.0 桌面正式版。** 在 Linux x86_64 或 Windows x64 上，也可透過支援的本機程式助手使用[技能預覽版 2](release/skill-v0.8.0-preview.2.md)，由 Gitleaks 檢查你核准的本機資料夾是否含有密鑰。Windows x64 仍屬早期預覽版，尚未驗證以下載的核心執行掃描。macOS 和其他檢查請使用桌面版。
+**第一次掃描請使用 v0.8.1 桌面正式版。** 在 Linux x86_64 或 Windows x64 上，也可透過支援的本機程式助手使用[技能預覽版 2](release/skill-v0.8.0-preview.2.md)，由 Gitleaks 檢查你核准的本機資料夾是否含有密鑰。Windows x64 仍屬早期預覽版，尚未驗證以下載的核心執行掃描。macOS 和其他檢查請使用桌面版。
 
 ## v0.8.0 核心支援的功能
 
@@ -549,7 +549,9 @@ Linux 通過 2,153 項 Rust 測試：1,611 項核心單元、74 項 CLI 單元�
 
 ## 現況
 
-- [v0.8.0 更快啟動與一致的掃描結果](release/v0.8.0.md#繁體中文)為目前 Windows、macOS 與 Linux 的桌面 stable／latest。報告、封存與匯出檔會顯示一致的掃描最終結果。Windows 上的容器執行環境指令逾時或取消時會停止整個程序樹。
+- [v0.8.1 Windows 取消更可靠，清楚標示預覽功能](release/v0.8.1.md#繁體中文)為目前 Windows、macOS 與 Linux 的桌面正式版。
+
+- [v0.8.0 更快啟動與一致的掃描結果](release/v0.8.0.md#繁體中文)為較早的正式版。報告、封存與匯出檔會顯示一致的掃描最終結果。Windows 上的容器執行環境指令逾時或取消時會停止整個程序樹。
 
 - [v0.7.1 更安全的掃描目標與 Windows 掃描修正](release/v0.7.1.md#繁體中文)為較早的正式版。拒絕會被解析成其他位址的掃描目標，並修正 Windows 資料資料夾路徑較長時遺失發現的問題。
 
@@ -592,7 +594,7 @@ Linux 通過 2,153 項 Rust 測試：1,611 項核心單元、74 項 CLI 單元�
 ## 維護入口
 
 - [引擎參考](engines/README.zh-TW.md)與[全部映像檔建置更新筆記](engines/image-build-index.md)
-- [發布流程](releasing.zh-TW.md)與[本版發布紀錄](release/v0.8.0.md#繁體中文)
+- [發布流程](releasing.zh-TW.md)與[本版發布紀錄](release/v0.8.1.md#繁體中文)
 - [產品檢視紀錄](product-audit.md)與[掃描範圍](scanning-scope.zh-TW.md)
 
 掃描只使用明確授權範圍；憑證不透過聊天或指令參數傳遞。版本、發布、簽章與包裝由產品負責人決定。

@@ -2,7 +2,7 @@
 
 [繁體中文](getting-started.zh-TW.md) · [Documentation](README.md)
 
-**Start with desktop v0.8.0**, the stable release for Linux, macOS and Windows. To check an approved local folder for secrets with Gitleaks, you can opt into [skill preview 2](release/skill-v0.8.0-preview.2.md) in Codex or Claude Code. It runs on Linux x86_64 and is an early preview on Windows x64. Use the desktop for macOS and all other checks.
+**Start with desktop v0.8.1**, the stable release for Linux, macOS and Windows. To check an approved local folder for secrets with Gitleaks, you can opt into [skill preview 2](release/skill-v0.8.0-preview.2.md) in Codex or Claude Code. It runs on Linux x86_64 and is an early preview on Windows x64. Use the desktop for macOS and all other checks.
 
 ## From New scan to an HTML report
 
@@ -34,17 +34,17 @@ When an AWS or Microsoft 365 read-only connection expires, Results offers **Reco
 
 ## Install
 
-Download the **v0.8.0 stable release** for your computer from the [release page](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.0):
+Download the **v0.8.1 stable release** for your computer from the [release page](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.1):
 
 | Computer | Installer | First launch |
 | --- | --- | --- |
-| macOS, Apple silicon or Intel | [ai-security-scanner_0.8.0_universal.dmg](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.0/ai-security-scanner_0.8.0_universal.dmg) | Drag the app into **Applications**. It is not notarized, so run `xattr -dr com.apple.quarantine /Applications/ai-security-scanner.app` once in Terminal before opening it. |
-| Windows x86-64 | [MSI](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.0/ai-security-scanner_0.8.0_x64_en-US.msi) or [NSIS](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.0/ai-security-scanner_0.8.0_x64-setup.exe) | Neither installer is code-signed. If SmartScreen warns, select **More info → Run anyway**. If Windows asks to install or update Windows Subsystem for Linux (WSL), allow it. |
-| Debian or Ubuntu x86-64 | [ai-security-scanner_0.8.0_amd64.deb](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.0/ai-security-scanner_0.8.0_amd64.deb) | Install with `sudo apt install ./ai-security-scanner_0.8.0_amd64.deb`. |
+| macOS, Apple silicon or Intel | [ai-security-scanner_0.8.1_universal.dmg](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.1/ai-security-scanner_0.8.1_universal.dmg) | Drag the app into **Applications**. It is not notarized, so run `xattr -dr com.apple.quarantine /Applications/ai-security-scanner.app` once in Terminal before opening it. |
+| Windows x86-64 | [MSI](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.1/ai-security-scanner_0.8.1_x64_en-US.msi) or [NSIS](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.1/ai-security-scanner_0.8.1_x64-setup.exe) | Neither installer is code-signed. If SmartScreen warns, select **More info → Run anyway**. If Windows asks to install or update Windows Subsystem for Linux (WSL), allow it. |
+| Debian or Ubuntu x86-64 | [ai-security-scanner_0.8.1_amd64.deb](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.1/ai-security-scanner_0.8.1_amd64.deb) | Install with `sudo apt install ./ai-security-scanner_0.8.1_amd64.deb`. |
 
 Launch **ai-security-scanner** after installation. The app prepares its own scanning runtime the first time a scan needs it; Docker is not required.
 
-See the [v0.8.0 delivery record](release/v0.8.0.md) for what was verified on each platform.
+See the [v0.8.1 delivery record](release/v0.8.1.md) for what was verified on each platform.
 
 ## Use with an Agent Skill
 
@@ -106,7 +106,7 @@ Checks can reach other paths on that origin. See [Scanning scope](scanning-scope
 
 The app scans a read-only copy (a snapshot) within the reviewed limits. It leaves the original folder unchanged.
 
-### Optional checks in v0.8.0
+### Optional checks in v0.8.1
 
 The release provides these explicit choices:
 

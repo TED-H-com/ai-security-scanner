@@ -8,9 +8,9 @@ The product owner selects the version, channel, source commit, installers and pu
 
 ## Current release
 
-[v0.8.0](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.0) is the current **stable/latest** desktop release for **Linux, macOS and Windows**. The app starts faster and shows one final scan outcome across saved reports, archives and exports. On Windows, a container runtime command that times out or is cancelled stops its whole process tree. See the [delivery record](release/v0.8.0.md) and [publication evidence](release/v0.8.0-publication.json) for the exact source, candidate, promotion, offered files and verification.
+[v0.8.1](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.1) is the current **stable/latest** desktop release for **Linux, macOS and Windows**. On Windows, if you cancel while a command is starting, the app now checks once more right before the command runs and stops it there. The desktop app and CLI help clearly mark Preview features. See the [delivery record](release/v0.8.1.md) for the exact source, files and verification.
 
-Start beginners with the desktop. Windows x64 MSI and NSIS installers are not code-signed. The universal macOS DMG contains an app that is not notarized. Linux x86_64 offers a `.deb` only. There is no AppImage or RPM. The current and legacy update manifests both point to v0.8.0. Signed update files are available for macOS and Windows NSIS. The MSI and `.deb` have no updater payload.
+Start beginners with the desktop. Windows x64 MSI and NSIS installers are not code-signed. The universal macOS DMG contains an app that is not notarized. Linux x86_64 offers a `.deb` only. There is no AppImage or RPM. The current and legacy update manifests both point to v0.8.1. Signed update files are available for macOS and Windows NSIS. The MSI and `.deb` have no updater payload.
 
 Installer checks did not cover a human beginner’s first run or the separate Windows lifecycle and data preservation tests. The hosted Mac could not run the managed runtime. Scanning on a real Mac remains unverified.
 

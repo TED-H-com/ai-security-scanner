@@ -8,9 +8,9 @@
 
 ## 目前發布版本
 
-[v0.8.0](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.0) 是目前 **Linux、macOS、Windows** 的 **stable／latest** 桌面版。桌面版開啟更快，已保存的報告、封存與匯出檔都會顯示一致的掃描最終結果。Windows 上的容器執行環境指令逾時或取消時會停止整個程序樹。精確來源、候選與發布流程、實際成品及查核結果，見[交付紀錄](release/v0.8.0.md#繁體中文)與[發布證據](release/v0.8.0-publication.json)。
+[v0.8.1](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.1) 是目前 **Linux、macOS、Windows** 的 **stable／latest** 桌面版。在 Windows 上，若在指令啟動過程中取消，程式現在會在指令開始執行前再檢查一次，並在那裡停止它；桌面版與命令列說明也會清楚標示預覽功能。精確來源、發布檔案與驗證結果見[交付紀錄](release/v0.8.1.md#繁體中文)。
 
-初學者請先使用桌面版。Windows x64 提供 MSI 和 NSIS 安裝檔，兩者都未經程式碼簽章。macOS 通用版 DMG 內的應用程式未經公證。Linux x86_64 只提供 `.deb`，沒有 AppImage 或 RPM。新舊更新清單都指向 v0.8.0。macOS 和 Windows NSIS 版有經過簽章的更新檔。MSI 和 `.deb` 沒有對應的自動更新檔。
+初學者請先使用桌面版。Windows x64 提供 MSI 和 NSIS 安裝檔，兩者都未經程式碼簽章。macOS 通用版 DMG 內的應用程式未經公證。Linux x86_64 只提供 `.deb`，沒有 AppImage 或 RPM。新舊更新清單都指向 v0.8.1。macOS 和 Windows NSIS 版有經過簽章的更新檔。MSI 和 `.deb` 沒有對應的自動更新檔。
 
 安裝檔驗證未涵蓋初學者實際操作的首次使用流程，也未另行驗證 Windows 的生命週期與資料保留。代管的 Mac 無法啟動受管理的執行環境，實體 Mac 上的掃描仍待驗證。
 

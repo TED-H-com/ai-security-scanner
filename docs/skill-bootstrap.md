@@ -1,6 +1,6 @@
 # Pinned source bootstrap
 
-Start with **desktop v0.8.0**. On Linux x86_64 and Windows x64, [skill preview 2](release/skill-v0.8.0-preview.2.md) lets Codex or Claude Code run Gitleaks on a local folder you approve. Windows x64 is an early preview. Use desktop for macOS and all other checks.
+Start with **desktop v0.8.1**. On Linux x86_64 and Windows x64, [skill preview 2](release/skill-v0.8.0-preview.2.md) lets Codex or Claude Code run Gitleaks on a local folder you approve. Windows x64 is an early preview. Use desktop for macOS and all other checks.
 
 For the preview, pass `--require-prebuilt` to `doctor`, `prepare` and `run`. This requires a clean checkout and release profile. It excludes `--allow-dirty` and `--build-from-source`. Doctor skips compiler checks. On an offline cache miss, prepare once online with the same pin. A local build cannot satisfy this option.
 
@@ -380,7 +380,7 @@ node scripts/skill/sync-skill.mjs --check
 
 This generates the Codex and Claude host copies, keeping their instructions and
 relative documentation links consistent. The preview requires a prebuilt core.
-Desktop v0.8.0 remains the default. CI validates the skill and native core
+Desktop v0.8.1 remains the default. CI validates the skill and native core
 and report behavior without building installers. Locally observed results and remaining platform limits are
 recorded in [development status](development-status.md).
 
