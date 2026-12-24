@@ -350,16 +350,27 @@ impl WindowsJobChild {
     }
 
     pub(crate) fn kill(&mut self) -> io::Result<()> {
+        use windows_sys::Win32::Foundation::ERROR_ACCESS_DENIED;
         use windows_sys::Win32::System::Threading::TerminateProcess;
 
         if self.exit_status.is_some() {
             return Ok(());
         }
         if unsafe { TerminateProcess(self.process.as_raw_handle().cast(), 1) } == 0 {
+            let error = io::Error::last_os_error();
             if self.try_wait()?.is_some() {
                 return Ok(());
             }
-            return Err(io::Error::last_os_error());
+            // TerminateProcess returns ERROR_ACCESS_DENIED when the process is
+            // already terminating (for example right after TerminateJobObject
+            // initiates teardown of a suspended child, before the process
+            // handle becomes signaled). CreateProcessW always grants full
+            // access on self.process, so ERROR_ACCESS_DENIED here means
+            // termination is already underway.
+            if error.raw_os_error() == Some(ERROR_ACCESS_DENIED as i32) {
+                return Ok(());
+            }
+            return Err(error);
         }
         Ok(())
     }
