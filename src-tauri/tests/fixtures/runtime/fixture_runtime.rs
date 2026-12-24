@@ -216,6 +216,7 @@ fn run() -> Result<i32, String> {
             };
             let mut labels = BTreeMap::new();
             let mut output = None;
+            let mut workspace = None;
             for (i, arg) in args.iter().enumerate() {
                 if arg == "--label" {
                     let value = args.get(i + 1).ok_or("missing label")?;
@@ -226,13 +227,15 @@ fn run() -> Result<i32, String> {
                     let value = args.get(i + 1).ok_or("missing mount")?;
                     let parts: BTreeMap<_, _> =
                         value.split(',').filter_map(|p| p.split_once('=')).collect();
-                    if parts
+                    let dst = parts
                         .get("dst")
                         .or_else(|| parts.get("target"))
                         .or_else(|| parts.get("destination"))
-                        == Some(&"/output")
-                    {
+                        .copied();
+                    if dst == Some("/output") {
                         output = parts.get("src").or_else(|| parts.get("source")).copied();
+                    } else if dst == Some("/workspace") {
+                        workspace = parts.get("src").or_else(|| parts.get("source")).copied();
                     }
                 }
             }
@@ -278,10 +281,27 @@ fn run() -> Result<i32, String> {
                 eprintln!("synthetic scanner failure");
                 return Ok(9);
             }
-            let data =
-                fs::read(root.join("gitleaks.json")).map_err(|e| format!("read gitleaks: {e}"))?;
-            fs::write(Path::new(output).join("gitleaks.json"), data)
-                .map_err(|e| format!("write gitleaks: {e}"))?;
+            let is_iac_workspace =
+                workspace.is_some_and(|dir| Path::new(dir).join("storage.tf").exists());
+            let (file_name, data) = match labels.get("ai.security-scanner.engine").copied() {
+                Some("checkov") if is_iac_workspace => (
+                    "checkov.json",
+                    fs::read(root.join("checkov.json"))
+                        .map_err(|e| format!("read checkov.json: {e}"))?,
+                ),
+                Some("checkov") => (
+                    "checkov.json",
+                    br#"{"check_type":"terraform","results":{"failed_checks":[]}}"#.to_vec(),
+                ),
+                _ if is_iac_workspace => ("gitleaks.json", b"[]".to_vec()),
+                _ => (
+                    "gitleaks.json",
+                    fs::read(root.join("gitleaks.json"))
+                        .map_err(|e| format!("read gitleaks.json: {e}"))?,
+                ),
+            };
+            fs::write(Path::new(output).join(file_name), data)
+                .map_err(|e| format!("write {file_name}: {e}"))?;
             println!("offline fixture output captured");
         }
         "container" if foreground && args.get(1).is_some_and(|s| s == "inspect") => {
