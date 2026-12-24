@@ -1579,6 +1579,9 @@ fn multi_asset_foreground_scan_preserves_asset_isolation_report_and_offline_rest
     let run_id = run_result["run_id"].as_str().unwrap().to_string();
 
     let updated = service.show_case(&case.id).unwrap();
+    // Release the SQLite connection before archiving and removing the original data directory on Windows.
+    drop(service);
+    drop(storage);
     assert_eq!(updated.assets.len(), 4);
     let run = updated
         .scan_runs
