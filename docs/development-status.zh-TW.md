@@ -2,7 +2,7 @@
 
 [English](development-status.md) · [文件](README.zh-TW.md)
 
-更新：2026-12-23。
+更新：2026-12-24。
 
 **第一次掃描請使用 v0.8.1 桌面正式版。** 在 Linux x86_64 或 Windows x64 上，也可透過支援的本機程式助手使用[技能預覽版 2](release/skill-v0.8.0-preview.2.md)，由 Gitleaks 檢查你核准的本機資料夾是否含有密鑰。Windows x64 仍屬早期預覽版，尚未驗證以下載的核心執行掃描。macOS 和其他檢查請使用桌面版。
 
@@ -21,7 +21,7 @@
 
 **先前開發版本的驗收與待驗證項目**
 
-- 真實宿主驗收已在一個 Linux 宿主以合成專案完成，從空的固定版本 bootstrap 快取一路到還原。GitHub 代管的執行機現在每週以從原始碼建置的核心重跑實際掃描（[工作流程](../.github/workflows/host-acceptance.yml)）。在 Linux 上，同一案件含兩個自有資產（一個放有測試用秘密、一個乾淨），完成 Gitleaks 掃描、報告、封存與還原，報告顯示一個資產有問題、一個資產乾淨。同一案件接著加入第三個含已知不安全 Python 程式碼的資產並執行實際 Semgrep 掃描，結果只落在該資產。在 Windows 上，從固定封存下載的執行環境可以啟動、完成 Gitleaks 掃描，並保存可一致重播的報告。GitHub 的 macOS 執行機無法啟動受管理執行環境（`vfkit exited unexpectedly`，缺少巢狀虛擬化），因此實體 Mac、其他資產類型與其餘掃描工具仍待驗證。
+- 真實宿主驗收已在兩個獨立的 Linux 宿主以合成專案完成，皆從空的固定版本 bootstrap 快取完成 Gitleaks 掃描、Cloudflare 原始碼稽核、整合報告、完整封存與離線還原驗證（兩者皆 78 項全數通過）。跨 OS 前景 CLI 測試（`cli_foreground_scan`）亦涵蓋多資產隔離（repo、IaC、已宣告網站與內部端點）至共用報告、封存與離線重播。GitHub 代管的執行機現在每週以從原始碼建置的核心重跑實際掃描（[工作流程](../.github/workflows/host-acceptance.yml)）。在 Linux 上，同一案件含兩個自有資產（一個放有測試用秘密、一個乾淨），完成 Gitleaks 掃描、報告、封存與還原，報告顯示一個資產有問題、一個資產乾淨。同一案件接著加入第三個含已知不安全 Python 程式碼的資產並執行實際 Semgrep 掃描，結果只落在該資產。在 Windows 上，從固定封存下載的執行環境可以啟動、完成 Gitleaks 掃描，並保存可一致重播的報告。GitHub 的 macOS 執行機無法啟動受管理執行環境（`vfkit exited unexpectedly`，缺少巢狀虛擬化），因此實體 Mac、其他資產類型與其餘掃描工具仍待驗證。
 - 預設的 AI 助手 skill 仍透過已發布的桌面版運作；由 skill 直接執行掃描目前只限 Gitleaks 預覽版。
 - macOS 的完整掃描執行環境準備仍需實機驗收，Windows 已在 GitHub 代管執行機上通過；公開核心下載、離線報告重播與 runtime 套件驗證已在四種原生 CI 配置通過。
 - 在 Linux x86_64 與 macOS 上，沒有其他執行環境時會從已發布的桌面套件下載掃描執行環境；已在一台 Linux 主機上用它啟動受管理環境並備妥 Gitleaks 映像。Windows x64 現在已固定獨立執行環境封存的下載來源；在 GitHub 的 Windows 執行機上，Windows 封存已啟動受管理環境並完成 Gitleaks 掃描；macOS 下載後的實際啟動仍待實機驗收。macOS 與 Windows 的 CI 現在也會執行程式庫測試，以及使用測試替身的前景掃描與引擎準備測試。實際掃描工具已在 GitHub 的 Windows 執行機上驗證，Mac 上仍未驗證。

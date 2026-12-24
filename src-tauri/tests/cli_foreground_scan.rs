@@ -18,7 +18,10 @@ use ai_security_scanner_lib::artifact_store::{ArtifactContext, ArtifactStore};
 use ai_security_scanner_lib::case_service::{CaseService, ScanPlanRequest, ScopeApprovalRequest};
 use ai_security_scanner_lib::container_runtime::{RuntimeCommandProvenance, RuntimeProvider};
 use ai_security_scanner_lib::domain::{
-    AssessmentCase, CaseStatus, EngineRunStatus, OrganizationProfile, ScanPermission, new_id,
+    AiGeneratedArtifactAnswer, AssessmentActivity, AssessmentCase, AssessmentIntent, AssetKind,
+    CaseStatus, CreateCaseRequest, DataClass, DeclaredAssetInput, DeclaredAssetKind,
+    DeclaredHostScanInput, DeclaredHostScanProfile, DeclaredNetworkProtocol, DeclaredWebProtocol,
+    DeclaredWebServiceInput, EngineRunStatus, OrganizationProfile, ScanPermission, new_id,
 };
 use ai_security_scanner_lib::orchestrator::{ExecutionCheckpoint, ExecutionStage};
 use ai_security_scanner_lib::process_lease::DataDirectoryExclusiveLease;
@@ -1401,4 +1404,355 @@ fn terminal_snapshot_failure_preserves_results_and_recovers_without_runtime_cont
             "report retry must not even detect a runtime"
         );
     }
+}
+
+#[test]
+fn multi_asset_foreground_scan_preserves_asset_isolation_report_and_offline_restore() {
+    let builder = tempfile::Builder::new();
+    #[cfg(unix)]
+    let builder = {
+        use std::os::unix::fs::PermissionsExt;
+        let mut builder = builder;
+        builder.permissions(fs::Permissions::from_mode(0o700));
+        builder
+    };
+    let root = builder.tempdir().map(test_temp::TempDir::from).unwrap();
+    let data = root.path().join("data");
+    let artifacts = data.join("artifacts");
+    let binary_directory = root.path().join("fake-runtime");
+    fs::create_dir_all(&artifacts).unwrap();
+    fs::create_dir(&binary_directory).unwrap();
+    fixture_runtime::install(&binary_directory, "foreground", "complete");
+
+    let storage = Storage::open(data.join("casework.db")).unwrap();
+    let engines = EngineRegistry::load_builtin().unwrap();
+    let adapters = builtin_adapter_registry().unwrap();
+    let signing_key = data.join("integrity.key");
+    let service = CaseService::new(&storage, &engines, &adapters, &artifacts, &signing_key);
+
+    let case = service
+        .create_case(&CreateCaseRequest {
+            title: "Multi-asset foreground CLI acceptance".into(),
+            organization_name: "Fixture Org".into(),
+            employee_range: "1-10".into(),
+            assessment_intent: Some(AssessmentIntent::InternalItEnvironment),
+            ai_generated_artifact: AiGeneratedArtifactAnswer::No,
+            data_classes: vec![DataClass::CredentialsAndSecrets],
+            requested_activities: vec![AssessmentActivity::ActiveExternalVulnerabilityTests],
+            source_kinds: vec![],
+            not_applicable_source_kinds: vec![],
+            declared_assets: vec![
+                DeclaredAssetInput {
+                    kind: DeclaredAssetKind::ExternalTarget,
+                    value: "portal.example.test".into(),
+                    internet_exposed: Some(true),
+                    web_service: Some(DeclaredWebServiceInput {
+                        protocol: DeclaredWebProtocol::Https,
+                        port: 443,
+                        path: "/login".into(),
+                        scan_profile: None,
+                    }),
+                    network_service: None,
+                    host_scan: None,
+                },
+                DeclaredAssetInput {
+                    kind: DeclaredAssetKind::ExternalTarget,
+                    value: "203.0.113.10".into(),
+                    internet_exposed: Some(false),
+                    web_service: None,
+                    network_service: None,
+                    host_scan: Some(DeclaredHostScanInput {
+                        protocol: DeclaredNetworkProtocol::Tcp,
+                        ports: vec![443, 8443],
+                        profile: DeclaredHostScanProfile::GreenboneRemoteSafeV1,
+                    }),
+                },
+            ],
+            notes: Some("Mixed repo, IaC, website and internal endpoint fixture".into()),
+        })
+        .unwrap();
+    let website_asset_id = case
+        .assets
+        .iter()
+        .find(|asset| asset.kind == AssetKind::WebService)
+        .unwrap()
+        .id
+        .clone();
+    let host_asset_id = case
+        .assets
+        .iter()
+        .find(|asset| asset.kind == AssetKind::Host)
+        .unwrap()
+        .id
+        .clone();
+
+    let repo_dir = root.path().join("app-repo");
+    fs::create_dir(&repo_dir).unwrap();
+    fs::write(repo_dir.join("README.md"), "owned repository fixture").unwrap();
+    let repo_snapshot = create_workspace_snapshot_with_profile(
+        &artifacts,
+        &case.id,
+        "app-repo-source",
+        &repo_dir,
+        WorkspaceInputProfile::RepositoryWorkingTree,
+        WorkspaceSnapshotLimits::default(),
+    )
+    .unwrap();
+    let repo_asset_id = repo_snapshot.asset.id.clone();
+    service
+        .attach_workspace_snapshot(&case.id, "Application repository", repo_snapshot)
+        .unwrap();
+
+    let iac_dir = root.path().join("infra-iac");
+    fs::create_dir(&iac_dir).unwrap();
+    fs::write(
+        iac_dir.join("storage.tf"),
+        r#"resource "aws_s3_bucket" "evidence" {}"#,
+    )
+    .unwrap();
+    let iac_snapshot = create_workspace_snapshot_with_profile(
+        &artifacts,
+        &case.id,
+        "infra-iac-source",
+        &iac_dir,
+        WorkspaceInputProfile::IacWorkingTree,
+        WorkspaceSnapshotLimits::default(),
+    )
+    .unwrap();
+    let iac_asset_id = iac_snapshot.asset.id.clone();
+    service
+        .attach_workspace_snapshot(&case.id, "Infrastructure templates", iac_snapshot)
+        .unwrap();
+
+    for asset_id in [&repo_asset_id, &iac_asset_id] {
+        service
+            .approve_scope(
+                &case.id,
+                ScopeApprovalRequest {
+                    asset_id: asset_id.clone(),
+                    permissions: vec![ScanPermission::LocalArtifactRead],
+                    confirmed_by: "Fixture owner".into(),
+                    expires_at: None,
+                    authorization_reference: None,
+                    notes: None,
+                    external_scope: None,
+                },
+            )
+            .unwrap();
+    }
+
+    let mut gitleaks_raw: Value =
+        serde_json::from_slice(include_bytes!("fixtures/adapters/gitleaks.json")).unwrap();
+    gitleaks_raw[0]["asset_id"] = json!(repo_asset_id);
+    fs::write(
+        binary_directory.join("gitleaks.json"),
+        serde_json::to_vec(&gitleaks_raw).unwrap(),
+    )
+    .unwrap();
+    fs::write(
+        binary_directory.join("checkov.json"),
+        include_bytes!("fixtures/adapters/checkov.json"),
+    )
+    .unwrap();
+
+    let cli = |data_dir: &Path| {
+        let mut command = Command::new(env!("CARGO_BIN_EXE_ai-security-scanner-cli"));
+        command.arg("--data-dir").arg(data_dir);
+        command.env("PATH", &binary_directory);
+        command.env_remove("AI_SECURITY_SCANNER_MANAGED_RUNTIME_BUNDLE");
+        command.env_remove("AI_SECURITY_SCANNER_RELEASE_APPROVED_LOCAL_IMAGE_DIRECTORY");
+        command
+    };
+
+    let mut run_cmd = cli(&data);
+    run_cmd.args([
+        "--json",
+        "scan",
+        "run",
+        "--case-id",
+        &case.id,
+        "--wait",
+        "--engine",
+        "gitleaks,checkov",
+    ]);
+    let run_result = terminal(&Running::spawn(run_cmd, true).wait(), 0);
+    let run_id = run_result["run_id"].as_str().unwrap().to_string();
+
+    let updated = service.show_case(&case.id).unwrap();
+    assert_eq!(updated.assets.len(), 4);
+    let run = updated
+        .scan_runs
+        .iter()
+        .find(|item| item.id == run_id)
+        .unwrap();
+    assert_eq!(
+        run.engine_runs
+            .iter()
+            .find(|task| task.engine_id == "gitleaks")
+            .unwrap()
+            .status,
+        EngineRunStatus::Completed
+    );
+    assert_eq!(
+        run.engine_runs
+            .iter()
+            .find(|task| task.engine_id == "checkov")
+            .unwrap()
+            .status,
+        EngineRunStatus::Completed
+    );
+    let gitleaks_findings: Vec<_> = updated
+        .findings
+        .iter()
+        .filter(|finding| finding.evidence.iter().any(|ev| ev.engine_id == "gitleaks"))
+        .collect();
+    let checkov_findings: Vec<_> = updated
+        .findings
+        .iter()
+        .filter(|finding| finding.evidence.iter().any(|ev| ev.engine_id == "checkov"))
+        .collect();
+    assert!(!gitleaks_findings.is_empty());
+    assert!(!checkov_findings.is_empty());
+    assert!(
+        gitleaks_findings
+            .iter()
+            .all(|finding| finding.asset_ids == vec![repo_asset_id.clone()]),
+        "Gitleaks findings must stay isolated to the repository asset"
+    );
+    assert!(
+        checkov_findings
+            .iter()
+            .all(|finding| finding.asset_ids == vec![iac_asset_id.clone()]),
+        "Checkov findings must stay isolated to the IaC asset"
+    );
+    assert!(
+        updated.findings.iter().all(|finding| {
+            !finding.asset_ids.contains(&website_asset_id)
+                && !finding.asset_ids.contains(&host_asset_id)
+        }),
+        "Unscanned website and internal host must not receive fabricated findings"
+    );
+    assert_eq!(updated.run_report_snapshots.len(), 1);
+
+    let json_cmd = |mut command: Command| -> Value {
+        let output = command.output().unwrap();
+        assert!(
+            output.status.success(),
+            "command failed: status={:?} stdout={} stderr={}",
+            output.status,
+            String::from_utf8_lossy(&output.stdout),
+            String::from_utf8_lossy(&output.stderr)
+        );
+        serde_json::from_slice(&output.stdout).unwrap()
+    };
+
+    let html_export = root.path().join("multi-asset.html");
+    let json_export = root.path().join("multi-asset.json");
+    for (format, destination) in [("html", &html_export), ("json", &json_export)] {
+        let mut export_cmd = cli(&data);
+        export_cmd
+            .args([
+                "--json",
+                "export",
+                "create",
+                "--case-id",
+                &case.id,
+                "--run-id",
+                &run_id,
+                "--format",
+                format,
+                "--destination",
+            ])
+            .arg(destination);
+        json_cmd(export_cmd);
+    }
+    let exported_json: Value = serde_json::from_slice(&fs::read(&json_export).unwrap()).unwrap();
+    assert_eq!(
+        exported_json["report"]["findings"]
+            .as_array()
+            .unwrap()
+            .len(),
+        updated.findings.len()
+    );
+    let report_body = exported_json["report"].to_string();
+    for expected in ["app-repo", "infra-iac"] {
+        assert!(
+            report_body.contains(expected),
+            "exported JSON report must include {expected}"
+        );
+    }
+    let original_html = fs::read(&html_export).unwrap();
+
+    let archive = root.path().join("multi-asset-case.tar.gz");
+    let mut archive_cmd = cli(&data);
+    archive_cmd
+        .args([
+            "--json",
+            "archive",
+            "create",
+            "--case-id",
+            &case.id,
+            "--include-source-snapshots",
+            "--acknowledge-sensitive-data",
+            "--destination",
+        ])
+        .arg(&archive);
+    json_cmd(archive_cmd);
+
+    let mut verify_cmd = cli(&data);
+    verify_cmd
+        .args(["--json", "archive", "verify", "--archive"])
+        .arg(&archive);
+    json_cmd(verify_cmd);
+
+    // Offline restore into a brand-new workspace with the original data and sources gone,
+    // and runtime contact explicitly forbidden.
+    fixture_runtime::make_tree_removable(&data);
+    fs::remove_dir_all(&data).unwrap();
+    fs::remove_dir_all(&repo_dir).unwrap();
+    fs::remove_dir_all(&iac_dir).unwrap();
+    fs::write(binary_directory.join("mode"), "deny").unwrap();
+
+    let restored_data = root.path().join("restored-data");
+    let mut restore_cmd = cli(&restored_data);
+    restore_cmd
+        .args([
+            "--json",
+            "archive",
+            "restore",
+            "--acknowledge-sensitive-data",
+            "--archive",
+        ])
+        .arg(&archive)
+        .arg("--destination")
+        .arg(&restored_data);
+    json_cmd(restore_cmd);
+
+    let mut show_cmd = cli(&restored_data);
+    show_cmd.args(["--json", "case", "show", &case.id]);
+    let restored_raw = json_cmd(show_cmd);
+    let restored_case = restored_raw.get("case").unwrap_or(&restored_raw);
+    assert_eq!(restored_case["assets"].as_array().unwrap().len(), 4);
+    assert_eq!(
+        restored_case["findings"].as_array().unwrap().len(),
+        updated.findings.len()
+    );
+
+    let snapshot_rel = restored_case["run_report_snapshots"][0]["snapshot"]["relative_path"]
+        .as_str()
+        .unwrap();
+    let restored_snapshot = restored_data.join("artifacts").join(snapshot_rel);
+    let replayed_html = root.path().join("replayed.html");
+    let mut replay_cmd = cli(&restored_data);
+    replay_cmd
+        .args(["--json", "report", "replay", "--snapshot"])
+        .arg(&restored_snapshot)
+        .args(["--format", "html", "--destination"])
+        .arg(&replayed_html);
+    json_cmd(replay_cmd);
+    assert_eq!(
+        fs::read(&replayed_html).unwrap(),
+        original_html,
+        "offline replay after archive restore must preserve identical HTML bytes"
+    );
 }
