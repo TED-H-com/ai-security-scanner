@@ -291,6 +291,14 @@ jobs:
       - run: >-
           cargo test --locked --package ai-security-scanner --no-default-features --lib
           managed_runtime::tests
+      - name: Test Windows atomic job-list process spawning
+        run: >-
+          cargo test --locked --package ai-security-scanner --no-default-features --lib
+          windows_job_spawn::tests
+      - name: Test Windows container runtime job-bound spawning
+        run: >-
+          cargo test --locked --package ai-security-scanner --no-default-features --lib
+          container_runtime::tests::windows_
       - name: Test Windows export-identity ACL and legacy-key continuity
         run: >-
           cargo test --locked --package ai-security-scanner --no-default-features --lib

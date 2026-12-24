@@ -19,7 +19,9 @@ use std::ffi::{OsStr, OsString};
 use std::fs::{self, File, OpenOptions};
 use std::io::{self, Read, Write};
 use std::path::{Component, Path, PathBuf};
-use std::process::{Child, Command, ExitStatus, Stdio};
+#[cfg(not(windows))]
+use std::process::Child;
+use std::process::{Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -1879,13 +1881,7 @@ impl DirectManagedCommandRunner {
         if Instant::now() >= deadline {
             return Err(managed_command_deadline_error());
         }
-        let mut child = process.spawn()?;
-        if let Err(error) = process_tree.attach(&child) {
-            return Err(managed_command_error_with_cleanup(
-                error,
-                process_tree.terminate_and_wait(&mut child),
-            ));
-        }
+        let mut child = process_tree.spawn(command, args, &mut process)?;
         if Instant::now() >= deadline {
             return Err(managed_command_error_with_cleanup(
                 managed_command_deadline_error(),
@@ -1898,7 +1894,7 @@ impl DirectManagedCommandRunner {
                 process_tree.terminate_and_wait(&mut child),
             ));
         }
-        if let Err(error) = process_tree.start(&child) {
+        if let Err(error) = process_tree.start(&mut child) {
             return Err(managed_command_error_with_cleanup(
                 error,
                 process_tree.terminate_and_wait(&mut child),
@@ -1911,12 +1907,10 @@ impl DirectManagedCommandRunner {
             ));
         }
         let stdout = child
-            .stdout
-            .take()
+            .take_stdout()
             .ok_or_else(|| io::Error::other("managed runtime stdout pipe was unavailable"))?;
         let stderr = child
-            .stderr
-            .take()
+            .take_stderr()
             .ok_or_else(|| io::Error::other("managed runtime stderr pipe was unavailable"))?;
         let captured = Arc::new(AtomicU64::new(0));
         let oversized = Arc::new(AtomicBool::new(false));
@@ -2182,7 +2176,7 @@ fn finish_managed_command_captures(
     process_tree_terminated: &mut bool,
     oversized: &AtomicBool,
     process_tree: &ManagedCommandProcessTree,
-    child: &mut Child,
+    child: &mut ManagedChild,
     is_cancelled: &dyn Fn() -> bool,
 ) -> io::Result<(Vec<u8>, Vec<u8>)> {
     let mut stdout = None;
@@ -2351,6 +2345,47 @@ where
     }
 }
 
+struct ManagedChild {
+    #[cfg(windows)]
+    inner: crate::windows_job_spawn::WindowsJobChild,
+    #[cfg(not(windows))]
+    inner: Child,
+}
+
+impl ManagedChild {
+    #[cfg(windows)]
+    fn take_stdout(&mut self) -> Option<std::io::PipeReader> {
+        self.inner.stdout.take()
+    }
+
+    #[cfg(not(windows))]
+    fn take_stdout(&mut self) -> Option<std::process::ChildStdout> {
+        self.inner.stdout.take()
+    }
+
+    #[cfg(windows)]
+    fn take_stderr(&mut self) -> Option<std::io::PipeReader> {
+        self.inner.stderr.take()
+    }
+
+    #[cfg(not(windows))]
+    fn take_stderr(&mut self) -> Option<std::process::ChildStderr> {
+        self.inner.stderr.take()
+    }
+
+    fn try_wait(&mut self) -> io::Result<Option<std::process::ExitStatus>> {
+        self.inner.try_wait()
+    }
+
+    fn wait(&mut self) -> io::Result<std::process::ExitStatus> {
+        self.inner.wait()
+    }
+
+    fn kill(&mut self) -> io::Result<()> {
+        self.inner.kill()
+    }
+}
+
 struct ManagedCommandProcessTree {
     #[cfg(unix)]
     process_group: Option<i32>,
@@ -2372,37 +2407,12 @@ impl ManagedCommandProcessTree {
         }
         #[cfg(windows)]
         {
-            use std::os::windows::io::{FromRawHandle, OwnedHandle};
-            use std::os::windows::process::CommandExt;
-            use windows_sys::Win32::System::JobObjects::{
-                CreateJobObjectW, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
-                JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation,
-                SetInformationJobObject,
-            };
-            use windows_sys::Win32::System::Threading::{CREATE_NO_WINDOW, CREATE_SUSPENDED};
-
-            // Suspension prevents execution before job attachment. If the parent dies before
-            // attach, the child stays suspended outside our job. Creating it in the job needs
-            // nightly std spawn_with_attributes (PROC_THREAD_ATTRIBUTE_JOB_LIST) or raw CreateProcessW.
-            command.creation_flags(CREATE_NO_WINDOW | CREATE_SUSPENDED);
-            let raw_job = unsafe { CreateJobObjectW(std::ptr::null(), std::ptr::null()) };
-            if raw_job.is_null() {
-                return Err(io::Error::last_os_error());
-            }
-            let job = unsafe { OwnedHandle::from_raw_handle(raw_job.cast()) };
-            let mut limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
-            limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-            let configured = unsafe {
-                SetInformationJobObject(
-                    std::os::windows::io::AsRawHandle::as_raw_handle(&job).cast(),
-                    JobObjectExtendedLimitInformation,
-                    std::ptr::addr_of!(limits).cast(),
-                    std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
-                )
-            };
-            if configured == 0 {
-                return Err(io::Error::last_os_error());
-            }
+            // Windows children are created directly inside this job via
+            // CreateProcessW + PROC_THREAD_ATTRIBUTE_JOB_LIST with
+            // CREATE_NO_WINDOW | CREATE_SUSPENDED, eliminating any spawn->attach
+            // race window.
+            let _ = command;
+            let job = crate::windows_job_spawn::create_kill_on_close_job()?;
             Ok(Self {
                 job,
                 preserved: false,
@@ -2415,52 +2425,69 @@ impl ManagedCommandProcessTree {
         }
     }
 
-    fn attach(&mut self, child: &Child) -> io::Result<()> {
-        #[cfg(unix)]
-        {
-            self.process_group = Some(i32::try_from(child.id()).map_err(|_| {
-                io::Error::other("managed runtime child process ID exceeded the platform range")
-            })?);
-            Ok(())
-        }
+    fn spawn(
+        &mut self,
+        command: &ManagedRuntimeCommand,
+        args: &[OsString],
+        process: &mut Command,
+    ) -> io::Result<ManagedChild> {
         #[cfg(windows)]
         {
             use std::os::windows::io::AsRawHandle;
-            use windows_sys::Win32::System::JobObjects::AssignProcessToJobObject;
-            let assigned = unsafe {
-                AssignProcessToJobObject(
-                    self.job.as_raw_handle().cast(),
-                    child.as_raw_handle().cast(),
-                )
-            };
-            if assigned == 0 {
-                let error = io::Error::last_os_error();
-                Err(io::Error::new(
+            let _ = process;
+            let env: Vec<(OsString, OsString)> = command
+                .environment
+                .iter()
+                .map(|(k, v)| (k.clone(), v.clone()))
+                .collect();
+            let child = crate::windows_job_spawn::spawn_suspended_in_job(
+                crate::windows_job_spawn::WindowsJobSpawnSpec {
+                    program: command.binary.as_os_str(),
+                    args,
+                    environment: Some(&env),
+                    current_dir: Some(&command.working_directory),
+                    // Managed runtime commands always run with an explicit,
+                    // cleared environment, like `Command::env_clear`.
+                    search_child_path_first: true,
+                    stdin: None,
+                    pipe_stdout: true,
+                    pipe_stderr: true,
+                },
+                self.job.as_raw_handle().cast(),
+            )
+            .map_err(|error| {
+                io::Error::new(
                     error.kind(),
                     format!(
-                        "managed runtime child could not join its containment job, possibly because of an incompatible outer job: {error}"
+                        "managed runtime child could not start inside its containment job, possibly because of an incompatible outer job: {error}"
                     ),
-                ))
-            } else {
-                Ok(())
-            }
+                )
+            })?;
+            Ok(ManagedChild { inner: child })
         }
-        #[cfg(not(any(unix, windows)))]
+        #[cfg(not(windows))]
         {
-            let _ = child;
-            Ok(())
+            let _ = (command, args);
+            let child = process.spawn()?;
+            #[cfg(unix)]
+            {
+                self.process_group = Some(i32::try_from(child.id()).map_err(|_| {
+                    io::Error::other("managed runtime child process ID exceeded the platform range")
+                })?);
+            }
+            Ok(ManagedChild { inner: child })
         }
     }
 
-    fn start(&self, child: &Child) -> io::Result<()> {
+    fn start(&self, child: &mut ManagedChild) -> io::Result<()> {
         #[cfg(windows)]
-        resume_suspended_child(child, "managed runtime")?;
+        child.inner.resume("managed runtime")?;
         #[cfg(not(windows))]
         let _ = child;
         Ok(())
     }
 
-    fn terminate_and_wait(&self, child: &mut Child) -> io::Result<()> {
+    fn terminate_and_wait(&self, child: &mut ManagedChild) -> io::Result<()> {
         let mut cleanup_errors = Vec::new();
         let mut cleanup_error_kind = None;
         #[cfg(unix)]
@@ -2548,70 +2575,6 @@ impl Drop for ManagedCommandProcessTree {
             }
         }
     }
-}
-
-/// Resumes the single initial thread of a child created with `CREATE_SUSPENDED`.
-///
-/// Callers join the child to its containment job first, so the child cannot
-/// start a descendant outside that job. `subject` names the caller in refusals.
-#[cfg(windows)]
-pub(crate) fn resume_suspended_child(child: &Child, subject: &str) -> io::Result<()> {
-    use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
-    use windows_sys::Win32::Foundation::{ERROR_NO_MORE_FILES, INVALID_HANDLE_VALUE};
-    use windows_sys::Win32::System::Diagnostics::ToolHelp::{
-        CreateToolhelp32Snapshot, TH32CS_SNAPTHREAD, THREADENTRY32, Thread32First, Thread32Next,
-    };
-    use windows_sys::Win32::System::Threading::{OpenThread, ResumeThread, THREAD_SUSPEND_RESUME};
-
-    let raw_snapshot = unsafe { CreateToolhelp32Snapshot(TH32CS_SNAPTHREAD, 0) };
-    if raw_snapshot == INVALID_HANDLE_VALUE {
-        return Err(io::Error::last_os_error());
-    }
-    let snapshot = unsafe { OwnedHandle::from_raw_handle(raw_snapshot.cast()) };
-    let mut entry = THREADENTRY32 {
-        dwSize: std::mem::size_of::<THREADENTRY32>() as u32,
-        ..THREADENTRY32::default()
-    };
-    if unsafe { Thread32First(snapshot.as_raw_handle().cast(), &mut entry) } == 0 {
-        return Err(io::Error::last_os_error());
-    }
-    let mut primary_thread = None;
-    loop {
-        if entry.th32OwnerProcessID == child.id()
-            && primary_thread.replace(entry.th32ThreadID).is_some()
-        {
-            return Err(io::Error::other(format!(
-                "{subject} suspended child had more than one initial thread"
-            )));
-        }
-        if unsafe { Thread32Next(snapshot.as_raw_handle().cast(), &mut entry) } == 0 {
-            let error = io::Error::last_os_error();
-            if error.raw_os_error() == Some(ERROR_NO_MORE_FILES as i32) {
-                break;
-            }
-            return Err(error);
-        }
-    }
-    let primary_thread = primary_thread.ok_or_else(|| {
-        io::Error::other(format!(
-            "{subject} suspended child primary thread was unavailable"
-        ))
-    })?;
-    let raw_thread = unsafe { OpenThread(THREAD_SUSPEND_RESUME, 0, primary_thread) };
-    if raw_thread.is_null() {
-        return Err(io::Error::last_os_error());
-    }
-    let thread = unsafe { OwnedHandle::from_raw_handle(raw_thread.cast()) };
-    let previous_suspend_count = unsafe { ResumeThread(thread.as_raw_handle().cast()) };
-    if previous_suspend_count == u32::MAX {
-        return Err(io::Error::last_os_error());
-    }
-    if previous_suspend_count != 1 {
-        return Err(io::Error::other(format!(
-            "{subject} child had unexpected suspend count {previous_suspend_count}"
-        )));
-    }
-    Ok(())
 }
 
 trait ManagedArtifactDownloader: Send + Sync {
