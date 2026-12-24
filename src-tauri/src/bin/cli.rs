@@ -1239,6 +1239,23 @@ enum RuntimeCommand {
         #[arg(long)]
         confirm_run_id: String,
     },
+    /// Verify a Windows x64 NSIS installer against the trusted release record and updater key, and optionally perform bounded automatic recovery.
+    RecoverNsis {
+        /// Directory containing the Windows x64 NSIS installer and its adjacent .exe.sig updater signature
+        #[arg(long)]
+        source_dir: PathBuf,
+        /// Optional path to a trusted release publication record JSON (defaults to the embedded record for this exact build version)
+        #[arg(long)]
+        release_record: Option<PathBuf>,
+        /// Execute bounded out-of-process NSIS replacement from a private verified copy on Windows (default verifies only)
+        #[arg(long)]
+        execute: bool,
+        /// Maximum seconds to wait for the out-of-process NSIS installer when --execute is set
+        #[arg(long, default_value_t = 300)]
+        timeout_secs: u64,
+    },
+    /// Inspect the latest Windows NSIS automatic recovery journal entry without mutating state.
+    NsisRecoveryStatus,
 }
 
 #[derive(Debug, Subcommand)]
@@ -4441,6 +4458,28 @@ async fn execute_runtime(
                 }),
                 json_output,
             )?;
+        }
+        RuntimeCommand::RecoverNsis {
+            source_dir,
+            release_record,
+            execute,
+            timeout_secs,
+        } => {
+            let timeout = std::time::Duration::from_secs(timeout_secs.clamp(1, 3600));
+            let outcome =
+                ai_security_scanner_lib::nsis_recovery::recover_from_verified_nsis_installer(
+                    data_dir,
+                    &source_dir,
+                    release_record.as_deref(),
+                    execute,
+                    timeout,
+                )?;
+            print_value(&outcome, json_output)?;
+        }
+        RuntimeCommand::NsisRecoveryStatus => {
+            let journal =
+                ai_security_scanner_lib::nsis_recovery::read_nsis_recovery_journal(data_dir)?;
+            print_value(&journal, json_output)?;
         }
         RuntimeCommand::CleanupPlan { case_id, run_id } => {
             let summaries = service.list_cases()?;

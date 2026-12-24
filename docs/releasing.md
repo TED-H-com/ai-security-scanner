@@ -26,7 +26,7 @@ node scripts/release/verify-nsis-recovery.mjs ./recovery-files
 
 The check uses the checkout’s stable publication record, exact file sizes and SHA-256 hashes, and the updater key embedded in the desktop configuration. It requires a qualified NSIS package and verifies a private copy of the checked bytes. Missing records, MSI files alone, and mismatched versions cannot pass. A successful check reports the installer digest. It covers only that snapshot and grants no permission to execute a file at the same path later.
 
-This maintenance command does not start an installer or change an installation. The updater signature is separate from Windows Authenticode. Desktop recovery still uses the existing verified cache.
+This maintenance command does not start an installer or change an installation. The updater signature is separate from Windows Authenticode. For verified automatic NSIS recovery with an idempotent journal, use `ai-security-scanner-cli runtime recover-nsis --source-dir ./recovery-files` (add `--execute` on Windows to run bounded out-of-process replacement from a private verified copy) or the desktop `recover_from_verified_nsis_installer` command; MSI packages remain ineligible.
 
 ## Release identity
 
