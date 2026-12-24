@@ -41,9 +41,9 @@
 
 ### 先看看報告長什麼樣
 
-[打開範例報告](https://ted-h-com.github.io/ai-security-scanner/samples/v0.7.1/sample-report-redacted-zh-TW.html)，或[選擇其他語言或揭露程度](https://ted-h-com.github.io/ai-security-scanner/sample-reports.html?lang=zh-TW)。
+[打開範例報告](https://ted-h-com.github.io/ai-security-scanner/samples/v0.8.1/sample-report-redacted-zh-TW.html)，或[選擇其他語言或揭露程度](https://ted-h-com.github.io/ai-security-scanner/sample-reports.html?lang=zh-TW)。
 
-範例使用模擬資料，包含 25 個工具的 62 筆發現與 42 筆盤點紀錄。它用來展示報告，不代表任何真實公司的安全狀況。盤點紀錄會另外列出，不算成安全問題。[範例製作方式](docs/samples/v0.7.1/README.zh-TW.md)。
+範例使用模擬資料，包含 25 個工具的 62 筆發現與 42 筆盤點紀錄。它用來展示報告，不代表任何真實公司的安全狀況。盤點紀錄會另外列出，不算成安全問題。[範例製作方式](docs/samples/v0.8.1/README.zh-TW.md)。
 
 想看真實掃描，請看[修正專案後再檢查一次](https://ted-h-com.github.io/ai-security-scanner/check-fixes-demo.html?lang=zh-TW)：修正前 13 個問題、修正後 8 個，以及兩次之間的變化。
 

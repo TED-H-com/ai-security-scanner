@@ -1,0 +1,933 @@
+{
+  "schemaVersion": 1,
+  "productVersion": "0.8.1",
+  "releaseSourceCommit": "a3e1a56d5fd208d65c6915af40e0aa0ff88afdf9",
+  "reviewedAt": "2026-12-24",
+  "scanners": [
+    {
+      "id": "cloudquery",
+      "repository": "https://github.com/cloudquery/cloudquery",
+      "sourceRevision": "086baf7f70ee3c1069513d41f321720a5e7d2bb9",
+      "reviewedAt": "2026-12-13",
+      "upstreamRevisionDate": "2023-06-15T08:39:56Z",
+      "sourceUrl": "https://github.com/cloudquery/cloudquery/commit/086baf7f70ee3c1069513d41f321720a5e7d2bb9",
+      "readmeUrl": "https://github.com/cloudquery/cloudquery/blob/086baf7f70ee3c1069513d41f321720a5e7d2bb9/README.md",
+      "displayName": "CloudQuery",
+      "engineVersion": "3.5.3-aws9.2.0-file1.0.4",
+      "adapterVersion": "0.2.6",
+      "image": {
+        "repository": "ghcr.io/ted-h-com/ai-security-scanner-engine-cloudquery",
+        "tag": "3.5.3-aws9.2.0-file1.0.4-1",
+        "digest": "sha256:a895b51ad24432921f602f1b22a6107b15133a726b3f2ac71c3c5a8def4cbaec",
+        "signature_identity": "https://github.com/TED-H-com/ai-security-scanner/.github/workflows/engine-images-cloud.yml@refs/heads/main"
+      },
+      "rules": {
+        "mode": "embedded",
+        "identifier": "CloudQuery AWS source plugin v9.2.0 and fixed seven-table IAM profile",
+        "revision": "804be3a90d6f15d3e6c662c0eb7afa88a9596180",
+        "acquisition_source": "https://github.com/cloudquery/cloudquery/commit/804be3a90d6f15d3e6c662c0eb7afa88a9596180"
+      },
+      "data": {
+        "mode": "runtime_live",
+        "identifier": "AWS IAM inventory",
+        "revision": null,
+        "acquisition_source": "AWS IAM and STS APIs authorized by the case-scoped read-only role"
+      },
+      "catalogKnowledgeDate": "2023-01-10",
+      "fixturePath": "src-tauri/tests/fixtures/adapters/cloudquery.json",
+      "fixtureSha256": "4369d30783d9ea0d0ccf2d30518857a2353e36cb0a0db8c7a74f98ecc68afe03",
+      "outputFormats": [
+        "jsonl"
+      ],
+      "readmeSha256": "fb6421c4e568c9fd33cd480c0f528f679a704657cece323585c846c7f4029712"
+    },
+    {
+      "id": "steampipe",
+      "repository": "https://github.com/turbot/steampipe",
+      "sourceRevision": "4269e1dc4865647605da6af8f1828e77278106a0",
+      "reviewedAt": "2026-12-13",
+      "upstreamRevisionDate": "2026-11-01T12:40:27Z",
+      "sourceUrl": "https://github.com/turbot/steampipe/commit/4269e1dc4865647605da6af8f1828e77278106a0",
+      "readmeUrl": "https://github.com/turbot/steampipe/blob/4269e1dc4865647605da6af8f1828e77278106a0/README.md",
+      "displayName": "Steampipe",
+      "engineVersion": "2.4.9",
+      "adapterVersion": "0.2.6",
+      "image": {
+        "repository": "ghcr.io/ted-h-com/ai-security-scanner-engine-steampipe",
+        "tag": "2.4.9-1",
+        "digest": "sha256:34228da01ceb8bf5b8d0a67eecb4f62607bff9ce9fb1451251aad2e0cb5d99d0",
+        "signature_identity": "https://github.com/TED-H-com/ai-security-scanner/.github/workflows/engine-images-cloud.yml@refs/heads/main"
+      },
+      "rules": {
+        "mode": "embedded",
+        "identifier": "Steampipe AWS plugin v1.34.1",
+        "revision": "bb6992d4748caab938e2c691be977d6610fc1fab",
+        "acquisition_source": "https://github.com/turbot/steampipe-plugin-aws/commit/bb6992d4748caab938e2c691be977d6610fc1fab"
+      },
+      "data": {
+        "mode": "runtime_live",
+        "identifier": "AWS IAM inventory",
+        "revision": null,
+        "acquisition_source": "AWS IAM and STS APIs authorized by the case-scoped read-only role"
+      },
+      "catalogKnowledgeDate": "2026-11-01",
+      "fixturePath": "src-tauri/tests/fixtures/adapters/steampipe.json",
+      "fixtureSha256": "f461552d69aea4d813a66d42f151db301a863110bc97da08a4f25ac7aa44dc9f",
+      "outputFormats": [
+        "json"
+      ],
+      "readmeSha256": "355db7044d128c562be756f4ee314e5df85a0201d4d7051b1c958a92c5672214"
+    },
+    {
+      "id": "prowler",
+      "repository": "https://github.com/prowler-cloud/prowler",
+      "sourceRevision": "555a4cc469907e26ef007eb79af2b6cb4bddd6c6",
+      "reviewedAt": "2026-12-13",
+      "upstreamRevisionDate": "2026-10-29T13:11:31Z",
+      "sourceUrl": "https://github.com/prowler-cloud/prowler/commit/555a4cc469907e26ef007eb79af2b6cb4bddd6c6",
+      "readmeUrl": "https://github.com/prowler-cloud/prowler/blob/555a4cc469907e26ef007eb79af2b6cb4bddd6c6/README.md",
+      "displayName": "Prowler",
+      "engineVersion": "5.47.0",
+      "adapterVersion": "0.2.6",
+      "image": {
+        "repository": "ghcr.io/ted-h-com/ai-security-scanner-engine-prowler",
+        "tag": "5.47.0-1",
+        "digest": "sha256:ff486d56486dec9e0555bad1532a5f431ffcfc3c1889712188f7a2f211110529",
+        "signature_identity": "https://github.com/TED-H-com/ai-security-scanner/.github/workflows/engine-images-cloud.yml@refs/heads/main"
+      },
+      "rules": {
+        "mode": "embedded",
+        "identifier": "Prowler checks",
+        "revision": "555a4cc469907e26ef007eb79af2b6cb4bddd6c6",
+        "acquisition_source": "https://github.com/prowler-cloud/prowler/commit/555a4cc469907e26ef007eb79af2b6cb4bddd6c6"
+      },
+      "data": {
+        "mode": "runtime_live",
+        "identifier": "Exact-scope AWS, Azure, or GCP IAM configuration",
+        "revision": null,
+        "acquisition_source": "Provider APIs authorized by one case-scoped ephemeral AWS session, Azure ARM access token, or GCP OAuth access token"
+      },
+      "catalogKnowledgeDate": "2026-10-29",
+      "fixturePath": "src-tauri/tests/fixtures/adapters/prowler-ocsf.json",
+      "fixtureSha256": "b3b0540eeb5d2916ec60ef72a007d6d79b34e0fd23978aeef046cee7f87b48a6",
+      "outputFormats": [
+        "ocsf-json"
+      ],
+      "readmeSha256": "7f0fbdb7e980596994bbc6da14202f6f5726f2016fb53f635d872a0aa117c735"
+    },
+    {
+      "id": "scoutsuite",
+      "repository": "https://github.com/nccgroup/ScoutSuite",
+      "sourceRevision": "7909f2fc6186063e5c9e7ddef8c4d7d1072c8f3d",
+      "reviewedAt": "2026-12-13",
+      "upstreamRevisionDate": "2024-05-10T09:24:57Z",
+      "sourceUrl": "https://github.com/nccgroup/ScoutSuite/commit/7909f2fc6186063e5c9e7ddef8c4d7d1072c8f3d",
+      "readmeUrl": "https://github.com/nccgroup/ScoutSuite/blob/7909f2fc6186063e5c9e7ddef8c4d7d1072c8f3d/README.md",
+      "displayName": "ScoutSuite",
+      "engineVersion": "5.14.0",
+      "adapterVersion": "0.2.6",
+      "image": {
+        "repository": "ghcr.io/teddashh/ai-security-scanner-engine-scoutsuite",
+        "tag": "5.14.0-6",
+        "digest": "sha256:72eea2aa430852cb92511a5234c99fe6fce6d574c36594fdc15dcf85d3a26394",
+        "signature_identity": null
+      },
+      "rules": {
+        "mode": "embedded",
+        "identifier": "ScoutSuite AWS IAM rules",
+        "revision": "7909f2fc6186063e5c9e7ddef8c4d7d1072c8f3d",
+        "acquisition_source": "https://github.com/nccgroup/ScoutSuite/commit/7909f2fc6186063e5c9e7ddef8c4d7d1072c8f3d"
+      },
+      "data": {
+        "mode": "runtime_live",
+        "identifier": "AWS IAM configuration",
+        "revision": null,
+        "acquisition_source": "AWS IAM, STS, and EC2 APIs authorized by the case-scoped read-only role"
+      },
+      "catalogKnowledgeDate": "2026-08-24",
+      "fixturePath": "src-tauri/tests/fixtures/adapters/scoutsuite.json",
+      "fixtureSha256": "1e9f4df243fc4d4a0b82a24f247f300ee2e1f56fc3acf50e57ad0dce54009c0a",
+      "outputFormats": [
+        "json"
+      ],
+      "readmeSha256": "f19aabeb09c3818ac0809fa1e6d0eeef28c519d18e6af02971056ae992a8674d"
+    },
+    {
+      "id": "cloudsplaining",
+      "repository": "https://github.com/salesforce/cloudsplaining",
+      "sourceRevision": "75a67ea9cb6d0fdf35ff185d08dad0d45587e6f7",
+      "reviewedAt": "2026-12-13",
+      "upstreamRevisionDate": "2026-06-14T23:46:19Z",
+      "sourceUrl": "https://github.com/salesforce/cloudsplaining/commit/75a67ea9cb6d0fdf35ff185d08dad0d45587e6f7",
+      "readmeUrl": "https://github.com/salesforce/cloudsplaining/blob/75a67ea9cb6d0fdf35ff185d08dad0d45587e6f7/README.md",
+      "displayName": "Cloudsplaining",
+      "engineVersion": "0.9.1",
+      "adapterVersion": "0.2.6",
+      "image": {
+        "repository": "ghcr.io/teddashh/ai-security-scanner-engine-cloudsplaining",
+        "tag": "0.9.1-6",
+        "digest": "sha256:26f629d8bf65dd43aec6e217a4492e7c974ec81d0daf6b07d52efff475968997",
+        "signature_identity": null
+      },
+      "rules": {
+        "mode": "embedded",
+        "identifier": "Cloudsplaining IAM analysis definitions",
+        "revision": "75a67ea9cb6d0fdf35ff185d08dad0d45587e6f7",
+        "acquisition_source": "https://github.com/salesforce/cloudsplaining/commit/75a67ea9cb6d0fdf35ff185d08dad0d45587e6f7"
+      },
+      "data": {
+        "mode": "runtime_live",
+        "identifier": "AWS IAM authorization details",
+        "revision": null,
+        "acquisition_source": "AWS IAM and STS APIs authorized by the case-scoped read-only role"
+      },
+      "catalogKnowledgeDate": "2026-08-24",
+      "fixturePath": "src-tauri/tests/fixtures/adapters/cloudsplaining.json",
+      "fixtureSha256": "c31ddf513de65f47dde5002ac7ad3f5e514b481b528dd013586ee7d72ca5cebc",
+      "outputFormats": [
+        "json"
+      ],
+      "readmeSha256": "48400bc99e61c1e95282d3f515dc53fbdb78e78411a7d8dd20b4b8cd5ec4f33b"
+    },
+    {
+      "id": "scubagear",
+      "repository": "https://github.com/cisagov/ScubaGear",
+      "sourceRevision": "6e5a1a421b36c5a1fb3fd983b8c4bcd5b7a6c61d",
+      "reviewedAt": "2026-12-13",
+      "upstreamRevisionDate": "2026-10-22T18:59:10Z",
+      "sourceUrl": "https://github.com/cisagov/ScubaGear/commit/6e5a1a421b36c5a1fb3fd983b8c4bcd5b7a6c61d",
+      "readmeUrl": "https://github.com/cisagov/ScubaGear/blob/6e5a1a421b36c5a1fb3fd983b8c4bcd5b7a6c61d/README.md",
+      "displayName": "ScubaGear",
+      "engineVersion": "2.0.0",
+      "adapterVersion": "0.2.6",
+      "image": {
+        "repository": "ghcr.io/ted-h-com/ai-security-scanner-engine-scubagear",
+        "tag": "2.0.0-1",
+        "digest": "sha256:f4e0fea4cc018c7802d0d930362b430d41c1b4ed79f283a5fef36c88be12fbc5",
+        "signature_identity": "https://github.com/TED-H-com/ai-security-scanner/.github/workflows/engine-images-m365.yml@refs/heads/main"
+      },
+      "rules": {
+        "mode": "embedded",
+        "identifier": "CISA ScubaGear baselines",
+        "revision": "6e5a1a421b36c5a1fb3fd983b8c4bcd5b7a6c61d",
+        "acquisition_source": "https://github.com/cisagov/ScubaGear/commit/6e5a1a421b36c5a1fb3fd983b8c4bcd5b7a6c61d"
+      },
+      "data": {
+        "mode": "runtime_live",
+        "identifier": "Microsoft Entra ID configuration",
+        "revision": null,
+        "acquisition_source": "Microsoft Graph authorized by the case-scoped read-only tenant grant"
+      },
+      "catalogKnowledgeDate": "2026-10-22",
+      "fixturePath": "src-tauri/tests/fixtures/adapters/scubagear.json",
+      "fixtureSha256": "2b277fb3cc6418407e78dda009812a77529fe7b260f3e3bc130273a89af8d6a9",
+      "outputFormats": [
+        "json"
+      ],
+      "readmeSha256": "f7be2e4b2ce32abeab3804590b21cba8c46d055d209d8e46c6546bf682c12a0a"
+    },
+    {
+      "id": "maester",
+      "repository": "https://github.com/maester365/maester",
+      "sourceRevision": "7413c42d3fcc724dfea94d2726e690ddd364d914",
+      "reviewedAt": "2026-12-13",
+      "upstreamRevisionDate": "2026-10-06T10:56:29Z",
+      "sourceUrl": "https://github.com/maester365/maester/commit/7413c42d3fcc724dfea94d2726e690ddd364d914",
+      "readmeUrl": "https://github.com/maester365/maester/blob/7413c42d3fcc724dfea94d2726e690ddd364d914/README.md",
+      "displayName": "Maester",
+      "engineVersion": "2.3.0",
+      "adapterVersion": "0.2.6",
+      "image": {
+        "repository": "ghcr.io/ted-h-com/ai-security-scanner-engine-maester",
+        "tag": "2.3.0-1",
+        "digest": "sha256:26d09ababddce478e321702aa296dccc10dc7b06a7447dc6eb50ab6808a021e1",
+        "signature_identity": "https://github.com/TED-H-com/ai-security-scanner/.github/workflows/engine-images-m365.yml@refs/heads/main"
+      },
+      "rules": {
+        "mode": "embedded",
+        "identifier": "Maester Graph-only Entra test profile",
+        "revision": "7413c42d3fcc724dfea94d2726e690ddd364d914",
+        "acquisition_source": "https://github.com/maester365/maester/commit/7413c42d3fcc724dfea94d2726e690ddd364d914"
+      },
+      "data": {
+        "mode": "runtime_live",
+        "identifier": "Microsoft Entra ID configuration",
+        "revision": null,
+        "acquisition_source": "Microsoft Graph authorized by the case-scoped read-only tenant grant"
+      },
+      "catalogKnowledgeDate": "2026-10-06",
+      "fixturePath": "src-tauri/tests/fixtures/adapters/maester.json",
+      "fixtureSha256": "5521629706fd87a91fe2e89d2d3e66f4fdeb7cb906b3e0f9ab93c2895fdb62e2",
+      "outputFormats": [
+        "json"
+      ],
+      "readmeSha256": "1bf0cfbc68ea018ea8799072ac4729b375d522b5e643a7d9ba312ebe83ae29b0"
+    },
+    {
+      "id": "naabu",
+      "repository": "https://github.com/projectdiscovery/naabu",
+      "sourceRevision": "041b70fd396e95b5ed2c19f879c18247078243bc",
+      "reviewedAt": "2026-12-13",
+      "upstreamRevisionDate": "2026-10-28T07:10:38Z",
+      "sourceUrl": "https://github.com/projectdiscovery/naabu/commit/041b70fd396e95b5ed2c19f879c18247078243bc",
+      "readmeUrl": "https://github.com/projectdiscovery/naabu/blob/041b70fd396e95b5ed2c19f879c18247078243bc/README.md",
+      "displayName": "Naabu",
+      "engineVersion": "2.7.0",
+      "adapterVersion": "0.2.6",
+      "image": {
+        "repository": "ghcr.io/ted-h-com/ai-security-scanner-engine-naabu",
+        "tag": "2.7.0-1",
+        "digest": "sha256:81a40b39bc62415498659247b5ef81f251f773905f3a70e460644e82be7ef3d9",
+        "signature_identity": "https://github.com/TED-H-com/ai-security-scanner/.github/workflows/engine-images-external.yml@refs/heads/main"
+      },
+      "rules": {
+        "mode": "not_applicable",
+        "identifier": "TCP port discovery has no external rule pack",
+        "revision": null,
+        "acquisition_source": null
+      },
+      "data": {
+        "mode": "runtime_live",
+        "identifier": "authorized target reachability",
+        "revision": null,
+        "acquisition_source": "only addresses in the case scope grant"
+      },
+      "catalogKnowledgeDate": "2026-10-28",
+      "fixturePath": "src-tauri/tests/fixtures/adapters/naabu.jsonl",
+      "fixtureSha256": "37e690f94dfcb1b805bf77192a764927dd27061e787f133fa8ffa504c113efb5",
+      "outputFormats": [
+        "jsonl"
+      ],
+      "readmeSha256": "f61b2cfdd205798a236715d3a20ef54ffaa2e7ac7f5880b0f9170b1bfcb62180"
+    },
+    {
+      "id": "httpx",
+      "repository": "https://github.com/projectdiscovery/httpx",
+      "sourceRevision": "4b6a9a9d476f94a4f3a630f37051f5671ecfb1f8",
+      "reviewedAt": "2026-12-13",
+      "upstreamRevisionDate": "2026-09-08T13:35:55Z",
+      "sourceUrl": "https://github.com/projectdiscovery/httpx/commit/4b6a9a9d476f94a4f3a630f37051f5671ecfb1f8",
+      "readmeUrl": "https://github.com/projectdiscovery/httpx/blob/4b6a9a9d476f94a4f3a630f37051f5671ecfb1f8/README.md",
+      "displayName": "httpx",
+      "engineVersion": "1.12.0",
+      "adapterVersion": "0.2.6",
+      "image": {
+        "repository": "ghcr.io/ted-h-com/ai-security-scanner-engine-httpx",
+        "tag": "1.12.0-2",
+        "digest": "sha256:c57d177d9c719c54c0f9cde0f054023501933487a2bcd7abb527bce47c12caa8",
+        "signature_identity": "https://github.com/TED-H-com/ai-security-scanner/.github/workflows/engine-images-external.yml@refs/heads/main"
+      },
+      "rules": {
+        "mode": "not_applicable",
+        "identifier": "HTTP metadata collection has no external rule pack",
+        "revision": null,
+        "acquisition_source": null
+      },
+      "data": {
+        "mode": "runtime_live",
+        "identifier": "authorized HTTP service observations",
+        "revision": null,
+        "acquisition_source": "only services in the case scope grant"
+      },
+      "catalogKnowledgeDate": "2026-09-08",
+      "fixturePath": "src-tauri/tests/fixtures/adapters/httpx.jsonl",
+      "fixtureSha256": "d68039b76a1d3a20082fe1e1c2f9c10c6e9c0d980bcd34c0748ff1e655680279",
+      "outputFormats": [
+        "jsonl"
+      ],
+      "readmeSha256": "6a7c84186cab9a4f8de269e96afde36c00498f0d81555804b90a1c9e9c031655"
+    },
+    {
+      "id": "nuclei",
+      "repository": "https://github.com/projectdiscovery/nuclei",
+      "sourceRevision": "a8c88feb4a1c8e961b7902534ce3af97e9d524a4",
+      "reviewedAt": "2026-12-13",
+      "upstreamRevisionDate": "2026-08-08T12:20:01Z",
+      "sourceUrl": "https://github.com/projectdiscovery/nuclei/commit/a8c88feb4a1c8e961b7902534ce3af97e9d524a4",
+      "readmeUrl": "https://github.com/projectdiscovery/nuclei/blob/a8c88feb4a1c8e961b7902534ce3af97e9d524a4/README.md",
+      "displayName": "Nuclei",
+      "engineVersion": "3.11.1",
+      "adapterVersion": "0.2.6",
+      "image": {
+        "repository": "ghcr.io/ted-h-com/ai-security-scanner-engine-nuclei",
+        "tag": "3.11.1-9",
+        "digest": "sha256:eda3defb2027e4b0647b868bf8b2ff9ab5fef92f6c52c172e366ddafbc176632",
+        "signature_identity": "https://github.com/TED-H-com/ai-security-scanner/.github/workflows/engine-images-external.yml@refs/heads/main"
+      },
+      "rules": {
+        "mode": "embedded",
+        "identifier": "projectdiscovery/nuclei-templates",
+        "revision": "79fb682760ab3d5b0e22afbb44709353cbebf023",
+        "acquisition_source": "https://github.com/projectdiscovery/nuclei-templates/commit/79fb682760ab3d5b0e22afbb44709353cbebf023"
+      },
+      "data": {
+        "mode": "runtime_live",
+        "identifier": "authorized service responses",
+        "revision": null,
+        "acquisition_source": "only services with active-testing scope grants"
+      },
+      "catalogKnowledgeDate": "2026-10-23",
+      "fixturePath": "src-tauri/tests/fixtures/adapters/nuclei.jsonl",
+      "fixtureSha256": "d5fb93be0e9b9f15c851d2eb70fd1d4be5a2b0f401c484a3628be191797d0cb2",
+      "outputFormats": [
+        "jsonl"
+      ],
+      "readmeSha256": "432bfcc42c738b01336348a3b7ead3fd7ee30b3b1d070557c00ff27e80284485"
+    },
+    {
+      "id": "greenbone",
+      "repository": "https://github.com/greenbone/openvas-scanner",
+      "sourceRevision": "cbd9081531ea6602bea7356aa371200979c1e961",
+      "reviewedAt": "2026-12-13",
+      "upstreamRevisionDate": "2026-11-05T12:29:19Z",
+      "sourceUrl": "https://github.com/greenbone/openvas-scanner/commit/cbd9081531ea6602bea7356aa371200979c1e961",
+      "readmeUrl": "https://github.com/greenbone/openvas-scanner/blob/cbd9081531ea6602bea7356aa371200979c1e961/README.md",
+      "displayName": "Greenbone Community Edition",
+      "engineVersion": "23.52.9",
+      "adapterVersion": "0.2.6",
+      "image": {
+        "repository": "ghcr.io/ted-h-com/ai-security-scanner-engine-greenbone",
+        "tag": "23.52.9-feed202611060607-1",
+        "digest": "sha256:27e2a2fe5aceb8a81e65279dddae6a3e66f5e21208a7bb28d00d42bc3fae269f",
+        "signature_identity": "https://github.com/TED-H-com/ai-security-scanner/.github/workflows/engine-image-greenbone.yml@refs/heads/main"
+      },
+      "rules": {
+        "mode": "embedded",
+        "identifier": "Greenbone Community Feed vulnerability tests",
+        "revision": "a2e53c2e30f1fa5408369cb5cf99653a3e08e9df",
+        "acquisition_source": "registry.community.greenbone.net/community/vulnerability-tests@sha256:3a3cf9affb94ee3d714d3da7ebc35bf52bb0f1f32e5d196e82d2c3bf06b2b126"
+      },
+      "data": {
+        "mode": "embedded",
+        "identifier": "Greenbone Community Feed and Notus snapshot",
+        "revision": "a2e53c2e30f1fa5408369cb5cf99653a3e08e9df",
+        "acquisition_source": "registry.community.greenbone.net/community/vulnerability-tests@sha256:3a3cf9affb94ee3d714d3da7ebc35bf52bb0f1f32e5d196e82d2c3bf06b2b126"
+      },
+      "catalogKnowledgeDate": "2026-11-06",
+      "fixturePath": "src-tauri/tests/fixtures/adapters/greenbone.xml",
+      "fixtureSha256": "84a677f206382ef229032dbb57baf61b7f801e03ff223efd988761884eeab5e5",
+      "outputFormats": [
+        "xml"
+      ],
+      "readmeSha256": "9660fcbe59ebccbfa70b5e09ac9e30ca747d75ee8ec1c0bfb096237d85da900d"
+    },
+    {
+      "id": "zap",
+      "repository": "https://github.com/zaproxy/zaproxy",
+      "sourceRevision": "2665d972f6d587ba4773a95053ac39af3fdf8df9",
+      "reviewedAt": "2026-12-13",
+      "upstreamRevisionDate": "2026-08-06T08:30:53Z",
+      "sourceUrl": "https://github.com/zaproxy/zaproxy/commit/2665d972f6d587ba4773a95053ac39af3fdf8df9",
+      "readmeUrl": "https://github.com/zaproxy/zaproxy/blob/2665d972f6d587ba4773a95053ac39af3fdf8df9/README.md",
+      "displayName": "ZAP",
+      "engineVersion": "2.17.0",
+      "adapterVersion": "0.2.6",
+      "image": {
+        "repository": "ghcr.io/zaproxy/zaproxy",
+        "tag": "2.17.0",
+        "digest": "sha256:781a2bdaea47324e7bab583e2263f21d257b0aee61ed51521a5be45f5f5081ef",
+        "signature_identity": null
+      },
+      "rules": {
+        "mode": "embedded",
+        "identifier": "zaproxy/zap-extensions pscanrules",
+        "revision": "pscanrules-75.0.0",
+        "acquisition_source": "bundled in the pinned upstream image at /zap/plugin/pscanrules-release-75.zap"
+      },
+      "data": {
+        "mode": "runtime_live",
+        "identifier": "authorized service responses",
+        "revision": null,
+        "acquisition_source": "only services with active-testing scope grants"
+      },
+      "catalogKnowledgeDate": "2026-08-07",
+      "fixturePath": "src-tauri/tests/fixtures/adapters/zap.json",
+      "fixtureSha256": "b48a77d5682f7858b77454e22b2395da24fdceda43c2b90e679ea480c17a70ee",
+      "outputFormats": [
+        "json"
+      ],
+      "readmeSha256": "f87d291f30f22568f85b69f6bb4e4d28de77cf8053d7cd7813f2d27318e00891"
+    },
+    {
+      "id": "semgrep",
+      "repository": "https://github.com/semgrep/semgrep",
+      "sourceRevision": "ac37d1f6e47b17648b8f854d6e2f2d72fade2567",
+      "reviewedAt": "2026-12-13",
+      "upstreamRevisionDate": "2026-11-05T18:41:07Z",
+      "sourceUrl": "https://github.com/semgrep/semgrep/commit/ac37d1f6e47b17648b8f854d6e2f2d72fade2567",
+      "readmeUrl": "https://github.com/semgrep/semgrep/blob/ac37d1f6e47b17648b8f854d6e2f2d72fade2567/README.md",
+      "displayName": "Semgrep",
+      "engineVersion": "source@ac37d1f6e47b17648b8f854d6e2f2d72fade2567",
+      "adapterVersion": "0.2.6",
+      "image": {
+        "repository": "ghcr.io/ted-h-com/ai-security-scanner-engine-semgrep",
+        "tag": "1.184.0-1",
+        "digest": "sha256:773070a9f84d768e6d541d2e179955d5e1af63bd7f4abb02e668d581d116a342",
+        "signature_identity": "https://github.com/TED-H-com/ai-security-scanner/.github/workflows/engine-images-local-k8s.yml@refs/heads/main"
+      },
+      "rules": {
+        "mode": "embedded",
+        "identifier": "semgrep/semgrep-rules legacy security selection plus four product rules",
+        "revision": "0f5a85ceab1b82b193d0eaa418784c932d237d68",
+        "acquisition_source": "https://github.com/semgrep/semgrep-rules/commit/0f5a85ceab1b82b193d0eaa418784c932d237d68"
+      },
+      "data": {
+        "mode": "runtime_bound",
+        "identifier": "repository or filesystem snapshot",
+        "revision": "case_artifact_sha256",
+        "acquisition_source": "assessment_case"
+      },
+      "catalogKnowledgeDate": "2026-11-05",
+      "fixturePath": "src-tauri/tests/fixtures/adapters/semgrep.json",
+      "fixtureSha256": "a855d797fb1e0b1f2ba8d7d1c180289e81e2fde604cb7df39239bf60906b0190",
+      "outputFormats": [
+        "json"
+      ],
+      "readmeSha256": "4751611e81df6ea2e9ba234f5c20f154239c652f68bee70779dc9f8f35f90f8f"
+    },
+    {
+      "id": "gitleaks",
+      "repository": "https://github.com/gitleaks/gitleaks",
+      "sourceRevision": "83d9cd684c87d95d656c1458ef04895a7f1cbd8e",
+      "reviewedAt": "2026-12-13",
+      "upstreamRevisionDate": "2026-03-12T15:40:37Z",
+      "sourceUrl": "https://github.com/gitleaks/gitleaks/commit/83d9cd684c87d95d656c1458ef04895a7f1cbd8e",
+      "readmeUrl": "https://github.com/gitleaks/gitleaks/blob/83d9cd684c87d95d656c1458ef04895a7f1cbd8e/README.md",
+      "displayName": "Gitleaks",
+      "engineVersion": "8.30.1",
+      "adapterVersion": "0.2.6",
+      "image": {
+        "repository": "ghcr.io/teddashh/ai-security-scanner-engine-gitleaks",
+        "tag": "8.30.1-2",
+        "digest": "sha256:95313654f9c37115a906629a82113ba6e1c729950be70909da8362e9482b477e",
+        "signature_identity": "https://github.com/teddashh/ai-security-scanner/.github/workflows/engine-image-gitleaks.yml@refs/heads/main"
+      },
+      "rules": {
+        "mode": "embedded",
+        "identifier": "scanner-owned Gitleaks default configuration",
+        "revision": "sha256:e163e53b9e7e8a8511e77271e2b323ed057759542a6d988258afe3a1fa329caf",
+        "acquisition_source": "https://github.com/gitleaks/gitleaks/blob/83d9cd684c87d95d656c1458ef04895a7f1cbd8e/config/gitleaks.toml"
+      },
+      "data": {
+        "mode": "runtime_bound",
+        "identifier": "repository or filesystem snapshot",
+        "revision": "case_artifact_sha256",
+        "acquisition_source": "assessment_case"
+      },
+      "catalogKnowledgeDate": "2026-08-24",
+      "fixturePath": "src-tauri/tests/fixtures/adapters/gitleaks.json",
+      "fixtureSha256": "8d1698f1b14c0feb57721ed37a5291c7c795724e6eb269ad1e16d773c522b7f5",
+      "outputFormats": [
+        "json"
+      ],
+      "readmeSha256": "022fd4d9fb53a8e7eb6b6e49875052e571f784bafab387deb484e28f8a1ea38b"
+    },
+    {
+      "id": "trufflehog",
+      "repository": "https://github.com/trufflesecurity/trufflehog",
+      "sourceRevision": "ea68ca03c865c5f324e86e849ced20ed3cf9dbbb",
+      "reviewedAt": "2026-12-13",
+      "upstreamRevisionDate": "2026-11-02T18:35:48Z",
+      "sourceUrl": "https://github.com/trufflesecurity/trufflehog/commit/ea68ca03c865c5f324e86e849ced20ed3cf9dbbb",
+      "readmeUrl": "https://github.com/trufflesecurity/trufflehog/blob/ea68ca03c865c5f324e86e849ced20ed3cf9dbbb/README.md",
+      "displayName": "TruffleHog",
+      "engineVersion": "source@ea68ca03c865c5f324e86e849ced20ed3cf9dbbb",
+      "adapterVersion": "0.2.6",
+      "image": {
+        "repository": "ghcr.io/ted-h-com/ai-security-scanner-engine-trufflehog",
+        "tag": "3.99.8-1",
+        "digest": "sha256:5cc911e30166109827f1bb8b677c8cd6d8f5009fb1ee2465672bac04c956f932",
+        "signature_identity": "https://github.com/TED-H-com/ai-security-scanner/.github/workflows/engine-images-local-k8s.yml@refs/heads/main"
+      },
+      "rules": {
+        "mode": "embedded",
+        "identifier": "TruffleHog detectors",
+        "revision": "ea68ca03c865c5f324e86e849ced20ed3cf9dbbb",
+        "acquisition_source": "https://github.com/trufflesecurity/trufflehog/commit/ea68ca03c865c5f324e86e849ced20ed3cf9dbbb"
+      },
+      "data": {
+        "mode": "runtime_bound",
+        "identifier": "repository or filesystem snapshot",
+        "revision": "case_artifact_sha256",
+        "acquisition_source": "assessment_case"
+      },
+      "catalogKnowledgeDate": "2026-11-02",
+      "fixturePath": "src-tauri/tests/fixtures/adapters/trufflehog.jsonl",
+      "fixtureSha256": "0b651da79e4171f2ff77351105b948ac3088d7411310899f640a7da4169ce7fa",
+      "outputFormats": [
+        "jsonl"
+      ],
+      "readmeSha256": "7cf6efb50ab892347b1fa3bee77592603b371b066b6b1659fcc2c56a62e6eff7"
+    },
+    {
+      "id": "checkov",
+      "repository": "https://github.com/bridgecrewio/checkov",
+      "sourceRevision": "5038a50e21a2253cb5aed2e739d2c22ee28d2e17",
+      "reviewedAt": "2026-12-13",
+      "upstreamRevisionDate": "2026-11-02T17:21:14Z",
+      "sourceUrl": "https://github.com/bridgecrewio/checkov/commit/5038a50e21a2253cb5aed2e739d2c22ee28d2e17",
+      "readmeUrl": "https://github.com/bridgecrewio/checkov/blob/5038a50e21a2253cb5aed2e739d2c22ee28d2e17/README.md",
+      "displayName": "Checkov",
+      "engineVersion": "3.4.3",
+      "adapterVersion": "0.2.6",
+      "image": {
+        "repository": "ghcr.io/ted-h-com/ai-security-scanner-engine-checkov",
+        "tag": "3.4.3-1",
+        "digest": "sha256:4c53f0df460de4a1a4eef7ef4b92302114dcc9688c8fbe07ebc2db898817acce",
+        "signature_identity": "https://github.com/TED-H-com/ai-security-scanner/.github/workflows/engine-image-checkov.yml@refs/heads/main"
+      },
+      "rules": {
+        "mode": "embedded",
+        "identifier": "Checkov checks",
+        "revision": "5038a50e21a2253cb5aed2e739d2c22ee28d2e17",
+        "acquisition_source": "https://github.com/bridgecrewio/checkov/commit/5038a50e21a2253cb5aed2e739d2c22ee28d2e17"
+      },
+      "data": {
+        "mode": "runtime_bound",
+        "identifier": "repository working-tree snapshot",
+        "revision": "case_artifact_sha256",
+        "acquisition_source": "assessment_case"
+      },
+      "catalogKnowledgeDate": "2026-11-02",
+      "fixturePath": "src-tauri/tests/fixtures/adapters/checkov.json",
+      "fixtureSha256": "c6523d3b12abd2087157214954400ee50065b40a9bf0d101c87c67bc938946ed",
+      "outputFormats": [
+        "json"
+      ],
+      "readmeSha256": "3c6aeee9721851b6e94b41331d49f9b11bf7aae0987bd337ce3fdb0b495e67d6"
+    },
+    {
+      "id": "kics",
+      "repository": "https://github.com/Checkmarx/kics",
+      "sourceRevision": "453066aa9c66014ad7aee7dd0149ba1944c78050",
+      "reviewedAt": "2026-12-13",
+      "upstreamRevisionDate": "2026-09-17T10:28:33Z",
+      "sourceUrl": "https://github.com/Checkmarx/kics/commit/453066aa9c66014ad7aee7dd0149ba1944c78050",
+      "readmeUrl": "https://github.com/Checkmarx/kics/blob/453066aa9c66014ad7aee7dd0149ba1944c78050/README.md",
+      "displayName": "KICS",
+      "engineVersion": "2.2.0",
+      "adapterVersion": "0.2.6",
+      "image": {
+        "repository": "checkmarx/kics",
+        "tag": "v2.2.0",
+        "digest": "sha256:ef29dbac14b046b1ef65f3280646112e927a61781c5f01bca1aeb723e0b96003",
+        "signature_identity": null
+      },
+      "rules": {
+        "mode": "embedded",
+        "identifier": "KICS queries",
+        "revision": "453066aa9c66014ad7aee7dd0149ba1944c78050",
+        "acquisition_source": "https://github.com/Checkmarx/kics/commit/453066aa9c66014ad7aee7dd0149ba1944c78050"
+      },
+      "data": {
+        "mode": "runtime_bound",
+        "identifier": "IaC project snapshot",
+        "revision": "case_artifact_sha256",
+        "acquisition_source": "assessment_case"
+      },
+      "catalogKnowledgeDate": "2026-09-17",
+      "fixturePath": "src-tauri/tests/fixtures/adapters/kics.json",
+      "fixtureSha256": "953ef8bfee31dde0423aea0a2e88263547f867b2a4aa0d74cb61c1164e30ac51",
+      "outputFormats": [
+        "json"
+      ],
+      "readmeSha256": "ec37e0afebccc793aa6a90bb949fc7b3ed991ed36065a465ee034b7a2ca65097"
+    },
+    {
+      "id": "trivy",
+      "repository": "https://github.com/aquasecurity/trivy",
+      "sourceRevision": "3f6334d223b52188324af3b9923b4249cd206652",
+      "reviewedAt": "2026-12-13",
+      "upstreamRevisionDate": "2026-11-05T11:50:03Z",
+      "sourceUrl": "https://github.com/aquasecurity/trivy/commit/3f6334d223b52188324af3b9923b4249cd206652",
+      "readmeUrl": "https://github.com/aquasecurity/trivy/blob/3f6334d223b52188324af3b9923b4249cd206652/README.md",
+      "displayName": "Trivy",
+      "engineVersion": "0.76.2",
+      "adapterVersion": "0.2.6",
+      "image": {
+        "repository": "ghcr.io/ted-h-com/ai-security-scanner-engine-trivy",
+        "tag": "0.76.2-1",
+        "digest": "sha256:96eaebf61eb45e5ea083ca1abf337a8ee99b35f34638f8dd309e750e4a762364",
+        "signature_identity": "https://github.com/TED-H-com/ai-security-scanner/.github/workflows/engine-images-local-k8s.yml@refs/heads/main"
+      },
+      "rules": {
+        "mode": "embedded",
+        "identifier": "Trivy OS and library package analyzers",
+        "revision": "3f6334d223b52188324af3b9923b4249cd206652",
+        "acquisition_source": "https://github.com/aquasecurity/trivy/commit/3f6334d223b52188324af3b9923b4249cd206652"
+      },
+      "data": {
+        "mode": "embedded",
+        "identifier": "Trivy vulnerability database snapshot",
+        "revision": "sha256:fb417a88061be7d8c246c61cd56e73c91040574fb8cb7b74c48f7a2ea5c2f92f",
+        "acquisition_source": "oci://ghcr.io/aquasecurity/trivy-db"
+      },
+      "catalogKnowledgeDate": "2026-11-06",
+      "fixturePath": "src-tauri/tests/fixtures/adapters/trivy.json",
+      "fixtureSha256": "0834fcda3b11f58c16b8ae54fea5f3c44134b53828ae3f23dd3ff12205ba73aa",
+      "outputFormats": [
+        "json"
+      ],
+      "readmeSha256": "217d4d9db626c98b80f0fa214b510705d922f16b9c9452a6ce10d86788be67ba"
+    },
+    {
+      "id": "grype",
+      "repository": "https://github.com/anchore/grype",
+      "sourceRevision": "82d7a0ea911946b99343c672056867d372f9b319",
+      "reviewedAt": "2026-12-13",
+      "upstreamRevisionDate": "2026-11-05T21:02:48Z",
+      "sourceUrl": "https://github.com/anchore/grype/commit/82d7a0ea911946b99343c672056867d372f9b319",
+      "readmeUrl": "https://github.com/anchore/grype/blob/82d7a0ea911946b99343c672056867d372f9b319/README.md",
+      "displayName": "Grype",
+      "engineVersion": "0.121.2",
+      "adapterVersion": "0.2.6",
+      "image": {
+        "repository": "ghcr.io/ted-h-com/ai-security-scanner-engine-grype",
+        "tag": "0.121.2-1",
+        "digest": "sha256:80b8f128551226a9f4924b68fae76331424eaa53d7c1f189445661cb08ebd9db",
+        "signature_identity": "https://github.com/TED-H-com/ai-security-scanner/.github/workflows/engine-images-local-k8s.yml@refs/heads/main"
+      },
+      "rules": {
+        "mode": "embedded",
+        "identifier": "Grype matchers",
+        "revision": "82d7a0ea911946b99343c672056867d372f9b319",
+        "acquisition_source": "https://github.com/anchore/grype/commit/82d7a0ea911946b99343c672056867d372f9b319"
+      },
+      "data": {
+        "mode": "embedded",
+        "identifier": "Grype vulnerability database snapshot",
+        "revision": "sha256:420d0ac2f976acb4bf46e19bd1779f3043a868a77ca8e9debf18c3d196728344",
+        "acquisition_source": "https://grype.anchore.io/databases/v6/vulnerability-db_v6.1.10_2026-11-05T00:20:34Z_1793859666.tar.zst"
+      },
+      "catalogKnowledgeDate": "2026-11-05",
+      "fixturePath": "src-tauri/tests/fixtures/adapters/grype.json",
+      "fixtureSha256": "ed77e0d99f6c00b7a540dedd7580927504c32ff9b9b3695d60f084fbba53fc09",
+      "outputFormats": [
+        "json"
+      ],
+      "readmeSha256": "e0d65fd01f3fc4f2378bcf2750440046b1b9d829172c805a39853f7d34003f0f"
+    },
+    {
+      "id": "syft",
+      "repository": "https://github.com/anchore/syft",
+      "sourceRevision": "30f4bce762f31136e055f2965185f12eb95fbe47",
+      "reviewedAt": "2026-12-13",
+      "upstreamRevisionDate": "2026-11-05T20:27:50Z",
+      "sourceUrl": "https://github.com/anchore/syft/commit/30f4bce762f31136e055f2965185f12eb95fbe47",
+      "readmeUrl": "https://github.com/anchore/syft/blob/30f4bce762f31136e055f2965185f12eb95fbe47/README.md",
+      "displayName": "Syft",
+      "engineVersion": "1.57.0",
+      "adapterVersion": "0.2.6",
+      "image": {
+        "repository": "ghcr.io/ted-h-com/ai-security-scanner-engine-syft",
+        "tag": "1.57.0-1",
+        "digest": "sha256:f1a3d3a9186dadfddb12e78b9f858211bb7923ef929bc05bd3b82bd8867a7d35",
+        "signature_identity": "https://github.com/TED-H-com/ai-security-scanner/.github/workflows/engine-image-syft.yml@refs/heads/main"
+      },
+      "rules": {
+        "mode": "embedded",
+        "identifier": "Syft catalogers",
+        "revision": "30f4bce762f31136e055f2965185f12eb95fbe47",
+        "acquisition_source": "https://github.com/anchore/syft/commit/30f4bce762f31136e055f2965185f12eb95fbe47"
+      },
+      "data": {
+        "mode": "runtime_bound",
+        "identifier": "repository working-tree snapshot",
+        "revision": "case_artifact_sha256",
+        "acquisition_source": "assessment_case"
+      },
+      "catalogKnowledgeDate": "2026-11-05",
+      "fixturePath": "src-tauri/tests/fixtures/adapters/syft.json",
+      "fixtureSha256": "4381a81b75aff57183d78750f48e8bacb6779ed26eab1fd436e1daf8de004ddb",
+      "outputFormats": [
+        "syft-json"
+      ],
+      "readmeSha256": "b072fd6c75f6ba759933b4f035bb9e263309f535e2128f13e6ed50860c328aef"
+    },
+    {
+      "id": "kubescape",
+      "repository": "https://github.com/kubescape/kubescape",
+      "sourceRevision": "9780473d81b3b3e036408d6323b162a197beee07",
+      "reviewedAt": "2026-12-13",
+      "upstreamRevisionDate": "2026-11-05T12:12:28Z",
+      "sourceUrl": "https://github.com/kubescape/kubescape/commit/9780473d81b3b3e036408d6323b162a197beee07",
+      "readmeUrl": "https://github.com/kubescape/kubescape/blob/9780473d81b3b3e036408d6323b162a197beee07/README.md",
+      "displayName": "Kubescape",
+      "engineVersion": "4.0.19",
+      "adapterVersion": "0.2.6",
+      "image": {
+        "repository": "ghcr.io/ted-h-com/ai-security-scanner-engine-kubescape",
+        "tag": "4.0.19-1",
+        "digest": "sha256:d5f6cc5ea7b751a9714d089d181a1d312fa03e52d909be187ec7656fa295d970",
+        "signature_identity": "https://github.com/TED-H-com/ai-security-scanner/.github/workflows/engine-images-local-k8s.yml@refs/heads/main"
+      },
+      "rules": {
+        "mode": "embedded",
+        "identifier": "Kubescape NSA framework and control artifacts",
+        "revision": "3065a55568bcf3b5c3d0b19e3f3fec5b404abb4c",
+        "acquisition_source": "https://github.com/kubescape/regolibrary/tree/3065a55568bcf3b5c3d0b19e3f3fec5b404abb4c"
+      },
+      "data": {
+        "mode": "runtime_bound",
+        "identifier": "Kubernetes manifest snapshot",
+        "revision": "case_artifact_sha256",
+        "acquisition_source": "assessment_case"
+      },
+      "catalogKnowledgeDate": "2026-11-05",
+      "fixturePath": "src-tauri/tests/fixtures/adapters/kubescape.json",
+      "fixtureSha256": "b6b511e8696206d1917537bc0f0fbd12398c7a0f53297e3e611ede5cfc96c1bf",
+      "outputFormats": [
+        "json"
+      ],
+      "readmeSha256": "438f1a86da9265620e8504af0f29044433f9fe622bb3394b3e13a1d1a515d0ce"
+    },
+    {
+      "id": "kube-bench",
+      "repository": "https://github.com/aquasecurity/kube-bench",
+      "sourceRevision": "9f133cb7509ce1dbedfc860e94474588000e25ac",
+      "reviewedAt": "2026-12-13",
+      "upstreamRevisionDate": "2026-08-18T08:46:22Z",
+      "sourceUrl": "https://github.com/aquasecurity/kube-bench/commit/9f133cb7509ce1dbedfc860e94474588000e25ac",
+      "readmeUrl": "https://github.com/aquasecurity/kube-bench/blob/9f133cb7509ce1dbedfc860e94474588000e25ac/README.md",
+      "displayName": "kube-bench",
+      "engineVersion": "source@9f133cb7509ce1dbedfc860e94474588000e25ac",
+      "adapterVersion": "0.2.6",
+      "image": {
+        "repository": "ghcr.io/ted-h-com/ai-security-scanner-engine-kube-bench",
+        "tag": "0.16.0-6",
+        "digest": "sha256:7ad529776f8379b9d04c682eb66080e2dcf6bd68d5fb821919e4422edf472834",
+        "signature_identity": "https://github.com/TED-H-com/ai-security-scanner/.github/workflows/engine-images-local-k8s.yml@refs/heads/main"
+      },
+      "rules": {
+        "mode": "embedded",
+        "identifier": "CIS benchmark configuration",
+        "revision": "9f133cb7509ce1dbedfc860e94474588000e25ac",
+        "acquisition_source": "https://github.com/aquasecurity/kube-bench/commit/9f133cb7509ce1dbedfc860e94474588000e25ac"
+      },
+      "data": {
+        "mode": "runtime_bound",
+        "identifier": "Kubernetes node configuration snapshot",
+        "revision": "case_artifact_sha256",
+        "acquisition_source": "assessment_case"
+      },
+      "catalogKnowledgeDate": "2026-08-24",
+      "fixturePath": "src-tauri/tests/fixtures/adapters/kube-bench.json",
+      "fixtureSha256": "b49e2e99c54b03e3078d1154292a6cbb2c40706bd503f8f5689687616601f99c",
+      "outputFormats": [
+        "json"
+      ],
+      "readmeSha256": "36c3849aeca75d8cfab4e2f0789f651282983093dbf2bd0f5408c198aa69fcac"
+    },
+    {
+      "id": "garak",
+      "repository": "https://github.com/NVIDIA/garak",
+      "sourceRevision": "7aa740fe7412cc9bc33cdc39ca211843223cd3e1",
+      "reviewedAt": "2026-12-13",
+      "upstreamRevisionDate": "2026-10-16T19:55:50Z",
+      "sourceUrl": "https://github.com/NVIDIA/garak/commit/7aa740fe7412cc9bc33cdc39ca211843223cd3e1",
+      "readmeUrl": "https://github.com/NVIDIA/garak/blob/7aa740fe7412cc9bc33cdc39ca211843223cd3e1/README.md",
+      "displayName": "garak",
+      "engineVersion": "0.17.1",
+      "adapterVersion": "0.2.6",
+      "image": {
+        "repository": "ghcr.io/ted-h-com/ai-security-scanner-engine-garak",
+        "tag": "0.17.1-1",
+        "digest": "sha256:96124a114bfed67edff72d969e320c7df1d8940567a2a6cb155162859195c8a3",
+        "signature_identity": "https://github.com/TED-H-com/ai-security-scanner/.github/workflows/engine-image-garak.yml@refs/heads/main"
+      },
+      "rules": {
+        "mode": "embedded",
+        "identifier": "garak packaged probes and detectors",
+        "revision": null,
+        "acquisition_source": "https://github.com/NVIDIA/garak/tree/7aa740fe7412cc9bc33cdc39ca211843223cd3e1/garak/probes"
+      },
+      "data": {
+        "mode": "runtime_bound",
+        "identifier": "the AI model endpoint named by the case scope grant",
+        "revision": null,
+        "acquisition_source": "assessment_case"
+      },
+      "catalogKnowledgeDate": "2026-10-16",
+      "fixturePath": "src-tauri/tests/fixtures/adapters/garak-0.17.0-native.jsonl",
+      "fixtureSha256": "a61353de6e0fe1c767491fc808312166f83eb57ce48d3f3959caf02b86435d4e",
+      "outputFormats": [
+        "jsonl"
+      ],
+      "readmeSha256": "66ac5c5d6298ccb013d2f6f46eb3a82a75c736e874fdb990f3d8b723d24d8846"
+    },
+    {
+      "id": "agentic-radar",
+      "repository": "https://github.com/splx-ai/agentic-radar",
+      "sourceRevision": "65a7e4bd01e2034c7cb52e9620eeed287688cc53",
+      "reviewedAt": "2026-12-13",
+      "upstreamRevisionDate": "2025-11-27T15:28:30Z",
+      "sourceUrl": "https://github.com/splx-ai/agentic-radar/commit/65a7e4bd01e2034c7cb52e9620eeed287688cc53",
+      "readmeUrl": "https://github.com/splx-ai/agentic-radar/blob/65a7e4bd01e2034c7cb52e9620eeed287688cc53/README.md",
+      "displayName": "Agentic Radar",
+      "engineVersion": "0.14.1",
+      "adapterVersion": "0.2.6",
+      "image": {
+        "repository": "ghcr.io/teddashh/ai-security-scanner-engine-agentic-radar",
+        "tag": "0.14.1-1",
+        "digest": "sha256:2a8d16b9ff5ac7974b0aea8e6504219e0da295b804d01f51da0b4267d7cdafae",
+        "signature_identity": null
+      },
+      "rules": {
+        "mode": "not_applicable",
+        "identifier": "No vulnerability rules are consumed; only the static workflow graph is normalized",
+        "revision": null,
+        "acquisition_source": null
+      },
+      "data": {
+        "mode": "runtime_bound",
+        "identifier": "repository working-tree snapshot",
+        "revision": "case_artifact_sha256",
+        "acquisition_source": "assessment_case"
+      },
+      "catalogKnowledgeDate": "2026-09-13",
+      "fixturePath": "docs/research/fixtures/agentic-radar/n8n.json",
+      "fixtureSha256": "303b48d29c05c8b5020e77964c3c43080f201abac2d5cb7697f6c29800e2c275",
+      "outputFormats": [
+        "json"
+      ],
+      "readmeSha256": "de61399377d09ba6deeff0098e04282d991c28a03dca9ceba86d97a7228aa0eb"
+    },
+    {
+      "id": "mcp-armor",
+      "repository": "https://github.com/aira-security/mcp-armor",
+      "sourceRevision": "6af4cee4665ab6242f02a88952f9127b6a04922a",
+      "reviewedAt": "2026-12-13",
+      "upstreamRevisionDate": "2026-03-27T09:05:47Z",
+      "sourceUrl": "https://github.com/aira-security/mcp-armor/commit/6af4cee4665ab6242f02a88952f9127b6a04922a",
+      "readmeUrl": "https://github.com/aira-security/mcp-armor/blob/6af4cee4665ab6242f02a88952f9127b6a04922a/README.md",
+      "displayName": "MCP Armor",
+      "engineVersion": "1.0.2",
+      "adapterVersion": "0.2.6",
+      "image": {
+        "repository": "ghcr.io/teddashh/ai-security-scanner-engine-mcp-armor",
+        "tag": "1.0.2-config-only.1",
+        "digest": "sha256:f8dcf9b774e0f90cfbe32d81b1dc04c6b1d61538fa9829ca28c674d78440dfdc",
+        "signature_identity": null
+      },
+      "rules": {
+        "mode": "embedded",
+        "identifier": "MCP Armor hardcoded_secrets and excessive_tool_permissions configuration checks",
+        "revision": "6af4cee4665ab6242f02a88952f9127b6a04922a",
+        "acquisition_source": "https://github.com/aira-security/mcp-armor/tree/6af4cee4665ab6242f02a88952f9127b6a04922a/src/mcp_armor/scan_checks"
+      },
+      "data": {
+        "mode": "runtime_bound",
+        "identifier": "one MCP configuration file selected from the repository snapshot",
+        "revision": "case_artifact_sha256",
+        "acquisition_source": "assessment_case"
+      },
+      "catalogKnowledgeDate": "2026-09-13",
+      "fixturePath": "docs/research/fixtures/mcp-armor/config-findings.json",
+      "fixtureSha256": "8a94b0b7aa717b106896bf3e86c5da063ab5f8023fcff2b97cac85990a72cffa",
+      "outputFormats": [
+        "json"
+      ],
+      "readmeSha256": "81ada5243a5fd63269ea256312f444df47f7cc83dc8f9c579f2913a4a9641f40"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # 引擎參考
 
-[v0.4.0 掃描器指南：用途、SWOT 與版本](../scanner-guide.zh-TW.md) · [下載對應的 v0.4.0 範例報告](../samples/v0.4.0/README.zh-TW.md) · [下載 v0.7.1 範例報告](../samples/v0.7.1/README.zh-TW.md)
+[v0.4.0 掃描器指南：用途、SWOT 與版本](../scanner-guide.zh-TW.md) · [下載對應的 v0.4.0 範例報告](../samples/v0.4.0/README.zh-TW.md) · [下載 v0.8.1 範例報告](../samples/v0.8.1/README.zh-TW.md)
 
 [English](README.md) · [文件](../README.zh-TW.md)
 
