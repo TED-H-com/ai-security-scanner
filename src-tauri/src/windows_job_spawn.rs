@@ -20,7 +20,7 @@ use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 #[cfg(windows)]
 use std::os::windows::process::ExitStatusExt;
 #[cfg(windows)]
-use std::path::Path;
+use std::path::{Path, PathBuf};
 #[cfg(windows)]
 use std::process::ExitStatus;
 
@@ -249,12 +249,139 @@ fn os_str_to_utf16(value: &OsStr, label: &str) -> io::Result<Vec<u16>> {
     }
 }
 
+/// Returns true when `program` is a bare file name that must be looked up,
+/// rather than a path that names its own location.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn program_is_bare_name(program: &OsStr) -> bool {
+    !program.is_empty() && !should_pass_application_name(program)
+}
+
+#[cfg_attr(not(windows), allow(dead_code))]
+fn environment_path(environment: &[(OsString, OsString)]) -> Option<&OsStr> {
+    environment
+        .iter()
+        .find(|(key, _)| {
+            key.to_str()
+                .is_some_and(|key| key.eq_ignore_ascii_case("PATH"))
+        })
+        .map(|(_, value)| value.as_os_str())
+}
+
+/// Finds `name` (a bare program name) in `directory`, appending `exe` when the
+/// name has no extension, matching Rust's `std::process::Command` lookup.
+#[cfg(windows)]
+fn program_in_directory(directory: &Path, name: &OsStr) -> Option<OsString> {
+    use windows_sys::Win32::Storage::FileSystem::{GetFileAttributesW, INVALID_FILE_ATTRIBUTES};
+
+    if directory.as_os_str().is_empty() {
+        return None;
+    }
+    let mut candidate = directory.join(name);
+    if !name.as_encoded_bytes().contains(&b'.') {
+        candidate.set_extension("exe");
+    }
+    let wide = encode_windows_wide(candidate.as_os_str(), "program path").ok()?;
+    if unsafe { GetFileAttributesW(wide.as_ptr()) } == INVALID_FILE_ATTRIBUTES {
+        return None;
+    }
+    Some(candidate.into_os_string())
+}
+
+#[cfg(windows)]
+fn search_path_directories(paths: &OsStr, name: &OsStr) -> Option<OsString> {
+    std::env::split_paths(paths)
+        .filter(|directory| !directory.as_os_str().is_empty())
+        .find_map(|directory| program_in_directory(&directory, name))
+}
+
+#[cfg(windows)]
+fn system_directory(windows_directory: bool) -> Option<PathBuf> {
+    use std::os::windows::ffi::OsStringExt;
+    use windows_sys::Win32::System::SystemInformation::{
+        GetSystemDirectoryW, GetWindowsDirectoryW,
+    };
+
+    let mut buffer = vec![0u16; 1024];
+    loop {
+        let length = unsafe {
+            if windows_directory {
+                GetWindowsDirectoryW(buffer.as_mut_ptr(), buffer.len() as u32)
+            } else {
+                GetSystemDirectoryW(buffer.as_mut_ptr(), buffer.len() as u32)
+            }
+        } as usize;
+        if length == 0 {
+            return None;
+        }
+        if length < buffer.len() {
+            buffer.truncate(length);
+            return Some(PathBuf::from(OsString::from_wide(&buffer)));
+        }
+        buffer = vec![0u16; length + 1];
+    }
+}
+
+/// Resolves a bare program name to the executable `std::process::Command`
+/// would run on Windows, so `CreateProcessW` receives it as `lpApplicationName`.
+///
+/// With `lpApplicationName` unset, `CreateProcessW` searches the application
+/// directory, the current directory and the Windows system directories before
+/// the caller's `PATH`, and it ignores the `PATH` in `lpEnvironment`. The
+/// standard library instead searches the child's `PATH` first when the command
+/// changed `PATH` (including after `env_clear`), and only then the application
+/// directory, the system directories and the parent `PATH`. Runtime commands
+/// clear their environment and pass an allowlisted `PATH`, so delegating the
+/// lookup to `CreateProcessW` could run a same-named executable from the
+/// Windows system directory instead of the one selected by that `PATH`.
+#[cfg(windows)]
+fn resolve_bare_program(
+    program: &OsStr,
+    environment: Option<&[(OsString, OsString)]>,
+    search_child_path_first: bool,
+) -> io::Result<OsString> {
+    if search_child_path_first
+        && let Some(paths) = environment.and_then(environment_path)
+        && let Some(found) = search_path_directories(paths, program)
+    {
+        return Ok(found);
+    }
+    if let Ok(executable) = std::env::current_exe()
+        && let Some(directory) = executable.parent()
+        && let Some(found) = program_in_directory(directory, program)
+    {
+        return Ok(found);
+    }
+    if let Some(directory) = system_directory(false)
+        && let Some(found) = program_in_directory(&directory, program)
+    {
+        return Ok(found);
+    }
+    if let Some(directory) = system_directory(true)
+        && let Some(found) = program_in_directory(&directory, program)
+    {
+        return Ok(found);
+    }
+    if let Some(paths) = std::env::var_os("PATH")
+        && let Some(found) = search_path_directories(&paths, program)
+    {
+        return Ok(found);
+    }
+    Err(io::Error::new(
+        io::ErrorKind::NotFound,
+        "program not found on the search path",
+    ))
+}
+
 #[cfg(windows)]
 pub(crate) struct WindowsJobSpawnSpec<'a> {
     pub(crate) program: &'a OsStr,
     pub(crate) args: &'a [OsString],
     pub(crate) environment: Option<&'a [(OsString, OsString)]>,
     pub(crate) current_dir: Option<&'a Path>,
+    /// Mirrors `std::process::Command`: true when the command cleared its
+    /// environment or changed `PATH`, so a bare program name is looked up in
+    /// the child `PATH` before the application and system directories.
+    pub(crate) search_child_path_first: bool,
     pub(crate) stdin: Option<File>,
     pub(crate) pipe_stdout: bool,
     pub(crate) pipe_stderr: bool,
@@ -580,8 +707,20 @@ pub(crate) fn spawn_suspended_in_job(
         PROC_THREAD_ATTRIBUTE_JOB_LIST, PROCESS_INFORMATION, STARTF_USESTDHANDLES, STARTUPINFOEXW,
     };
 
-    let app_name = if should_pass_application_name(spec.program) {
-        Some(encode_windows_wide(spec.program, "command program")?)
+    // Resolve bare names ourselves so the lookup follows the child's PATH like
+    // `std::process::Command`, instead of the CreateProcessW search order.
+    let resolved_program = if program_is_bare_name(spec.program) {
+        Some(resolve_bare_program(
+            spec.program,
+            spec.environment,
+            spec.search_child_path_first,
+        )?)
+    } else {
+        None
+    };
+    let application_program = resolved_program.as_deref().unwrap_or(spec.program);
+    let app_name = if resolved_program.is_some() || should_pass_application_name(spec.program) {
+        Some(encode_windows_wide(application_program, "command program")?)
     } else {
         None
     };
@@ -786,6 +925,7 @@ mod tests {
                 ],
                 environment: None,
                 current_dir: None,
+                search_child_path_first: false,
                 stdin: None,
                 pipe_stdout: false,
                 pipe_stderr: false,
@@ -837,6 +977,7 @@ mod tests {
                 ],
                 environment: None,
                 current_dir: None,
+                search_child_path_first: false,
                 stdin: None,
                 pipe_stdout: false,
                 pipe_stderr: false,
@@ -885,6 +1026,7 @@ mod tests {
                 ],
                 environment: Some(&env),
                 current_dir: None,
+                search_child_path_first: false,
                 stdin: None,
                 pipe_stdout: true,
                 pipe_stderr: true,
@@ -906,5 +1048,18 @@ mod tests {
         let status = child.wait().expect("wait");
         assert!(status.success());
         assert_eq!(out.trim(), "atomic-ok");
+    }
+
+    #[test]
+    fn child_path_lookup_is_case_insensitive_and_optional() {
+        let env = vec![
+            (OsString::from("SystemRoot"), OsString::from("root")),
+            (OsString::from("Path"), OsString::from("child-path")),
+        ];
+        assert_eq!(environment_path(&env), Some(OsStr::new("child-path")));
+        assert_eq!(environment_path(&env[..1]), None);
+        assert!(program_is_bare_name(OsStr::new("docker")));
+        assert!(!program_is_bare_name(OsStr::new("")));
+        assert!(!program_is_bare_name(OsStr::new("tools/docker")));
     }
 }

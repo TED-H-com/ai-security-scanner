@@ -2480,6 +2480,10 @@ impl CommandProcessTree {
                     args: &args,
                     environment: Some(&env),
                     current_dir: command.get_current_dir(),
+                    search_child_path_first: clear_environment
+                        || command
+                            .get_envs()
+                            .any(|(key, _)| key.eq_ignore_ascii_case("PATH")),
                     stdin,
                     pipe_stdout,
                     pipe_stderr,

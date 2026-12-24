@@ -2446,6 +2446,9 @@ impl ManagedCommandProcessTree {
                     args,
                     environment: Some(&env),
                     current_dir: Some(&command.working_directory),
+                    // Managed runtime commands always run with an explicit,
+                    // cleared environment, like `Command::env_clear`.
+                    search_child_path_first: true,
                     stdin: None,
                     pipe_stdout: true,
                     pipe_stderr: true,
