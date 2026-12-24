@@ -37,7 +37,7 @@ test(`v${snapshot.version}: every frozen adapter has a real format fixture and a
     const result = generation.sources.find((s: any) => s.engineId === engine.id);
     assert.ok(result.findings + result.inventoryObservations > 0, engine.id);
     assert.equal(result.findings === 0, inventory.has(engine.id), engine.id);
-    // These v0.4.0 examples retain their recorded scanner versions when the
+    // These frozen examples retain their recorded scanner versions when the
     // runnable catalog advances. Bind them to the checksummed frozen export.
     assert.ok(frozenReport.includes(source.image.digest), engine.id);
     assert.match(source.sourceRevision, /^[0-9a-f]{40}$/u);
@@ -143,7 +143,7 @@ test('guide search, categories, hash links and language changes work together', 
   dom.window.close();
 });
 
-test('desktop, assistant preview and frozen reports keep distinct versions in every language', async () => {
+test('desktop, assistant preview and current samples show their published versions in every language', async () => {
   const home = await page('index.html');
   const samples = await page('sample-reports.html');
   const doc = home.window.document;
@@ -159,7 +159,18 @@ test('desktop, assistant preview and frozen reports keep distinct versions in ev
   assert.ok(preview.href.endsWith('/releases/tag/skill-v0.8.0-preview.2'));
   for (const locale of ['en', 'zh', 'ja']) {
     assert.match(doc.querySelector('#skill-development h3 .lang-' + locale)!.textContent, /v0\.8\.0 .*2$/u);
-    assert.ok(samples.window.document.querySelector('.showcase-lead .lang-' + locale)!.textContent.includes('v0.7.1'));
+    assert.ok(samples.window.document.querySelector('.showcase-lead .lang-' + locale)!.textContent.includes('v0.8.1'));
+  }
+  for (const version of ['0.4.0', '0.7.1']) {
+    const section = samples.window.document.getElementById('sample-reports-v' + version.replaceAll('.', '-'))!;
+    const links = section.querySelectorAll<HTMLAnchorElement>('a[download][href$=".html"]');
+    assert.equal(links.length, 6);
+    const paths = new Set([...links].map(link => new URL(link.href).pathname));
+    for (const mode of ['redacted', 'full']) {
+      for (const locale of ['en', 'zh-TW']) {
+        assert.ok(paths.has(`/samples/v${version}/sample-report-${mode}-${locale}.html`));
+      }
+    }
   }
   home.window.close();
   samples.window.close();
@@ -170,7 +181,7 @@ test('homepage language switch points both downloads at the selected report lang
   const doc = dom.window.document;
   const downloads = [...doc.querySelectorAll<HTMLAnchorElement>('#sample-reports a[download]')];
   assert.equal(downloads.length,2);
-  assert.ok(downloads.every(a=>a.href.includes('/samples/v0.7.1/')));
+  assert.ok(downloads.every(a=>a.href.includes('/samples/v0.8.1/')));
   assert.ok(downloads.every(a=>a.href.endsWith('-en.html')));
   doc.querySelector<HTMLButtonElement>('[data-language="zh-TW"]')!.click();
   assert.ok(downloads.every(a=>a.href.endsWith('-zh-TW.html')));

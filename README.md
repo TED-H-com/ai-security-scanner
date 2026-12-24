@@ -41,9 +41,9 @@ You can reopen reports, compare compatible scans and share an English or Traditi
 
 ### See an example
 
-[Open the example report](https://ted-h-com.github.io/ai-security-scanner/samples/v0.7.1/sample-report-redacted-en.html), or [choose another language or disclosure level](https://ted-h-com.github.io/ai-security-scanner/sample-reports.html).
+[Open the example report](https://ted-h-com.github.io/ai-security-scanner/samples/v0.8.1/sample-report-redacted-en.html), or [choose another language or disclosure level](https://ted-h-com.github.io/ai-security-scanner/sample-reports.html).
 
-These examples use simulated data: 62 findings and 42 inventory observations across all 25 tools. They show the report format, not the security of a real company. Inventory is listed separately from security problems. [How the examples were made](docs/samples/v0.7.1/README.md).
+These examples use simulated data: 62 findings and 42 inventory observations across all 25 tools. They show the report format, not the security of a real company. Inventory is listed separately from security problems. [How the examples were made](docs/samples/v0.8.1/README.md).
 
 For a real scan, see [a project fixed and checked again](https://ted-h-com.github.io/ai-security-scanner/check-fixes-demo.html): 13 problems before the fix, 8 after, and what changed between them.
 

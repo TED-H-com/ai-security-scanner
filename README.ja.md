@@ -41,9 +41,9 @@
 
 ### サンプルを見る
 
-[英語のサンプルレポートを開く](https://ted-h-com.github.io/ai-security-scanner/samples/v0.7.1/sample-report-redacted-en.html)、または[言語と開示範囲を選ぶ](https://ted-h-com.github.io/ai-security-scanner/sample-reports.html?lang=ja)。
+[英語のサンプルレポートを開く](https://ted-h-com.github.io/ai-security-scanner/samples/v0.8.1/sample-report-redacted-en.html)、または[言語と開示範囲を選ぶ](https://ted-h-com.github.io/ai-security-scanner/sample-reports.html?lang=ja)。
 
-25 個のツールの模擬データで、62 件の検出結果と 42 件の資産情報を紹介しています。実在する企業の安全性ではなくレポートの形式を示す例です。資産情報はセキュリティ問題とは分けて表示します。[サンプルの作成方法（英語）](docs/samples/v0.7.1/README.md)。
+25 個のツールの模擬データで、62 件の検出結果と 42 件の資産情報を紹介しています。実在する企業の安全性ではなくレポートの形式を示す例です。資産情報はセキュリティ問題とは分けて表示します。[サンプルの作成方法（英語）](docs/samples/v0.8.1/README.md)。
 
 実際のスキャンについては、[プロジェクトを修正して再確認した例](https://ted-h-com.github.io/ai-security-scanner/check-fixes-demo.html?lang=ja)をご覧ください。修正前 13 件、修正後 8 件の問題と、その変化を確認できます。
 
