@@ -533,6 +533,30 @@ pub(crate) fn create_kill_on_close_job() -> io::Result<OwnedHandle> {
     Ok(job)
 }
 
+/// Clears `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE` on `job` so descendants that
+/// outlive the direct child (such as a started managed runtime) survive when
+/// the job handle is closed.
+#[cfg(windows)]
+pub(crate) fn clear_kill_on_close_job(job: &OwnedHandle) -> io::Result<()> {
+    use windows_sys::Win32::System::JobObjects::{
+        JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation,
+        SetInformationJobObject,
+    };
+    let limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
+    let configured = unsafe {
+        SetInformationJobObject(
+            job.as_raw_handle().cast(),
+            JobObjectExtendedLimitInformation,
+            std::ptr::addr_of!(limits).cast(),
+            std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+        )
+    };
+    if configured == 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(())
+}
+
 #[cfg(windows)]
 struct ProcThreadAttributeList {
     _storage: Vec<usize>,
@@ -1048,6 +1072,150 @@ mod tests {
         let status = child.wait().expect("wait");
         assert!(status.success());
         assert_eq!(out.trim(), "atomic-ok");
+    }
+
+    #[cfg(windows)]
+    #[test]
+    fn windows_clear_kill_on_close_preserves_grandchild_after_job_drop() {
+        use std::io::{BufRead, BufReader};
+        use std::time::Duration;
+        use windows_sys::Win32::Foundation::{FALSE, WAIT_OBJECT_0, WAIT_TIMEOUT};
+        use windows_sys::Win32::System::JobObjects::IsProcessInJob;
+        use windows_sys::Win32::System::Threading::{
+            OpenProcess, PROCESS_QUERY_LIMITED_INFORMATION, PROCESS_SYNCHRONIZE, PROCESS_TERMINATE,
+            TerminateProcess, WaitForSingleObject,
+        };
+        use windows_sys::core::BOOL;
+
+        struct GrandchildCleanupGuard {
+            handle: OwnedHandle,
+            reaped: bool,
+        }
+
+        impl Drop for GrandchildCleanupGuard {
+            fn drop(&mut self) {
+                if !self.reaped {
+                    unsafe {
+                        let _ = TerminateProcess(self.handle.as_raw_handle().cast(), 1);
+                        let _ = WaitForSingleObject(self.handle.as_raw_handle().cast(), 5_000);
+                    }
+                }
+            }
+        }
+
+        let job = create_kill_on_close_job().expect("create job");
+        let script = concat!(
+            "$psi = [System.Diagnostics.ProcessStartInfo]::new(",
+            "'powershell.exe', ",
+            "'-NoProfile -NonInteractive -Command Start-Sleep -Seconds 60'",
+            "); ",
+            "$psi.UseShellExecute = $false; ",
+            "$psi.CreateNoWindow = $true; ",
+            "$psi.RedirectStandardInput = $true; ",
+            "$psi.RedirectStandardOutput = $true; ",
+            "$psi.RedirectStandardError = $true; ",
+            "$p = [System.Diagnostics.Process]::Start($psi); ",
+            "$p.StandardInput.Close(); $p.StandardOutput.Close(); $p.StandardError.Close(); ",
+            "Write-Output $p.Id; [Console]::Out.Flush()"
+        );
+        let mut child = spawn_suspended_in_job(
+            WindowsJobSpawnSpec {
+                program: OsStr::new("powershell.exe"),
+                args: &[
+                    OsString::from("-NoProfile"),
+                    OsString::from("-NonInteractive"),
+                    OsString::from("-Command"),
+                    OsString::from(script),
+                ],
+                environment: None,
+                current_dir: None,
+                search_child_path_first: false,
+                stdin: None,
+                pipe_stdout: true,
+                pipe_stderr: true,
+            },
+            job.as_raw_handle().cast(),
+        )
+        .expect("spawn direct child inside job");
+
+        child
+            .resume("windows_job_spawn preserve_descendants test")
+            .expect("resume direct child");
+        // Read only the PID line. The grandchild can inherit the stdout and
+        // stderr pipe write handles, so waiting for EOF with read_to_string
+        // would block until the grandchild's own sleep ends and it exits.
+        // read_line returns as soon as the direct child prints the PID.
+        let mut out = String::new();
+        let stdout = child.stdout.take().expect("stdout pipe");
+        BufReader::new(stdout)
+            .read_line(&mut out)
+            .expect("read grandchild PID line");
+        let status = child.wait().expect("wait for direct child");
+        assert!(
+            status.success(),
+            "direct child failed ({status:?}); stdout={out:?}"
+        );
+
+        let grandchild_pid: u32 = out
+            .trim()
+            .parse()
+            .unwrap_or_else(|e| panic!("invalid grandchild PID {out:?}: {e}"));
+        let raw_grandchild = unsafe {
+            OpenProcess(
+                PROCESS_TERMINATE | PROCESS_QUERY_LIMITED_INFORMATION | PROCESS_SYNCHRONIZE,
+                FALSE,
+                grandchild_pid,
+            )
+        };
+        assert!(
+            !raw_grandchild.is_null(),
+            "OpenProcess({grandchild_pid}) failed: {}",
+            io::Error::last_os_error()
+        );
+        let mut grandchild = GrandchildCleanupGuard {
+            handle: unsafe { OwnedHandle::from_raw_handle(raw_grandchild.cast()) },
+            reaped: false,
+        };
+
+        // Confirm the grandchild inherited job membership before clearing KILL_ON_JOB_CLOSE.
+        let mut in_job: BOOL = 0;
+        let checked = unsafe {
+            IsProcessInJob(
+                grandchild.handle.as_raw_handle().cast(),
+                job.as_raw_handle().cast(),
+                &mut in_job,
+            )
+        };
+        assert_ne!(checked, 0, "IsProcessInJob failed for grandchild");
+        assert_ne!(in_job, 0, "grandchild must belong to the containment job");
+
+        clear_kill_on_close_job(&job).expect("clear KILL_ON_JOB_CLOSE on job");
+        drop(job);
+
+        // Wait briefly after closing the job handle to verify the grandchild stays alive.
+        std::thread::sleep(Duration::from_millis(500));
+        let wait_after_drop =
+            unsafe { WaitForSingleObject(grandchild.handle.as_raw_handle().cast(), 0) };
+        assert_eq!(
+            wait_after_drop, WAIT_TIMEOUT,
+            "grandchild must remain alive after direct child exits and job handle drops"
+        );
+
+        // Cleanly terminate and reap the grandchild so no orphan remains on CI runners.
+        let terminated = unsafe { TerminateProcess(grandchild.handle.as_raw_handle().cast(), 0) };
+        assert_ne!(
+            terminated,
+            0,
+            "TerminateProcess failed for grandchild: {}",
+            io::Error::last_os_error()
+        );
+        let reaped =
+            unsafe { WaitForSingleObject(grandchild.handle.as_raw_handle().cast(), 5_000) };
+        assert_eq!(
+            reaped, WAIT_OBJECT_0,
+            "grandchild did not exit after TerminateProcess"
+        );
+        grandchild.reaped = true;
     }
 
     #[test]

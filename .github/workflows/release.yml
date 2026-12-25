@@ -590,6 +590,18 @@ jobs:
           -WorkDirectory "$env:RUNNER_TEMP/ai-security-scanner-platform-qualification-evidence"
           -InstallerType "${{ matrix.installer_type }}"
 
+      - name: Preserve bounded Windows qualification diagnostics on failure
+        if: failure() && matrix.platform == 'windows-x86_64'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-qualification-diagnostics-${{ matrix.qualification_id }}
+          path: |
+            ${{ runner.temp }}/ai-security-scanner-platform-qualification-evidence/*.json
+            ${{ runner.temp }}/ai-security-scanner-platform-qualification-evidence/*.log
+            ${{ runner.temp }}/ai-security-scanner-platform-qualification-evidence/*.stderr.log
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Create and fail-closed validate platform qualification evidence
         shell: bash
         env:
