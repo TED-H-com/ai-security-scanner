@@ -584,6 +584,34 @@ const RELEASE_COPY = new Map([
     },
   ],
   [
+    "0.9.0",
+    {
+      updaterNotes: "Skill workflow with Cloudflare source audits, safer Windows process start and verified NSIS installer recovery. 技能流程整合 Cloudflare 原始碼稽核、Windows 程序啟動更安全，並支援經驗證的 NSIS 安裝檔復原。",
+      releaseNotes: [
+        "The assistant skill can run the scanner and Cloudflare source audits together, Windows commands now start inside their process job, and a damaged Windows installation can be repaired from a verified NSIS installer.",
+        "",
+        "- Assistant skill: one request can run the existing scans and a budgeted Cloudflare source audit, admit the sealed audit into the case, and deliver the shared combined report. The bootstrap downloads and verifies the managed runtime bundle automatically when no Docker, Podman or desktop runtime is available. Complete archives keep the audit history, and a new workspace can restore and verify them offline.",
+        "- Windows: runtime commands are created inside their process job with CreateProcessW and PROC_THREAD_ATTRIBUTE_JOB_LIST, which closes the short window between starting a command and attaching it to the job. Bare program names are resolved against the child process PATH first, as the standard library does.",
+        "- Windows NSIS recovery: the desktop and the command line can verify the published NSIS installer and its updater signature against the release record embedded in the build, then replace the installation out of process with an idempotent journal. MSI packages remain ineligible.",
+        "- Companion CLIs carry the bootstrap build identity. A separate post-publication pin is required before the skill bootstrap downloads this version as a prebuilt core.",
+        "",
+        "Until that pin and the documentation switch land, the desktop remains the default beginner entry, and skill preview 2 keeps its pinned v0.8.0 core. Existing cases, reports and archives stay compatible. As in v0.8.1, the Windows installers are unsigned and the macOS app is not notarized. Installer qualification is recorded per artifact below.",
+        "",
+        "### 繁體中文",
+        "",
+        "AI 助手 skill 可以一起執行掃描與 Cloudflare 原始碼稽核；Windows 指令現在會直接在程序工作（Job）內啟動；損壞的 Windows 安裝可以用經驗證的 NSIS 安裝檔修復。",
+        "",
+        "AI 助手 skill：一個請求可以執行既有掃描與有預算限制的 Cloudflare 原始碼稽核，將定稿的稽核結果納入案件，並交付共用的整合報告。沒有 Docker、Podman 或桌面版執行環境時，bootstrap 會自動下載並驗證受管理執行環境套件。完整封存會保存稽核歷史，新的工作區可以離線還原並驗證。",
+        "",
+        "Windows：執行環境指令改用 CreateProcessW 與 PROC_THREAD_ATTRIBUTE_JOB_LIST 直接在程序工作內建立，消除指令啟動與加入程序工作之間的短暫空窗。裸程式名會和標準函式庫一樣，先依子程序的 PATH 解析。",
+        "",
+        "Windows NSIS 復原：桌面版與命令列可以依建置時內嵌的發布紀錄，驗證已發布的 NSIS 安裝檔及其更新簽章，再以程序外方式替換安裝，並以可重複執行的復原日誌追蹤。MSI 安裝檔仍不適用。",
+        "",
+        "各平台 CLI 帶有 bootstrap 建置識別；仍需發布後的釘選提交，skill bootstrap 才會下載本版作為預建核心。在釘選與文件切換完成前，桌面版仍是初學者預設入口，技能預覽版 2 仍使用釘選的 v0.8.0 核心。既有案件、報告與封存都相容。與 v0.8.1 相同，Windows 安裝檔未簽章、macOS 應用程式未公證。各安裝檔的驗證狀態列於下方。",
+      ],
+    },
+  ],
+  [
     "1.0.0",
     {
       updaterNotes:
