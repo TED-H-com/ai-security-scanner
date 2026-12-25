@@ -759,6 +759,51 @@ function Get-BoundedCleanupFailure([Management.Automation.ErrorRecord]$Failure, 
   return "$Label`: $message"
 }
 
+function Write-QualificationStage([string]$Stage) {
+  $timestamp = [DateTimeOffset]::UtcNow.ToString("yyyy-MM-ddTHH:mm:ssZ", [Globalization.CultureInfo]::InvariantCulture)
+  Write-Host "[qualify-windows][$InstallerType][$timestamp] $Stage"
+}
+
+function Get-OptionalPropertyValue([object]$Object, [string]$Name) {
+  if ($null -eq $Object) {
+    return $null
+  }
+  $property = $Object.PSObject.Properties[$Name]
+  if ($null -eq $property) {
+    return $null
+  }
+  return $property.Value
+}
+
+function Format-BoundedManagedStatus([object]$Status) {
+  if ($null -eq $Status) {
+    return "phase=<null> available=<null> detail=<null>"
+  }
+  $phase = Get-OptionalPropertyValue $Status "phase"
+  $available = Get-OptionalPropertyValue $Status "available"
+  $detail = Get-OptionalPropertyValue $Status "detail"
+  $phaseText = if ($null -eq $phase -or [String]::IsNullOrWhiteSpace([string]$phase)) {
+    "<missing>"
+  } else {
+    [string]$phase
+  }
+  $availableText = if ($null -eq $available) {
+    "<missing>"
+  } else {
+    ([string]$available).ToLowerInvariant()
+  }
+  $detailText = if ($null -eq $detail) {
+    "<missing>"
+  } else {
+    $sanitized = ([string]$detail).Replace("`r", " ").Replace("`n", " ")
+    if ($sanitized.Length -gt 1024) {
+      $sanitized = $sanitized.Substring(0, 1024) + " (truncated)"
+    }
+    ConvertTo-Json -InputObject $sanitized -Compress
+  }
+  return "phase=$phaseText available=$availableText detail=$detailText"
+}
+
 foreach ($overrideEnvironmentName in @(
     "AI_SECURITY_SCANNER_DATA_DIR",
     "AI_SECURITY_SCANNER_MANAGED_RUNTIME_BUNDLE"
@@ -836,6 +881,7 @@ try {
     throw "$InstallerType installer escaped the downloaded release artifact directory."
   }
 
+  Write-QualificationStage "Starting installer ($InstallerType)"
   if ($InstallerType -eq "msi") {
     $install = Start-Process -FilePath "msiexec.exe" -ArgumentList @(
       "/i", $installerPath, "INSTALLDIR=$installDirectory", "/qn", "/norestart"
@@ -847,6 +893,7 @@ try {
       "/S", "/D=$installDirectory"
     ) -Wait -PassThru
   }
+  Write-QualificationStage "Installer exited with status $($install.ExitCode)"
   $installSucceeded = $install.ExitCode -eq 0 -or (
     $InstallerType -eq "nsis" -and $install.ExitCode -eq 3010
   )
@@ -941,6 +988,7 @@ try {
     }
   }
 
+  Write-QualificationStage "Running managed runtime initial-status and install"
   $initialStatus = Invoke-Managed "initial-status" @("status")
   Assert-ManagedPrivateDirectory $dataDirectory "Canonical product data directory"
   $installStatus = Invoke-Managed "install" @("install")
@@ -951,7 +999,9 @@ try {
   # Install verifies and stages only the immutable runtime payload. The
   # provider-owned namespace is deliberately created by start, so inspect its
   # directories only after that lifecycle transition has completed.
+  Write-QualificationStage "Starting managed runtime"
   $startStatus = Invoke-Managed "start" @("start")
+  Write-QualificationStage "Managed runtime start returned ($(Format-BoundedManagedStatus $startStatus))"
   Assert-ManagedPrivateDirectory $generationRoot "Managed WSL generation routing directory"
   $generationEntries = @(Get-ChildItem -LiteralPath $generationRoot -Force)
   if ($generationEntries.Count -lt 1 -or $generationEntries.Count -gt 32) {
@@ -1019,17 +1069,21 @@ try {
   Assert-ManagedSshIdentity $providerReleaseHome
   # Native WSL systemd services do not keep a distribution alive by themselves.
   # Observe the installed client after the WSL idle grace period before executing containers.
+  Write-QualificationStage "Waiting 30s for WSL idle grace period"
   Start-Sleep -Seconds 30
   $runningStatus = Invoke-Managed "running-status" @("status")
+  Write-QualificationStage "Post-idle running-status ($(Format-BoundedManagedStatus $runningStatus))"
   if ($runningStatus.phase -ne "running") {
-    throw "Managed runtime did not remain running beyond WSL idle shutdown."
+    throw "Managed runtime did not remain running beyond WSL idle shutdown ($(Format-BoundedManagedStatus $runningStatus))."
   }
+  Write-QualificationStage "Running managed runtime egress and container qualification"
   $egressQualification = Invoke-Managed "egress-qualification" @("qualify-egress")
   $containerQualification = Invoke-Managed "container-qualification" @("qualify")
 
   # The desktop uses this exact default LocalAppData root. Observe it only
   # after the same managed runtime is healthy, so first-launch automation sees
   # Ready instead of racing a second setup in another namespace.
+  Write-QualificationStage "Observing installed Windows desktop for 12s"
   $desktopProcess = Start-Process -FilePath $desktop -PassThru
   Start-Sleep -Seconds 12
   if ($desktopProcess.HasExited) {
@@ -1038,13 +1092,17 @@ try {
   Stop-Process -Id $desktopProcess.Id -Force
   $desktopProcess.WaitForExit()
 
+  Write-QualificationStage "Stopping and restarting managed runtime"
   $stopStatus = Invoke-Managed "stop" @("stop")
   $restartStatus = Invoke-Managed "restart" @("start")
+  Write-QualificationStage "Waiting 30s for post-restart WSL idle grace period"
   Start-Sleep -Seconds 30
   $restartRunning = Invoke-Managed "restart-running-status" @("status")
+  Write-QualificationStage "Post-restart running-status ($(Format-BoundedManagedStatus $restartRunning))"
   if ($restartRunning.phase -ne "running") {
-    throw "Restarted managed runtime did not remain running beyond WSL idle shutdown."
+    throw "Restarted managed runtime did not remain running beyond WSL idle shutdown ($(Format-BoundedManagedStatus $restartRunning))."
   }
+  Write-QualificationStage "Stopping and uninstalling managed runtime"
   $stopStatus = Invoke-Managed "stop-after-restart" @("stop")
   $stoppedStatus = Invoke-Managed "stopped-status" @("status")
   $uninstallStatus = Invoke-Managed "uninstall-purge" @("uninstall", "--force", "--purge-image-cache")
@@ -1074,6 +1132,7 @@ try {
     }
   }
 
+  Write-QualificationStage "Uninstalling $InstallerType package"
   if ($InstallerType -eq "msi") {
     $uninstall = Start-Process -FilePath "msiexec.exe" -ArgumentList @(
       "/x", $installerPath, "/qn", "/norestart"
@@ -1089,6 +1148,7 @@ try {
       "NSIS uninstall"
     )
   }
+  Write-QualificationStage "Completed $InstallerType uninstall and cleanup"
   $installed = $false
   if (Test-Path -LiteralPath $installDirectory) {
     Remove-Item -LiteralPath $installDirectory -Recurse -Force

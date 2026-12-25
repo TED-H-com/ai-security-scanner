@@ -2541,24 +2541,7 @@ impl ManagedCommandProcessTree {
 
     fn preserve_descendants(&mut self) -> io::Result<()> {
         #[cfg(windows)]
-        {
-            use windows_sys::Win32::System::JobObjects::{
-                JOBOBJECT_EXTENDED_LIMIT_INFORMATION, JobObjectExtendedLimitInformation,
-                SetInformationJobObject,
-            };
-            let limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
-            let configured = unsafe {
-                SetInformationJobObject(
-                    std::os::windows::io::AsRawHandle::as_raw_handle(&self.job).cast(),
-                    JobObjectExtendedLimitInformation,
-                    std::ptr::addr_of!(limits).cast(),
-                    std::mem::size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
-                )
-            };
-            if configured == 0 {
-                return Err(io::Error::last_os_error());
-            }
-        }
+        crate::windows_job_spawn::clear_kill_on_close_job(&self.job)?;
         self.preserved = true;
         Ok(())
     }
