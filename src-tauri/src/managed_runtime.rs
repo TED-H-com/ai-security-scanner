@@ -50,9 +50,23 @@ const SERVER_READINESS_RETRY_INTERVAL: Duration = Duration::from_millis(250);
 // Status is a foreground/read-only UX boundary, not a lifecycle operation. A
 // wedged provider inventory must therefore never inherit the ordinary 30-second
 // command timeout. Keep all provider commands issued by one status
-// reconciliation inside one shared three-second budget; the direct runner may
-// then spend at most two additional seconds draining terminated child pipes.
-const STATUS_RECONCILIATION_COMMAND_BUDGET: Duration = Duration::from_secs(3);
+// reconciliation inside one shared bounded budget; the direct runner may then
+// spend at most two additional seconds draining terminated child pipes.
+//
+// On Windows, each provider command re-verifies the private bundle launch guard
+// (DACLs and SHA-256 over the runtime payload) before spawning podman.exe, and
+// machine list queries WSL and guest systemd before the follow-up server
+// readiness probe. Allow 10 seconds on Windows while keeping the 3-second
+// budget on Unix.
+const fn status_reconciliation_command_budget(is_windows: bool) -> Duration {
+    if is_windows {
+        Duration::from_secs(10)
+    } else {
+        Duration::from_secs(3)
+    }
+}
+const STATUS_RECONCILIATION_COMMAND_BUDGET: Duration =
+    status_reconciliation_command_budget(cfg!(windows));
 const MACHINE_STOP_TIMEOUT: Duration = Duration::from_secs(90);
 #[cfg(any(windows, test))]
 const WINDOWS_WSL_PREREQUISITE_REPAIR_TIMEOUT: Duration = Duration::from_secs(5 * 60);
@@ -22575,6 +22589,20 @@ mod tests {
         assert!(timeouts[1] > Duration::ZERO);
         assert!(timeouts[1] < timeouts[0]);
         assert!(timeouts[1] <= budget);
+    }
+
+    #[test]
+    fn status_reconciliation_budget_stays_strictly_bounded_below_command_timeout() {
+        let windows_budget = status_reconciliation_command_budget(true);
+        let unix_budget = status_reconciliation_command_budget(false);
+        assert_eq!(windows_budget, Duration::from_secs(10));
+        assert_eq!(unix_budget, Duration::from_secs(3));
+        assert!(windows_budget > unix_budget);
+        assert!(windows_budget < COMMAND_TIMEOUT);
+        assert_eq!(
+            STATUS_RECONCILIATION_COMMAND_BUDGET,
+            status_reconciliation_command_budget(cfg!(windows))
+        );
     }
 
     #[cfg(windows)]
