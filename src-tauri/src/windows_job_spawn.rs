@@ -1077,7 +1077,7 @@ mod tests {
     #[cfg(windows)]
     #[test]
     fn windows_clear_kill_on_close_preserves_grandchild_after_job_drop() {
-        use std::io::Read;
+        use std::io::{BufRead, BufReader};
         use std::time::Duration;
         use windows_sys::Win32::Foundation::{FALSE, WAIT_OBJECT_0, WAIT_TIMEOUT};
         use windows_sys::Win32::System::JobObjects::IsProcessInJob;
@@ -1116,7 +1116,7 @@ mod tests {
             "$psi.RedirectStandardError = $true; ",
             "$p = [System.Diagnostics.Process]::Start($psi); ",
             "$p.StandardInput.Close(); $p.StandardOutput.Close(); $p.StandardError.Close(); ",
-            "Write-Output $p.Id"
+            "Write-Output $p.Id; [Console]::Out.Flush()"
         );
         let mut child = spawn_suspended_in_job(
             WindowsJobSpawnSpec {
@@ -1141,24 +1141,19 @@ mod tests {
         child
             .resume("windows_job_spawn preserve_descendants test")
             .expect("resume direct child");
+        // Read only the PID line. The grandchild can inherit the stdout and
+        // stderr pipe write handles, so waiting for EOF with read_to_string
+        // would block until the grandchild's own sleep ends and it exits.
+        // read_line returns as soon as the direct child prints the PID.
         let mut out = String::new();
-        child
-            .stdout
-            .take()
-            .expect("stdout pipe")
-            .read_to_string(&mut out)
-            .expect("read direct child stdout");
-        let mut err_out = String::new();
-        child
-            .stderr
-            .take()
-            .expect("stderr pipe")
-            .read_to_string(&mut err_out)
-            .expect("read direct child stderr");
+        let stdout = child.stdout.take().expect("stdout pipe");
+        BufReader::new(stdout)
+            .read_line(&mut out)
+            .expect("read grandchild PID line");
         let status = child.wait().expect("wait for direct child");
         assert!(
             status.success(),
-            "direct child failed ({status:?}); stdout={out:?} stderr={err_out:?}"
+            "direct child failed ({status:?}); stdout={out:?}"
         );
 
         let grandchild_pid: u32 = out
