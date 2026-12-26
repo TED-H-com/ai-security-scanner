@@ -26,7 +26,7 @@ use crate::localhost_quick_scan::{
 };
 use crate::managed_runtime::ManagedRuntimeSetupStatus;
 use crate::nsis_recovery::{
-    DEFAULT_NSIS_RECOVERY_TIMEOUT, NsisRecoveryJournal, NsisRecoveryOutcome,
+    DEFAULT_NSIS_RECOVERY_TIMEOUT, NsisRecoveryOutcome, NsisRecoveryStatusReport,
 };
 use crate::scan_coordinator::*;
 use crate::source_authorization::discovery::{
@@ -180,12 +180,12 @@ pub fn cancel_managed_runtime_setup(
 }
 
 #[tauri::command]
-pub fn get_nsis_recovery_status(app: AppHandle) -> AppResult<Option<NsisRecoveryJournal>> {
+pub fn get_nsis_recovery_status(app: AppHandle) -> AppResult<NsisRecoveryStatusReport> {
     let data_dir = app
         .path()
         .app_local_data_dir()
         .map_err(|error| AppError::Storage(error.to_string()))?;
-    crate::nsis_recovery::read_nsis_recovery_journal(&data_dir)
+    crate::nsis_recovery::nsis_recovery_status(&data_dir)
 }
 
 #[tauri::command]

@@ -1108,6 +1108,8 @@ cargo test --locked -p ai-security-scanner --no-default-features --features cli 
 
 - [v0.9.0 skill workflow with Cloudflare audits, safer Windows process start and NSIS recovery](release/v0.9.0.md) is the current stable/latest desktop release for Windows, macOS and Linux.
 
+- [v0.9.1 out-of-the-box NSIS recovery and an accurate Windows process-start scope](release/v0.9.1.md) is a preparation record. It is not yet published.
+
 - [v0.8.1 more reliable cancel on Windows and clear Preview labels](release/v0.8.1.md) is an earlier stable release.
 
 - [v0.8.0 faster startup and consistent scan outcomes](release/v0.8.0.md) is an earlier stable release. Reports, archives and exports show the same final outcome for a scan. On Windows, cancelling a container runtime command or reaching its timeout stops the whole process tree.

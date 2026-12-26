@@ -167,7 +167,7 @@ node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMI
 
 ## v0.9.0 更新
 
-AI 助手 skill 現在是預設入口。一個請求可以執行既有掃描與有預算限制的 Cloudflare 原始碼稽核，將定稿的稽核結果加入案件，並交付共用的整合報告。在 Windows 上，執行環境指令會直接在程序工作內建立；桌面版與命令列可以驗證並復原已發布的 NSIS 安裝。詳見 [v0.9.0 發布說明](docs/release/v0.9.0.md#繁體中文)與[前一版 v0.8.1 的說明](docs/release/v0.8.1.md#繁體中文)。
+AI 助手 skill 現在是預設入口。一個請求可以執行既有掃描與有預算限制的 Cloudflare 原始碼稽核，將定稿的稽核結果加入案件，並交付共用的整合報告。在 Windows 上，有時間限制的容器指令會直接在程序工作內建立；受管理執行環境的生命週期指令則先以暫停狀態建立，加入程序工作後再恢復執行。桌面版與命令列可以驗證並復原已發布的 NSIS 安裝。[v0.9.1 準備紀錄](docs/release/v0.9.1.md#繁體中文)說明為下一版準備、尚未發布的 NSIS 復原修正。詳見 [v0.9.0 發布說明](docs/release/v0.9.0.md#繁體中文)與[前一版 v0.8.1 的說明](docs/release/v0.8.1.md#繁體中文)。
 
 更早版本的變更請見[發布紀錄](docs/release/README.zh-TW.md)。
 

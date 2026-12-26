@@ -8,6 +8,7 @@
 
 ## 版本紀錄
 
+- [v0.9.1 開箱即可使用的 NSIS 復原，並如實說明 Windows 程序啟動範圍](v0.9.1.md#繁體中文)：準備紀錄，尚未發布
 - [v0.9.0 skill 工作流程與 Cloudflare 稽核、更安全的 Windows 程序啟動與 NSIS 復原](v0.9.0.md#繁體中文)：目前的桌面正式版，2026-12-26（[發布紀錄 JSON](v0.9.0-publication.json)）
 - [v0.8.1 Windows 取消更可靠，清楚標示預覽功能](v0.8.1.md#繁體中文)：2026-12-24（[發布紀錄 JSON](v0.8.1-publication.json)）
 - [v0.8.0 更快啟動、每次掃描只有一個最終結果、更安全的 Windows 程序處理](v0.8.0.md#繁體中文)：2026-12-23（[發布紀錄 JSON](v0.8.0-publication.json)）

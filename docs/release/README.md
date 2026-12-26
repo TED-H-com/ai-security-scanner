@@ -10,6 +10,7 @@ The product owner controls version numbers, release timing, channels, supported 
 
 ## Version records
 
+- [v0.9.1 out-of-the-box NSIS recovery and an accurate Windows process-start scope](v0.9.1.md): preparation record, not yet published
 - [v0.9.0 skill workflow with Cloudflare audits, safer Windows process start and NSIS recovery](v0.9.0.md): current stable desktop release, December 26, 2026 ([publication receipt](v0.9.0-publication.json))
 - [v0.8.1 more reliable cancel on Windows and clear Preview labels](v0.8.1.md): December 24, 2026 ([publication receipt](v0.8.1-publication.json))
 - [v0.8.0 faster start, one final outcome per scan and safer Windows process handling](v0.8.0.md): December 23, 2026 ([publication receipt](v0.8.0-publication.json))

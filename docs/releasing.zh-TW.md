@@ -26,7 +26,7 @@ node scripts/release/verify-nsis-recovery.mjs ./recovery-files
 
 工具會核對該版正式發布紀錄、NSIS 驗收結果、檔案大小與 SHA-256，再用桌面版設定內的更新公鑰驗證已核對內容的私有副本。缺少發布紀錄、只有 MSI 或版本不符時，驗證會失敗。成功時會顯示安裝檔雜湊，結果只適用於當次讀取的內容，不能用來核准日後執行相同路徑的檔案。
 
-這個維護指令不會啟動安裝程式或變更已安裝的內容。更新簽章與 Windows Authenticode 是兩種不同的驗證。若需進行具冪等日誌的已驗證 NSIS 自動復原，請使用 `ai-security-scanner-cli runtime recover-nsis --source-dir ./recovery-files`（在 Windows 加上 `--execute` 會從私有已驗證副本執行限時行程外覆寫）或桌面版 `recover_from_verified_nsis_installer` 指令；MSI 仍不符合資格。
+這個維護指令不會啟動安裝程式或變更已安裝的內容。更新簽章與 Windows Authenticode 是兩種不同的驗證。若需進行具冪等日誌的已驗證 NSIS 自動復原，請使用 `ai-security-scanner-cli runtime recover-nsis --source-dir ./recovery-files`（在 Windows 加上 `--execute` 會從私有已驗證副本執行限時行程外覆寫）或桌面版 `recover_from_verified_nsis_installer` 指令；MSI 仍不符合資格。正式版在發布紀錄產生之前就已建置，因此建置通常不會內嵌發布紀錄。未提供 `--release-record` 且沒有內嵌紀錄時，`runtime recover-nsis` 會以內嵌的更新公鑰驗證自身版本確切檔名的 Windows x64 NSIS 安裝檔及其更新簽章，並要求經簽署的 trusted comment 寫明該檔名與版本。`runtime nsis-recovery-status` 會回報復原是否就緒，以及使用哪一個信任依據。
 
 ## 版本身分
 
