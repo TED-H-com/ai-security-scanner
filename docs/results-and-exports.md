@@ -71,7 +71,7 @@ The v0.8.0 core saves a [report snapshot](report-snapshots.md) when a scan finis
 
 Use a [private case archive](case-archives.md) to restore case data in a new workspace. You must approve the scope again before scanning. Original attachments and private archives require explicit consent to include sensitive data.
 
-Cloudflare source audits run through the assistant workflow that is still in development (not part of the Gitleaks preview) appear in **Results** once [admitted to the case](cloudflare-provider.md#admitting-a-sealed-audit). Single and combined reports list confirmed findings alongside other problems. Leads appear under **To validate** and do not count as problems. Look under **What was not tested** for paths still awaiting review.
+Cloudflare source audits run through the assistant skill, the default entry, appear in **Results** once [admitted to the case](cloudflare-provider.md#admitting-a-sealed-audit). Single and combined reports list confirmed findings alongside other problems. Leads appear under **To validate** and do not count as problems. Look under **What was not tested** for paths still awaiting review.
 
 Single and combined HTML reports can include original audit files when you turn off redaction and request originals. See [Saved report snapshots](report-snapshots.md#admitted-source-audits) for details on redaction, framework reports, OCSF, OSCAL, case bundles and attachments. See [release definitions and current availability](release-model.md) for supported workflows.
 

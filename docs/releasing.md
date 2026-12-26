@@ -8,13 +8,13 @@ The product owner selects the version, channel, source commit, installers and pu
 
 ## Current release
 
-[v0.8.1](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.1) is the current **stable/latest** desktop release for **Linux, macOS and Windows**. On Windows, if you cancel while a command is starting, the app now checks once more right before the command runs and stops it there. The desktop app and CLI help clearly mark Preview features. See the [delivery record](release/v0.8.1.md) for the exact source, files and verification.
+[v0.9.0](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.0) is the current **stable/latest** desktop release for **Linux, macOS and Windows**. It adds the skill workflow with Cloudflare source audits, and Windows NSIS recovery. See the [delivery record](release/v0.9.0.md) for the exact source, files and verification.
 
-Start beginners with the desktop. Windows x64 MSI and NSIS installers are not code-signed. The universal macOS DMG contains an app that is not notarized. Linux x86_64 offers a `.deb` only. There is no AppImage or RPM. The current and legacy update manifests both point to v0.8.1. Signed update files are available for macOS and Windows NSIS. The MSI and `.deb` have no updater payload.
+Start beginners with the assistant skill; the desktop installers are a secondary entry. Windows x64 MSI and NSIS installers are not code-signed. The universal macOS DMG contains an app that is not notarized. Linux x86_64 offers a `.deb` only. There is no AppImage or RPM. The current and legacy update manifests both point to v0.9.0. Signed update files are available for macOS and Windows NSIS. The MSI and `.deb` have no updater payload.
 
-Installer checks did not cover a human beginner’s first run or the separate Windows lifecycle and data preservation tests. The hosted Mac could not run the managed runtime. Scanning on a real Mac remains unverified.
+Installer checks did not cover a human beginner’s first run or the separate Windows lifecycle and data preservation tests. The hosted Mac could not run the managed runtime. A real scan on a physical Mac has since been verified.
 
-[Skill preview 2](release/skill-v0.8.0-preview.2.md) checks approved local folders with Gitleaks only, on Linux x86_64 and Windows x64. Windows is an early preview: the hosted Windows scan used a core built from source, and a scan with the downloaded core is not verified yet. Earlier releases keep their original files and observations.
+The earlier [skill preview 2](release/skill-v0.8.0-preview.2.md) checked approved local folders with Gitleaks only, on Linux x86_64 and Windows x64. A Windows scan with the downloaded prebuilt core has since been verified. Earlier releases keep their original files and observations.
 
 ## Check a Windows NSIS recovery source
 

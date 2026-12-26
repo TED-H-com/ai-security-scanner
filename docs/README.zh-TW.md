@@ -2,28 +2,30 @@
 
 [專案網站](https://ted-h-com.github.io/ai-security-scanner/?lang=zh-TW) · [English](README.md)
 
-**第一次掃描請使用 v0.8.1 桌面正式版，支援 Linux、macOS 與 Windows。** 在 Linux x86_64 或 Windows x64 上，也可透過 Codex 或 Claude Code 使用[技能預覽版 2](release/skill-v0.8.0-preview.2.md)，由 Gitleaks 檢查你核准的本機資料夾是否含有密鑰。macOS 和其他檢查請使用桌面版。
+**第一次掃描請使用 AI 助手 skill，這是預設入口。** 在 Codex 或 Claude Code 中，`ai-security-scanner` skill 會透過固定來源 bootstrap 執行已發布的 v0.9.0 核心，不需要桌面安裝檔。Linux、macOS 與 Windows 的桌面版 v0.9.0 仍可作為次要入口。
 
 ## 從這裡開始
 
-- [下載 v0.8.1 桌面版](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.1)：Windows、macOS 與 Linux 安裝檔的發布頁面。
-- [開始使用](getting-started.zh-TW.md)：安裝 Linux、macOS 或 Windows 的 v0.8.1 桌面版並完成第一次掃描。
-- [v0.8.1 發布說明](release/v0.8.1.md#繁體中文)：桌面版更新與平台限制。
+- [AI 助手 skill](getting-started.zh-TW.md#透過-agent-skill-使用)：預設入口。請同一台電腦上的 Claude Code 或 Codex 執行掃描，並保存最終 HTML 報告。
+- [開始使用](getting-started.zh-TW.md)：用 skill 完成第一次掃描，或安裝 Linux、macOS 或 Windows 的 v0.9.0 桌面版。
+- [v0.9.0 發布說明](release/v0.9.0.md#繁體中文)：更新內容、發布證據與平台限制。
+- [下載 v0.9.0 桌面版](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.0)：次要入口，提供 Windows、macOS 與 Linux 安裝檔。
 
 ## 使用產品
 
 - [掃描範圍](scanning-scope.zh-TW.md)：精確目標界線、掃描設定與引擎行為。
 - [結果與匯出](results-and-exports.zh-TW.md)：解讀優先順序、涵蓋範圍、證據與已保存的報告。
-- [Agent Skills](getting-started.zh-TW.md#透過-agent-skill-使用)：在同一台電腦上透過 Claude Code 或 Codex 確認能否掃描、引導在應用程式中掃描，並保存最終報告。
+- [Agent Skills](getting-started.zh-TW.md#透過-agent-skill-使用)：在同一台電腦上透過 Claude Code 或 Codex 以 skill 執行掃描，或操作桌面版，並保存最終報告。
 - [標準報告範例](samples/v0.8.1/README.zh-TW.md)：遮蔽／完整揭露版，中英皆有；25 個 adapter、真實格式、模擬資料。
 - [修正後再檢查一次](demos/check-fixes/README.zh-TW.md)：一個小型示範專案修正前後的兩次真實掃描，中英皆有。
 - [全部掃描器指南](scanner-guide.zh-TW.md)：詳細 SWOT、選用原因、情境、啟用功能與 2026-10-04 版本快照。
 
-## AI 助手預覽版
+## Skill 入口與先前的預覽版
 
-- [技能預覽版 2](release/skill-v0.8.0-preview.2.md)：在 Linux x86_64 或 Windows x64（Windows 為早期預覽版）上，透過 Codex 或 Claude Code 以固定的 v0.8.0 核心執行 Gitleaks，檢查你核准的本機資料夾是否含有密鑰（英文）。
-- [固定來源 bootstrap](skill-bootstrap.md)：預覽版的 `--require-prebuilt` 指令、先決條件與快取規則（英文）。
-- [公開內容與發布版本定義](release-model.zh-TW.md)：桌面正式版、可選用的技能預覽版與開發中的功能。
+- [固定來源 bootstrap](skill-bootstrap.md)：skill 的 `--require-prebuilt` 指令、先決條件與快取規則（英文）。
+- [前景掃描](foreground-scans.md)：從命令列執行已核准的檢查、讀取保存狀態並復原已擷取的結果（英文）。
+- [技能預覽版 2](release/skill-v0.8.0-preview.2.md)：先前僅用 Gitleaks 檢查核准本機資料夾的預覽版，適用 Linux x86_64 與 Windows x64，使用固定的 v0.8.0 核心（英文）。
+- [公開內容與發布版本定義](release-model.zh-TW.md)：skill 入口、桌面版與先前的預覽版。
 
 ## 理解產品
 
@@ -49,7 +51,7 @@
 
 ## 開發中的新功能
 
-以下功能已包含於 v0.8.0 核心，完整 skill 主入口仍在開發中。
+以下功能已包含於 v0.9.0 核心，skill 入口會使用這些功能。
 
 - [Skill 優先的執行方式](skill-bootstrap.md)：固定來源 bootstrap 與所選掃描引擎的準備。
 - [前景掃描與復原](foreground-scans.md)：執行已核准的檢查、讀取保存狀態並復原已擷取的結果。

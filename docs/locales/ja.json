@@ -773,5 +773,22 @@
   "The preview verifies the v0.8.0 core. After you approve the folder, Gitleaks runs in the foreground. Save the report with the case to replay it offline.": "プレビューは v0.8.0 コアを検証します。フォルダーを承認すると Gitleaks がフォアグラウンドで実行されます。レポートを案件と一緒に保存すると、オフラインで再生成できます。",
   "In a Linux development build, Gitleaks found one test secret in one folder and none in another. Semgrep found three issues on a third asset. The restored report matched the original.": "Linux 開発版の検証では、Gitleaks が 2 つのフォルダーでそれぞれ 1 件と 0 件、Semgrep が 3 番目の資産で 3 件検出しました。復元後のレポートは元の内容と一致しました。",
   "Desktop v0.8.0 loads secondary pages on demand. If a page fails to load, you can still navigate and retry.": "デスクトップ版 v0.8.0 では初期画面以外の画面を必要に応じて読み込みます。読み込みに失敗しても、画面を切り替えて再試行できます。",
-  "On Linux, extracting a 32 MiB test payload took 76.42 ms, down from 126.65 ms. Median of seven runs per version on a memory-backed filesystem, excluding download time.": "Linux での 32 MiB のテストデータ展開が 126.65 ms から 76.42 ms に短縮されました。メモリ上のファイルシステムで各版 7 回の中央値です。ダウンロード時間は含みません。"
+  "On Linux, extracting a 32 MiB test payload took 76.42 ms, down from 126.65 ms. Median of seven runs per version on a memory-backed filesystem, excluding download time.": "Linux での 32 MiB のテストデータ展開が 126.65 ms から 76.42 ms に短縮されました。メモリ上のファイルシステムで各版 7 回の中央値です。ダウンロード時間は含みません。",
+  "Start with the assistant skill in Codex or Claude Code. It runs the published v0.9.0 core without a desktop installer. The desktop app remains available.": "Codex または Claude Code で、既定の入口であるアシスタントのスキルから始めてください。デスクトップのインストーラーなしで、公開済みの v0.9.0 コアを実行します。デスクトップアプリも引き続き利用できます。",
+  "See the skill": "スキルを見る",
+  "Start with the assistant skill": "アシスタントのスキルから始める",
+  "Download desktop v0.9.0": "デスクトップ安定版 v0.9.0 をダウンロード",
+  "v0.9.0 stable release.": "安定版 v0.9.0。",
+  "New in v0.9.0:": "v0.9.0 の新機能：",
+  "The assistant skill is now the default entry. One request can run the existing scans and a budgeted Cloudflare source audit, add the sealed audit to the case and deliver the shared combined report.": "アシスタントのスキルが既定の入口になりました。1 回の依頼で、既存のスキャンと予算付きの Cloudflare ソース監査を実行し、確定した監査をケースに追加して、共通の統合レポートを受け取れます。",
+  "Choose Settings → 日本語 in v0.9.0. Your language choice is saved across restarts.": "v0.9.0 では Settings → 日本語 で切り替えられます。選択した言語は再起動後も保存されます。",
+  "tools in v0.9.0": "v0.9.0 のツール",
+  "Scan with your assistant.": "アシスタントでスキャンする。",
+  "Choose what to check and approve the exact scope yourself. Your assistant runs the published v0.9.0 core, can add a Cloudflare source audit, and saves the shared HTML report.": "調べる対象を選び、正確な範囲を自分で承認します。アシスタントが公開済みの v0.9.0 コアを実行し、Cloudflare ソース監査を追加して、共通の HTML レポートを保存できます。",
+  "Default entry: assistant skill on the v0.9.0 core": "既定の入口：v0.9.0 コアを使うアシスタントのスキル",
+  "Use Node.js 24 and Git. Clone this repository outside the project you want to check, check out the pinned commit named in the skill, and open it in your local assistant. Ask it to use ai-security-scanner to scan. Keep the checkout available for its linked guides. An assistant on another computer can provide instructions and links.": "Node.js 24 と Git を使います。検査したいプロジェクトの外にこのリポジトリをクローンし、スキルに記載された固定コミットをチェックアウトして、ローカルのアシスタントで開きます。ai-security-scanner でスキャンするよう依頼してください。リンク先のガイドを読めるよう、checkout を保持します。別のコンピューター上のアシスタントは、手順とリンクを案内できます。",
+  "Use the assistant skill": "アシスタントのスキルを使う",
+  "Earlier preview: skill v0.8.0 preview 2": "以前のプレビュー：スキル v0.8.0 プレビュー 2",
+  "The preview was limited to local folders on Linux x86_64 and Windows x64. New scans start with the assistant skill above.": "プレビュー版の対象は Linux x86_64 と Windows x64 のローカルフォルダーのみでした。新しいスキャンは上記のアシスタントのスキルから始めます。",
+  "Ask Claude Code or Codex to run the assistant skill, the default entry. The Linux, macOS and Windows desktop release remains available. Review the exact scan scope, start once, and read the final report.": "Claude Code または Codex に、既定の入口であるアシスタントのスキルの実行を依頼してください。Linux、macOS、Windows のデスクトップ版も引き続き利用できます。正確なスキャン範囲を確認し、一度開始して、完了後のレポートを読みます。"
 }

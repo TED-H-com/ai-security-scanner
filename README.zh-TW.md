@@ -6,11 +6,39 @@
 
 檢查你的程式碼、網站與公司系統，把需要注意的安全問題整理成一份報告。你會知道哪裡有問題、為什麼重要，以及接下來可以怎麼做。
 
-**第一次掃描請使用 v0.8.1 桌面正式版，支援 Windows、macOS 和 Linux。** 程式會依選定項目使用合適的安全工具並彙整結果。可以先從一個資料夾或網站開始，也可以一次檢查公司環境中的多個系統。
+**第一次掃描請使用 AI 助手 skill。** 在 Claude Code 或 Codex 中，請 `ai-security-scanner` skill 執行掃描。它會透過固定版本的啟動程式，在你的電腦上執行已發布的 v0.9.0 核心，不需要桌面安裝檔。[桌面版 v0.9.0 安裝檔](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.0)仍提供 Windows、macOS 和 Linux 使用，作為次要入口。
 
-## 用桌面版完成第一次掃描
+## 用 AI 助手 skill 完成第一次掃描
 
-1. [下載 v0.8.1](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.1)，依你的 Windows、macOS 或 Linux 電腦[完成安裝](docs/getting-started.zh-TW.md#安裝)。Windows 安裝檔未簽章，macOS 應用程式未經 Apple 公證，開啟方式見安裝步驟。程式會準備掃描工具，不需要另外安裝 Docker。
+1. 安裝 Node.js 24 和 Git。將掃描器複製到待檢查專案以外的位置，切換到 [skill](skills/ai-security-scanner/SKILL.md) 指定的固定提交，並確認 `git rev-parse HEAD` 與該提交一致。
+
+```sh
+git clone --no-checkout https://github.com/TED-H-com/ai-security-scanner.git scanner-skill
+cd scanner-skill
+git rev-parse HEAD
+```
+
+2. 檢查環境。將 `FULL_COMMIT` 換成該提交，將 `PRIVATE_CACHE` 換成兩個專案以外的私人目錄。
+
+```sh
+node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMIT --cache-dir PRIVATE_CACHE
+```
+
+3. 在 Claude Code 或 Codex 中開啟 `scanner-skill`，輸入以下要求：
+
+> 使用 ai-security-scanner skill 掃描我指定的專案。先列出確切範圍讓我核准，完成後儲存已遮蔽敏感資訊的 HTML 報告。
+
+4. 親自核准確切範圍，只有你能核准。助手會執行檢查，以桌面版相同的格式儲存報告，並說明哪些項目沒有檢查。
+
+[啟動程式](docs/skill-bootstrap.md)會下載並驗證已發布的 v0.9.0 核心，因此不需要 Rust 或編譯器。加上 `--require-prebuilt` 時，若沒有相符的預建核心，指令會直接停止，不會改在你的電腦上建置。沒有 Docker、Podman 或桌面版執行環境時，它會下載並驗證受管理執行環境套件。你也可以在同一個要求中加入 Cloudflare 原始碼稽核；這需要助手能把工作委派給獨立的子代理。詳見[開始使用](docs/getting-started.zh-TW.md#透過-agent-skill-使用)。
+
+請使用 [Claude Code 技能](.claude/skills/ai-security-scanner/SKILL.md)或 [Codex 技能](.codex/skills/ai-security-scanner/SKILL.md)。如果助手在另一台機器上，它可以提供操作說明與下載連結，無法直接在你的電腦上執行掃描。
+
+## 桌面版（次要入口）
+
+如果你偏好桌面視窗，可以使用桌面版 v0.9.0。程式會依選定項目使用合適的安全工具並彙整結果。
+
+1. [下載 v0.9.0](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.0)，依你的 Windows、macOS 或 Linux 電腦[完成安裝](docs/getting-started.zh-TW.md#安裝)。Windows 安裝檔未簽章，macOS 應用程式未經 Apple 公證，開啟方式見安裝步驟。程式會準備掃描工具，不需要另外安裝 Docker。
 2. 開啟程式，選擇**掃描公司環境**、**檢查網站**或**檢查程式碼或 AI 專案**，加入想檢查的資料夾、網址或內部系統。
 3. 確認畫面列出的目標與檢查內容。確認你有權掃描其中的網站與內部系統，再從應用程式視窗開始掃描。
 4. 掃描結束後，打開**掃描結果**。按**保存或分享報告**，再儲存 **HTML 報告**，就能用瀏覽器閱讀。
@@ -47,34 +75,9 @@
 
 想看真實掃描，請看[修正專案後再檢查一次](https://ted-h-com.github.io/ai-security-scanner/check-fixes-demo.html?lang=zh-TW)：修正前 13 個問題、修正後 8 個，以及兩次之間的變化。
 
-## 試用 AI 助手預覽版
+## 先前的 AI 助手預覽版
 
-在 Linux x86_64 或 Windows x64 上，可透過 Codex 或 Claude Code 使用[技能預覽版 2](docs/release/skill-v0.8.0-preview.2.md)，由 Gitleaks 檢查你核准的本機資料夾是否含有密鑰。macOS 和其他檢查請使用 v0.8.1 桌面版。
-
-準備 Node.js 24 和 Git。將掃描器與待檢查的專案分開存放。確認 HEAD 與[發布說明](https://github.com/TED-H-com/ai-security-scanner/releases/tag/skill-v0.8.0-preview.2)中的完整提交碼一致，再以該碼取代 `FULL_COMMIT`，並將 `PRIVATE_CACHE` 換成兩個專案以外的私人目錄。
-
-```sh
-git clone --branch skill-v0.8.0-preview.2 --depth 1 https://github.com/TED-H-com/ai-security-scanner.git scanner-preview
-cd scanner-preview
-git rev-parse HEAD
-node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMIT --cache-dir PRIVATE_CACHE
-```
-
-在助手中開啟 `scanner-preview`，輸入以下要求。
-
-> 使用 ai-security-scanner 預覽版檢查我指定的資料夾是否含有密鑰。先列出確切範圍讓我核准，完成後儲存已遮蔽敏感資訊的 HTML 報告。
-
-[啟動程式](docs/skill-bootstrap.md) 會驗證 v0.8.0 核心並準備 Gitleaks。只有你能核准檢查範圍；掃描結果會寫成與桌面版相同格式的報告。加上 `--require-prebuilt` 時，若沒有相符的預建核心，指令會直接停止，不會改在你的電腦上建置。
-
-## 請 Claude Code 或 Codex 幫忙
-
-在同一台電腦上的 AI 助手，可以協助安裝、確認設定、解讀結果與儲存報告。你負責選好目標，並在桌面版裡開始、暫停或繼續掃描。
-
-在 AI 助手中開啟這個專案，告訴它：
-
-> 使用 ai-security-scanner skill，幫我安裝程式、引導我完成第一次掃描，並存下最後的 HTML 報告。
-
-請使用 [Claude Code 技能](.claude/skills/ai-security-scanner/SKILL.md)或 [Codex 技能](.codex/skills/ai-security-scanner/SKILL.md)。如果助手在另一台機器上，它可以提供操作說明與下載連結，無法直接替你的電腦安裝。[查看使用方式](docs/getting-started.zh-TW.md#透過-agent-skill-使用)。
+[技能預覽版 2](docs/release/skill-v0.8.0-preview.2.md)原本是在 Linux x86_64 或 Windows x64 上選用的功能，以固定的 v0.8.0 核心，由 Gitleaks 檢查你核准的本機資料夾是否含有密鑰。它仍保留為歷史預覽版；新的掃描請從上方的 AI 助手 skill 開始。
 
 ## 資料放在哪裡？權限會留下嗎？
 
@@ -162,9 +165,9 @@ node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMI
 
 </details>
 
-## v0.8.1 更新
+## v0.9.0 更新
 
-在 Windows 上，若在指令啟動過程中取消掃描或設定步驟，程式現在會在指令開始執行前再檢查一次，並在那裡停止它。桌面版與命令列說明現在都會清楚標示[預覽功能](docs/release-model.zh-TW.md#預覽功能)。詳見 [v0.8.1 發布說明](docs/release/v0.8.1.md#繁體中文)與[前一版 v0.8.0 的說明](docs/release/v0.8.0.md#繁體中文)。
+AI 助手 skill 現在是預設入口。一個請求可以執行既有掃描與有預算限制的 Cloudflare 原始碼稽核，將定稿的稽核結果加入案件，並交付共用的整合報告。在 Windows 上，執行環境指令會直接在程序工作內建立；桌面版與命令列可以驗證並復原已發布的 NSIS 安裝。詳見 [v0.9.0 發布說明](docs/release/v0.9.0.md#繁體中文)與[前一版 v0.8.1 的說明](docs/release/v0.8.1.md#繁體中文)。
 
 更早版本的變更請見[發布紀錄](docs/release/README.zh-TW.md)。
 
@@ -195,7 +198,7 @@ npm run tauri dev
 
 `npm run upstream:refresh -- --engine <id>` 會產生離線的 adapter 更新提案套件，再用 `npm run upstream:propose -- --bundle <path>` 重新驗證。預設走確定性的 `mechanical` 路徑；若要使用 AI，需明確指定 `--provider cli --ai-cli <executable>`。`--open-pr` 或 `--no-open-pr` 記錄變更是否應送回本儲存庫。這些指令只會印出供人執行的命令，本身不會執行。完整流程見[引擎維護](docs/engine-maintenance.md)。
 
-v0.8.0 核心已包含 skill 主入口所需的各個部分：固定來源 bootstrap、前景掃描與復原、Cloudflare 原始碼稽核、報告保存與完整案件封存。完整 skill 主入口仍在開發中，詳見[開發中的新功能](docs/README.zh-TW.md#開發中的新功能)、[啟動程式說明](docs/skill-bootstrap.md)與[開發狀態](docs/development-status.zh-TW.md)。[代管主機驗收](.github/workflows/host-acceptance.yml)每週在 Linux 與 Windows 實際掃描，Mac 真機掃描仍待驗證。
+v0.9.0 核心包含 skill 主入口：固定來源 bootstrap、前景掃描與復原、Cloudflare 原始碼稽核、報告保存與完整案件封存。詳見[啟動程式說明](docs/skill-bootstrap.md)與[開發狀態](docs/development-status.zh-TW.md)。[代管主機驗收](.github/workflows/host-acceptance.yml)每週在 Linux 與 Windows 實際掃描。
 
 若要從開發分支建置核心，請依[建置需求](docs/skill-bootstrap.md#check-and-prepare)準備環境，使用獨立的私有快取，將 `DEV_REV` 換成已核對的完整提交雜湊。準備任何引擎前，請先離線核對核心身分。
 

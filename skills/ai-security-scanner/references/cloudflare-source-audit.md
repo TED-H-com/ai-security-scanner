@@ -1,8 +1,8 @@
-# Cloudflare source audit in a development checkout
+# Cloudflare source audit with the pinned skill core
 
 Use this protocol only for an explicit Cloudflare (AI) source audit of an already
 owner-confirmed repository asset with an effective `LocalArtifactRead` grant in a
-selected development data directory. Released desktop operation is unchanged.
+separate skill data directory. Released desktop operation is unchanged.
 The parent coordinates the pinned method; the product records custody. Preparation,
 assignment issuance and format validation alone are not an audit.
 
@@ -14,7 +14,7 @@ for terminal audit validation.
 
 ## Readiness, consent and preparation
 
-1. Use the selected CLI from the [development bootstrap](../../../docs/skill-bootstrap.md).
+1. Use the selected CLI from the [pinned bootstrap](../../../docs/skill-bootstrap.md).
    Check its build identity and locally available Node 24 and native delegation
    capabilities. No scanner runtime is needed for this source audit. If the host
    cannot delegate to fresh independent sub-agents natively, say “This host cannot

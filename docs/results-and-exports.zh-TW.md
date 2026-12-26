@@ -71,7 +71,7 @@ HTML 報告顯示**已完成，但有未測試的範圍**，代表檢查已結�
 
 要在新的工作區還原案件資料，請使用[私密案件封存檔](case-archives.md)。還原後須重新授權才能掃描。附上原始檔或建立私密封存檔前，都須明確同意包含敏感資料。
 
-透過仍在開發中的助手流程（不屬於 Gitleaks 預覽版）執行的 Cloudflare 原始碼稽核，[入案](cloudflare-provider.md#admitting-a-sealed-audit)後會顯示在**掃描結果**。單輪與整合報告都會將已確認的問題與其他問題並列。線索列在**待驗證**，不計入問題數。尚待稽核的路徑列在**未測試的內容**。
+透過預設入口 AI 助手 skill 執行的 Cloudflare 原始碼稽核，[入案](cloudflare-provider.md#admitting-a-sealed-audit)後會顯示在**掃描結果**。單輪與整合報告都會將已確認的問題與其他問題並列。線索列在**待驗證**，不計入問題數。尚待稽核的路徑列在**未測試的內容**。
 
 關閉遮罩並選擇附上原始檔後，單輪與整合 HTML 報告都可包含稽核原件。遮罩、框架報告、OCSF、OSCAL、案件包與附件的細節請見[報告快照](report-snapshots.md#admitted-source-audits)（英文）。支援哪些操作請見[發布定義與可用範圍](release-model.zh-TW.md)。
 

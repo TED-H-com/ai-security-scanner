@@ -1,0 +1,1404 @@
+{
+  "schema_version": "1.0.0",
+  "observed_at": "2026-12-26T06:11:00Z",
+  "runtime_archives": [
+    {
+      "file": "managed-runtime-windows-x86_64.tar.gz",
+      "extracted_bytes": 51750290,
+      "manifest_sha256": "b530cf8f62196dd54e6b31b815202f565b3abb32593ee79c1ec834ded662edd0"
+    }
+  ],
+  "publication": {
+    "release": {
+      "tag": "v0.9.0",
+      "id": 498102851,
+      "url": "https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.0",
+      "published_at": "2026-12-26T06:10:20Z",
+      "prerelease": false,
+      "source_commit": "9cf637158ac9d99be344bb5c47d49f5a4f89d257"
+    },
+    "anonymous_download": true,
+    "stable_latest_verified": true,
+    "git_tag_target_verified": "9cf637158ac9d99be344bb5c47d49f5a4f89d257",
+    "all_public_files_match_published_checksums": true,
+    "latest_manifest_endpoints": [
+      {
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/latest/download/latest.json",
+        "sha256": "10688f92bbae494abbce6840d680e24551faa265b85aec7ed7eca158a9ebe5b4",
+        "version": "0.9.0"
+      },
+      {
+        "url": "https://github.com/teddashh/ai-security-scanner/releases/latest/download/latest.json",
+        "sha256": "10688f92bbae494abbce6840d680e24551faa265b85aec7ed7eca158a9ebe5b4",
+        "version": "0.9.0"
+      }
+    ],
+    "legacy_updater_redirects": [
+      {
+        "url": "https://github.com/teddashh/ai-security-scanner/releases/download/v0.9.0/ai-security-scanner_0.9.0_universal.app.tar.gz",
+        "name": "ai-security-scanner_0.9.0_universal.app.tar.gz",
+        "bytes": 154722359,
+        "sha256": "3c3e62267f37436a0ed8e83cd0e7292fe7ab192907e60f789a90b6293701e4c5"
+      },
+      {
+        "url": "https://github.com/teddashh/ai-security-scanner/releases/download/v0.9.0/ai-security-scanner_0.9.0_x64-setup.exe",
+        "name": "ai-security-scanner_0.9.0_x64-setup.exe",
+        "bytes": 37637119,
+        "sha256": "41d94a61a9065b9cce6ca17aeaba074c61850f307d03bc7f2e674d617986bb1c"
+      }
+    ],
+    "assets": [
+      {
+        "name": "ENGINE_NOTICES.json",
+        "path": "ENGINE_NOTICES.json",
+        "asset_id": 944811405,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/ENGINE_NOTICES.json",
+        "bytes": 15796,
+        "sha256": "54734d9eca081cf851a2c288d075d28cd7aa73ce5b00aa2df003ee58ad22406a"
+      },
+      {
+        "name": "ENGINE_NOTICES.md",
+        "path": "ENGINE_NOTICES.md",
+        "asset_id": 944811472,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/ENGINE_NOTICES.md",
+        "bytes": 5640,
+        "sha256": "6177f2da2704178607b241749844c01fc18333b397583a53e0997785761ef97b"
+      },
+      {
+        "name": "LICENSE.txt",
+        "path": "LICENSE.txt",
+        "asset_id": 944811747,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/LICENSE.txt",
+        "bytes": 11376,
+        "sha256": "2c932015241407e23ce7b557b89d284ea7d5f13fa056f480e91184f27e87bdc8"
+      },
+      {
+        "name": "RELEASE_NOTES.md",
+        "path": "RELEASE_NOTES.md",
+        "asset_id": 944812979,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/RELEASE_NOTES.md",
+        "bytes": 5007,
+        "sha256": "8e490a7f4c6280e3420f49763d59dbae1189bbe5f7ee8f566db84c83436bbb5f"
+      },
+      {
+        "name": "SHA256SUMS-linux-x86_64.txt",
+        "path": "SHA256SUMS-linux-x86_64.txt",
+        "asset_id": 944813120,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/SHA256SUMS-linux-x86_64.txt",
+        "bytes": 979,
+        "sha256": "9a80a43c5c9938a3ffdc75fa048b88fe175b9931443a5892391a2ad7e6769c85"
+      },
+      {
+        "name": "SHA256SUMS-macos-universal.txt",
+        "path": "SHA256SUMS-macos-universal.txt",
+        "asset_id": 944813166,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/SHA256SUMS-macos-universal.txt",
+        "bytes": 1237,
+        "sha256": "b4115edfa536b4f5e3d109a242211765dda5a6a3c51a2727a694999c924b33a3"
+      },
+      {
+        "name": "SHA256SUMS-windows-x86_64.txt",
+        "path": "SHA256SUMS-windows-x86_64.txt",
+        "asset_id": 944813229,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/SHA256SUMS-windows-x86_64.txt",
+        "bytes": 1331,
+        "sha256": "ccb78660e16551fe729d36ce1185f0b58ce20891c42251240879dbd50ade79a7"
+      },
+      {
+        "name": "SHA256SUMS.txt",
+        "path": "SHA256SUMS.txt",
+        "asset_id": 944813278,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/SHA256SUMS.txt",
+        "bytes": 5168,
+        "sha256": "9e9ae0b0cc17301d92f49170e8a7f3b43f89df800809d634415212c5ffdbafa8"
+      },
+      {
+        "name": "THIRD_PARTY_NOTICES.txt",
+        "path": "THIRD_PARTY_NOTICES.txt",
+        "asset_id": 944813324,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/THIRD_PARTY_NOTICES.txt",
+        "bytes": 66362,
+        "sha256": "3bd6bcc899a1af016f448914752d894886cff5bbf5285a6308023c73b757b440"
+      },
+      {
+        "name": "ai-security-scanner-0.9.0.cyclonedx.json",
+        "path": "ai-security-scanner-0.9.0.cyclonedx.json",
+        "asset_id": 944807675,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/ai-security-scanner-0.9.0.cyclonedx.json",
+        "bytes": 1663434,
+        "sha256": "2cbbf5dff6886758b00314b1c72fd457b92c9aa8093a9b90a37d1321aaa5f322"
+      },
+      {
+        "name": "ai-security-scanner-0.9.0.spdx.json",
+        "path": "ai-security-scanner-0.9.0.spdx.json",
+        "asset_id": 944807744,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/ai-security-scanner-0.9.0.spdx.json",
+        "bytes": 2549133,
+        "sha256": "dd1e5db7b99ee26cac3d3790614109fe6bb69f402a31d6d3b0ff26f2e42a7618"
+      },
+      {
+        "name": "ai-security-scanner-bootstrap-broker-0.9.0-linux-x86_64",
+        "path": "ai-security-scanner-bootstrap-broker-0.9.0-linux-x86_64",
+        "asset_id": 944807917,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/ai-security-scanner-bootstrap-broker-0.9.0-linux-x86_64",
+        "bytes": 10647840,
+        "sha256": "2336782d4aa835bbee61bd5822cbeb896ab5d14d8de6f2660a5f0aa04cd7b7f2"
+      },
+      {
+        "name": "ai-security-scanner-bootstrap-broker-0.9.0-macos-universal",
+        "path": "ai-security-scanner-bootstrap-broker-0.9.0-macos-universal",
+        "asset_id": 944808716,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/ai-security-scanner-bootstrap-broker-0.9.0-macos-universal",
+        "bytes": 16629584,
+        "sha256": "e87459152294af58255fabf2ab32751658491481d638c606d96bbb3fe1bd5b44"
+      },
+      {
+        "name": "ai-security-scanner-bootstrap-broker-0.9.0-windows-x86_64.exe",
+        "path": "ai-security-scanner-bootstrap-broker-0.9.0-windows-x86_64.exe",
+        "asset_id": 944808816,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/ai-security-scanner-bootstrap-broker-0.9.0-windows-x86_64.exe",
+        "bytes": 7814656,
+        "sha256": "8cd59bc4ba849f9de01c7282adf1f92ee392bfced9fcf54e9a6ffaf8acd77bc4"
+      },
+      {
+        "name": "ai-security-scanner-cli-0.9.0-linux-x86_64",
+        "path": "ai-security-scanner-cli-0.9.0-linux-x86_64",
+        "asset_id": 944809576,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/ai-security-scanner-cli-0.9.0-linux-x86_64",
+        "bytes": 40759392,
+        "sha256": "b0237c638f21e1a9a049d549655b9d8a03f555d0e691a02f670d054f0cd75dcc"
+      },
+      {
+        "name": "ai-security-scanner-cli-0.9.0-macos-universal",
+        "path": "ai-security-scanner-cli-0.9.0-macos-universal",
+        "asset_id": 944809768,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/ai-security-scanner-cli-0.9.0-macos-universal",
+        "bytes": 71604656,
+        "sha256": "e58db3afb9f506b5b1bcb9cb21ba220762720f955eac52c61b7ea31350999b2b"
+      },
+      {
+        "name": "ai-security-scanner-cli-0.9.0-windows-x86_64.exe",
+        "path": "ai-security-scanner-cli-0.9.0-windows-x86_64.exe",
+        "asset_id": 944810807,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/ai-security-scanner-cli-0.9.0-windows-x86_64.exe",
+        "bytes": 35511296,
+        "sha256": "c55a8177e0d156bc19d23265cb6ef2ef3d0c250a05cfa739480122ccdc4e7a9c"
+      },
+      {
+        "name": "ai-security-scanner-egress-gateway-0.9.0-linux-x86_64",
+        "path": "ai-security-scanner-egress-gateway-0.9.0-linux-x86_64",
+        "asset_id": 944811106,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/ai-security-scanner-egress-gateway-0.9.0-linux-x86_64",
+        "bytes": 3221672,
+        "sha256": "25c0711add43ba94db93eebc696d4ac297cef3de2b8c6a554c249ee563589a7e"
+      },
+      {
+        "name": "ai-security-scanner-egress-gateway-0.9.0-macos-universal",
+        "path": "ai-security-scanner-egress-gateway-0.9.0-macos-universal",
+        "asset_id": 944811188,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/ai-security-scanner-egress-gateway-0.9.0-macos-universal",
+        "bytes": 5563680,
+        "sha256": "05423f5d07d0b38dc5ab4965ccb923e12d6d9fc334e9a44124fd0ea720cf4568"
+      },
+      {
+        "name": "ai-security-scanner-egress-gateway-0.9.0-windows-x86_64.exe",
+        "path": "ai-security-scanner-egress-gateway-0.9.0-windows-x86_64.exe",
+        "asset_id": 944811298,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/ai-security-scanner-egress-gateway-0.9.0-windows-x86_64.exe",
+        "bytes": 3979264,
+        "sha256": "cf60d888ace93f83ce4037e3af7be29dd0bd1aca08e03edd97f7e9156c60f892"
+      },
+      {
+        "name": "ai-security-scanner_0.9.0_amd64.deb",
+        "path": "ai-security-scanner_0.9.0_amd64.deb",
+        "asset_id": 944805440,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/ai-security-scanner_0.9.0_amd64.deb",
+        "bytes": 90597686,
+        "sha256": "bc8686d8e6a8458af697e8cf5cfa50d20a57b6c24779d8ac1f1bea24ad06946b"
+      },
+      {
+        "name": "ai-security-scanner_0.9.0_universal.app.tar.gz",
+        "path": "ai-security-scanner_0.9.0_universal.app.tar.gz",
+        "asset_id": 944805693,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/ai-security-scanner_0.9.0_universal.app.tar.gz",
+        "bytes": 154722359,
+        "sha256": "3c3e62267f37436a0ed8e83cd0e7292fe7ab192907e60f789a90b6293701e4c5"
+      },
+      {
+        "name": "ai-security-scanner_0.9.0_universal.app.tar.gz.sig",
+        "path": "ai-security-scanner_0.9.0_universal.app.tar.gz.sig",
+        "asset_id": 944806232,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/ai-security-scanner_0.9.0_universal.app.tar.gz.sig",
+        "bytes": 440,
+        "sha256": "c1b51cd1fc0bf11a7f4190c22784e4f088b1f6db2cf29c146cc74b91743aa65f"
+      },
+      {
+        "name": "ai-security-scanner_0.9.0_universal.dmg",
+        "path": "ai-security-scanner_0.9.0_universal.dmg",
+        "asset_id": 944806288,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/ai-security-scanner_0.9.0_universal.dmg",
+        "bytes": 152031485,
+        "sha256": "7776b266b1fa1049f3a1193682a43d10402353a2456f88ae55147724de06ebb5"
+      },
+      {
+        "name": "ai-security-scanner_0.9.0_x64-setup.exe",
+        "path": "ai-security-scanner_0.9.0_x64-setup.exe",
+        "asset_id": 944806911,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/ai-security-scanner_0.9.0_x64-setup.exe",
+        "bytes": 37637119,
+        "sha256": "41d94a61a9065b9cce6ca17aeaba074c61850f307d03bc7f2e674d617986bb1c"
+      },
+      {
+        "name": "ai-security-scanner_0.9.0_x64-setup.exe.sig",
+        "path": "ai-security-scanner_0.9.0_x64-setup.exe.sig",
+        "asset_id": 944807622,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/ai-security-scanner_0.9.0_x64-setup.exe.sig",
+        "bytes": 452,
+        "sha256": "08fab4ce7fdd82ef2c861818901faf97bb12e62eb1ca14529d0253ebf468d36f"
+      },
+      {
+        "name": "ai-security-scanner_0.9.0_x64_en-US.msi",
+        "path": "ai-security-scanner_0.9.0_x64_en-US.msi",
+        "asset_id": 944806724,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/ai-security-scanner_0.9.0_x64_en-US.msi",
+        "bytes": 51818496,
+        "sha256": "eed8ca45bebfee10648867687938b006ab80fdd77ee16d7743c28e1bc4bd60d4"
+      },
+      {
+        "name": "installers-linux-x86_64.json",
+        "path": "installers-linux-x86_64.json",
+        "asset_id": 944811542,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/installers-linux-x86_64.json",
+        "bytes": 1653,
+        "sha256": "2caa78a9aadc6e9c9d031c64e129094675ea07032c4db05cb28c23bd4aa7bc5b"
+      },
+      {
+        "name": "installers-macos-universal.json",
+        "path": "installers-macos-universal.json",
+        "asset_id": 944811582,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/installers-macos-universal.json",
+        "bytes": 2708,
+        "sha256": "f336d154eed3a8b4c18f857a2881bf138f9d9dbddc8bf107ade0c7f79a84a5ed"
+      },
+      {
+        "name": "installers-windows-x86_64.json",
+        "path": "installers-windows-x86_64.json",
+        "asset_id": 944811637,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/installers-windows-x86_64.json",
+        "bytes": 2877,
+        "sha256": "7b6b306d46b24d14e4e322c03ceb31eb7afa8b11041e2f4ec254ea6e6b3de317"
+      },
+      {
+        "name": "latest.json",
+        "path": "latest.json",
+        "asset_id": 944811677,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/latest.json",
+        "bytes": 4155,
+        "sha256": "10688f92bbae494abbce6840d680e24551faa265b85aec7ed7eca158a9ebe5b4"
+      },
+      {
+        "name": "managed-runtime-linux-x86_64.NOTICES.txt",
+        "path": "managed-runtime-linux-x86_64.NOTICES.txt",
+        "asset_id": 944811903,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/managed-runtime-linux-x86_64.NOTICES.txt",
+        "bytes": 2505,
+        "sha256": "91da429d550409c34a693ff8ffe8d64326e5d6369cd7b1d1b23e8697f69d6d82"
+      },
+      {
+        "name": "managed-runtime-linux-x86_64.cyclonedx.json",
+        "path": "managed-runtime-linux-x86_64.cyclonedx.json",
+        "asset_id": 944811817,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/managed-runtime-linux-x86_64.cyclonedx.json",
+        "bytes": 30643,
+        "sha256": "8ad7cc39f34c6e3cde94fc949eb9eb4662875f430f92c13a05b413a26708ba95"
+      },
+      {
+        "name": "managed-runtime-linux-x86_64.manifest.json",
+        "path": "managed-runtime-linux-x86_64.manifest.json",
+        "asset_id": 944811864,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/managed-runtime-linux-x86_64.manifest.json",
+        "bytes": 52946,
+        "sha256": "14df7a1f09405d5b6381d2bdf935b83e6a32fba66ecf5d2fd396eb179b5d2015"
+      },
+      {
+        "name": "managed-runtime-linux-x86_64.spdx.json",
+        "path": "managed-runtime-linux-x86_64.spdx.json",
+        "asset_id": 944811955,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/managed-runtime-linux-x86_64.spdx.json",
+        "bytes": 25032,
+        "sha256": "38742c93f019fa70f349e08a58bae60de654594446a732c459bc66c6db465061"
+      },
+      {
+        "name": "managed-runtime-macos-universal.NOTICES.txt",
+        "path": "managed-runtime-macos-universal.NOTICES.txt",
+        "asset_id": 944812095,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/managed-runtime-macos-universal.NOTICES.txt",
+        "bytes": 1130,
+        "sha256": "3ff9a00b444fca00366ce725313cfdc856a9b6e42d50a9b9e404f4b6b5c2b710"
+      },
+      {
+        "name": "managed-runtime-macos-universal.cyclonedx.json",
+        "path": "managed-runtime-macos-universal.cyclonedx.json",
+        "asset_id": 944811988,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/managed-runtime-macos-universal.cyclonedx.json",
+        "bytes": 4935,
+        "sha256": "7edc2d901d5e28887404bbcd23e6c5c3c0716d2d811829aca4d333ad9b79eab1"
+      },
+      {
+        "name": "managed-runtime-macos-universal.manifest.json",
+        "path": "managed-runtime-macos-universal.manifest.json",
+        "asset_id": 944812039,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/managed-runtime-macos-universal.manifest.json",
+        "bytes": 4640,
+        "sha256": "470fd782236000a33b18a084379c8c260097cf6c5ea988963e70d4ab90b6a24b"
+      },
+      {
+        "name": "managed-runtime-macos-universal.spdx.json",
+        "path": "managed-runtime-macos-universal.spdx.json",
+        "asset_id": 944812172,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/managed-runtime-macos-universal.spdx.json",
+        "bytes": 3569,
+        "sha256": "65f724c15a37e0d1a499daceb398c3054f76c60bd85aa0c2f50ab862b3b01093"
+      },
+      {
+        "name": "managed-runtime-windows-x86_64.NOTICES.txt",
+        "path": "managed-runtime-windows-x86_64.NOTICES.txt",
+        "asset_id": 944812356,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/managed-runtime-windows-x86_64.NOTICES.txt",
+        "bytes": 1347,
+        "sha256": "d39eb0a019077584f57758d17f6398662dc6e40449d4aec152d6d414c37f1245"
+      },
+      {
+        "name": "managed-runtime-windows-x86_64.cyclonedx.json",
+        "path": "managed-runtime-windows-x86_64.cyclonedx.json",
+        "asset_id": 944812232,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/managed-runtime-windows-x86_64.cyclonedx.json",
+        "bytes": 4515,
+        "sha256": "978a7ef273649798fba602897f16fbbcf598101b9f5b6a4c0d60ef3e5ac4b420"
+      },
+      {
+        "name": "managed-runtime-windows-x86_64.manifest.json",
+        "path": "managed-runtime-windows-x86_64.manifest.json",
+        "asset_id": 944812301,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/managed-runtime-windows-x86_64.manifest.json",
+        "bytes": 5056,
+        "sha256": "b530cf8f62196dd54e6b31b815202f565b3abb32593ee79c1ec834ded662edd0"
+      },
+      {
+        "name": "managed-runtime-windows-x86_64.spdx.json",
+        "path": "managed-runtime-windows-x86_64.spdx.json",
+        "asset_id": 944812428,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/managed-runtime-windows-x86_64.spdx.json",
+        "bytes": 3571,
+        "sha256": "384f811c4db79a665600ede7457b3479f7c5b2339ad7cd069f7fb4590b95a9b7"
+      },
+      {
+        "name": "managed-runtime-windows-x86_64.tar.gz",
+        "path": "managed-runtime-windows-x86_64.tar.gz",
+        "asset_id": 944812495,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/managed-runtime-windows-x86_64.tar.gz",
+        "bytes": 20027651,
+        "sha256": "1997f8b626ac117a6720dd4f0ada8988c22a3d70628e1a271cd9c7f0fa405b92"
+      },
+      {
+        "name": "platform-qualification-linux-x86_64-deb.json",
+        "path": "platform-qualification-linux-x86_64-deb.json",
+        "asset_id": 944812773,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/platform-qualification-linux-x86_64-deb.json",
+        "bytes": 12756,
+        "sha256": "e0b9b60ffe74c2d7641d24db01e0e20ba7da4965a7febb44517f920875e9d2d8"
+      },
+      {
+        "name": "platform-qualification-macos-universal-dmg.json",
+        "path": "platform-qualification-macos-universal-dmg.json",
+        "asset_id": 944812833,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/platform-qualification-macos-universal-dmg.json",
+        "bytes": 5895,
+        "sha256": "7775dd3bfab5b3b3c2c6422e486e8b31986e804d75c059c59de8b8d0626b8aae"
+      },
+      {
+        "name": "platform-qualification-windows-x86_64-msi.json",
+        "path": "platform-qualification-windows-x86_64-msi.json",
+        "asset_id": 944812877,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/platform-qualification-windows-x86_64-msi.json",
+        "bytes": 14251,
+        "sha256": "17867fd2aba9d48398d3a2faae78191da22b178552aed8fd5c25109447fef6df"
+      },
+      {
+        "name": "platform-qualification-windows-x86_64-nsis.json",
+        "path": "platform-qualification-windows-x86_64-nsis.json",
+        "asset_id": 944812920,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/platform-qualification-windows-x86_64-nsis.json",
+        "bytes": 14274,
+        "sha256": "e9bcb1300bd8ad29d25424933366065a5070a850d0fd0412715eae23c24b2506"
+      },
+      {
+        "name": "release-assets.json",
+        "path": "release-assets.json",
+        "asset_id": 944813020,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/release-assets.json",
+        "bytes": 11835,
+        "sha256": "f8e81ba10554d72d172b15350e1e86b1197540fb47bdea8736bd66c7c3c1e9d4"
+      },
+      {
+        "name": "release-metadata.json",
+        "path": "release-metadata.json",
+        "asset_id": 944813072,
+        "url": "https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/release-metadata.json",
+        "bytes": 11562,
+        "sha256": "d5d58e29cd8e82ea9d036051ac6482aa201c4eda37656ae30a389336e65d0bc5"
+      }
+    ]
+  },
+  "candidate": {
+    "run": {
+      "id": 51897251663,
+      "name": "Release desktop installers",
+      "path": ".github/workflows/release.yml",
+      "head_sha": "9cf637158ac9d99be344bb5c47d49f5a4f89d257",
+      "head_branch": "main",
+      "event": "workflow_dispatch",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51897251663",
+      "run_attempt": 1,
+      "created_at": "2026-12-26T04:32:56Z",
+      "updated_at": "2026-12-26T05:56:10Z"
+    },
+    "input_artifact": {
+      "id": 17894224882,
+      "node_id": "MDg6QXJ0aWZhY3QxNzg5NDIyNDg4Mg==",
+      "name": "release-candidate-input-51897251663-1",
+      "size_in_bytes": 958277857,
+      "url": "https://api.github.com/repos/TED-H-com/ai-security-scanner/actions/artifacts/17894224882",
+      "archive_download_url": "https://api.github.com/repos/TED-H-com/ai-security-scanner/actions/artifacts/17894224882/zip",
+      "expired": false,
+      "digest": "sha256:6309eafbc22e0c6b934be4be14b40abc6954be7a3096bc4251272bf29e3a78b7",
+      "created_at": "2026-12-26T05:52:27Z",
+      "updated_at": "2026-12-26T05:52:27Z",
+      "expires_at": "2027-03-26T04:32:57Z",
+      "workflow_run": {
+        "id": 51897251663,
+        "repository_id": 1344650415,
+        "head_repository_id": 1344650415,
+        "head_branch": "main",
+        "head_sha": "9cf637158ac9d99be344bb5c47d49f5a4f89d257"
+      }
+    }
+  },
+  "promotion": {
+    "run": {
+      "id": 51905917765,
+      "name": "Promote frozen desktop release candidate",
+      "path": ".github/workflows/promote-release.yml",
+      "head_sha": "9cf637158ac9d99be344bb5c47d49f5a4f89d257",
+      "head_branch": "main",
+      "event": "workflow_dispatch",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765",
+      "run_attempt": 1,
+      "created_at": "2026-12-26T05:56:34Z",
+      "updated_at": "2026-12-26T06:10:26Z"
+    },
+    "finalized_artifact": {
+      "id": 17894903907,
+      "node_id": "MDg6QXJ0aWZhY3QxNzg5NDkwMzkwNw==",
+      "name": "release-finalized-51905917765-1",
+      "size_in_bytes": 707123466,
+      "url": "https://api.github.com/repos/TED-H-com/ai-security-scanner/actions/artifacts/17894903907",
+      "archive_download_url": "https://api.github.com/repos/TED-H-com/ai-security-scanner/actions/artifacts/17894903907/zip",
+      "expired": false,
+      "digest": "sha256:aa70e9dee0718e904c65ded0b1a94647ed6349534315b6edd9d3f90eb3c72540",
+      "created_at": "2026-12-26T06:01:47Z",
+      "updated_at": "2026-12-26T06:01:47Z",
+      "expires_at": "2027-01-09T06:01:41Z",
+      "workflow_run": {
+        "id": 51905917765,
+        "repository_id": 1344650415,
+        "head_repository_id": 1344650415,
+        "head_branch": "main",
+        "head_sha": "9cf637158ac9d99be344bb5c47d49f5a4f89d257"
+      }
+    },
+    "approval_environment": "release-publication",
+    "approval": {
+      "state": "approved",
+      "reviewer": "teddashh"
+    }
+  },
+  "source_checks": [
+    {
+      "id": 51890616841,
+      "name": "CI",
+      "path": ".github/workflows/ci.yml",
+      "head_sha": "9cf637158ac9d99be344bb5c47d49f5a4f89d257",
+      "head_branch": "main",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51890616841",
+      "run_attempt": 1,
+      "created_at": "2026-12-26T03:29:54Z",
+      "updated_at": "2026-12-26T04:14:34Z"
+    },
+    {
+      "id": 51890616865,
+      "name": "CodeQL",
+      "path": ".github/workflows/codeql.yml",
+      "head_sha": "9cf637158ac9d99be344bb5c47d49f5a4f89d257",
+      "head_branch": "main",
+      "event": "push",
+      "status": "completed",
+      "conclusion": "success",
+      "html_url": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51890616865",
+      "run_attempt": 1,
+      "created_at": "2026-12-26T03:29:54Z",
+      "updated_at": "2026-12-26T03:44:41Z"
+    }
+  ],
+  "all_public_asset_provenance": {
+    "verifier": "gh attestation verify: Sigstore signature, signer workflow and SLSA provenance statement checked for every public file",
+    "signer_workflow": ".github/workflows/promote-release.yml",
+    "signer_identity": "https://github.com/TED-H-com/ai-security-scanner/.github/workflows/promote-release.yml@refs/heads/main",
+    "source_ref": "refs/heads/main",
+    "source_commit": "9cf637158ac9d99be344bb5c47d49f5a4f89d257",
+    "runner_environment": "github-hosted",
+    "assets": [
+      {
+        "name": "ENGINE_NOTICES.json",
+        "sha256": "54734d9eca081cf851a2c288d075d28cd7aa73ce5b00aa2df003ee58ad22406a",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "ENGINE_NOTICES.md",
+        "sha256": "6177f2da2704178607b241749844c01fc18333b397583a53e0997785761ef97b",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "LICENSE.txt",
+        "sha256": "2c932015241407e23ce7b557b89d284ea7d5f13fa056f480e91184f27e87bdc8",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "RELEASE_NOTES.md",
+        "sha256": "8e490a7f4c6280e3420f49763d59dbae1189bbe5f7ee8f566db84c83436bbb5f",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "SHA256SUMS-linux-x86_64.txt",
+        "sha256": "9a80a43c5c9938a3ffdc75fa048b88fe175b9931443a5892391a2ad7e6769c85",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "SHA256SUMS-macos-universal.txt",
+        "sha256": "b4115edfa536b4f5e3d109a242211765dda5a6a3c51a2727a694999c924b33a3",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "SHA256SUMS-windows-x86_64.txt",
+        "sha256": "ccb78660e16551fe729d36ce1185f0b58ce20891c42251240879dbd50ade79a7",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "SHA256SUMS.txt",
+        "sha256": "9e9ae0b0cc17301d92f49170e8a7f3b43f89df800809d634415212c5ffdbafa8",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "THIRD_PARTY_NOTICES.txt",
+        "sha256": "3bd6bcc899a1af016f448914752d894886cff5bbf5285a6308023c73b757b440",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "ai-security-scanner-0.9.0.cyclonedx.json",
+        "sha256": "2cbbf5dff6886758b00314b1c72fd457b92c9aa8093a9b90a37d1321aaa5f322",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "ai-security-scanner-0.9.0.spdx.json",
+        "sha256": "dd1e5db7b99ee26cac3d3790614109fe6bb69f402a31d6d3b0ff26f2e42a7618",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "ai-security-scanner-bootstrap-broker-0.9.0-linux-x86_64",
+        "sha256": "2336782d4aa835bbee61bd5822cbeb896ab5d14d8de6f2660a5f0aa04cd7b7f2",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "ai-security-scanner-bootstrap-broker-0.9.0-macos-universal",
+        "sha256": "e87459152294af58255fabf2ab32751658491481d638c606d96bbb3fe1bd5b44",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "ai-security-scanner-bootstrap-broker-0.9.0-windows-x86_64.exe",
+        "sha256": "8cd59bc4ba849f9de01c7282adf1f92ee392bfced9fcf54e9a6ffaf8acd77bc4",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "ai-security-scanner-cli-0.9.0-linux-x86_64",
+        "sha256": "b0237c638f21e1a9a049d549655b9d8a03f555d0e691a02f670d054f0cd75dcc",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "ai-security-scanner-cli-0.9.0-macos-universal",
+        "sha256": "e58db3afb9f506b5b1bcb9cb21ba220762720f955eac52c61b7ea31350999b2b",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "ai-security-scanner-cli-0.9.0-windows-x86_64.exe",
+        "sha256": "c55a8177e0d156bc19d23265cb6ef2ef3d0c250a05cfa739480122ccdc4e7a9c",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "ai-security-scanner-egress-gateway-0.9.0-linux-x86_64",
+        "sha256": "25c0711add43ba94db93eebc696d4ac297cef3de2b8c6a554c249ee563589a7e",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "ai-security-scanner-egress-gateway-0.9.0-macos-universal",
+        "sha256": "05423f5d07d0b38dc5ab4965ccb923e12d6d9fc334e9a44124fd0ea720cf4568",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "ai-security-scanner-egress-gateway-0.9.0-windows-x86_64.exe",
+        "sha256": "cf60d888ace93f83ce4037e3af7be29dd0bd1aca08e03edd97f7e9156c60f892",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "ai-security-scanner_0.9.0_amd64.deb",
+        "sha256": "bc8686d8e6a8458af697e8cf5cfa50d20a57b6c24779d8ac1f1bea24ad06946b",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "ai-security-scanner_0.9.0_universal.app.tar.gz",
+        "sha256": "3c3e62267f37436a0ed8e83cd0e7292fe7ab192907e60f789a90b6293701e4c5",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "ai-security-scanner_0.9.0_universal.app.tar.gz.sig",
+        "sha256": "c1b51cd1fc0bf11a7f4190c22784e4f088b1f6db2cf29c146cc74b91743aa65f",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "ai-security-scanner_0.9.0_universal.dmg",
+        "sha256": "7776b266b1fa1049f3a1193682a43d10402353a2456f88ae55147724de06ebb5",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "ai-security-scanner_0.9.0_x64-setup.exe",
+        "sha256": "41d94a61a9065b9cce6ca17aeaba074c61850f307d03bc7f2e674d617986bb1c",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "ai-security-scanner_0.9.0_x64-setup.exe.sig",
+        "sha256": "08fab4ce7fdd82ef2c861818901faf97bb12e62eb1ca14529d0253ebf468d36f",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "ai-security-scanner_0.9.0_x64_en-US.msi",
+        "sha256": "eed8ca45bebfee10648867687938b006ab80fdd77ee16d7743c28e1bc4bd60d4",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "installers-linux-x86_64.json",
+        "sha256": "2caa78a9aadc6e9c9d031c64e129094675ea07032c4db05cb28c23bd4aa7bc5b",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "installers-macos-universal.json",
+        "sha256": "f336d154eed3a8b4c18f857a2881bf138f9d9dbddc8bf107ade0c7f79a84a5ed",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "installers-windows-x86_64.json",
+        "sha256": "7b6b306d46b24d14e4e322c03ceb31eb7afa8b11041e2f4ec254ea6e6b3de317",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "latest.json",
+        "sha256": "10688f92bbae494abbce6840d680e24551faa265b85aec7ed7eca158a9ebe5b4",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "managed-runtime-linux-x86_64.NOTICES.txt",
+        "sha256": "91da429d550409c34a693ff8ffe8d64326e5d6369cd7b1d1b23e8697f69d6d82",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "managed-runtime-linux-x86_64.cyclonedx.json",
+        "sha256": "8ad7cc39f34c6e3cde94fc949eb9eb4662875f430f92c13a05b413a26708ba95",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "managed-runtime-linux-x86_64.manifest.json",
+        "sha256": "14df7a1f09405d5b6381d2bdf935b83e6a32fba66ecf5d2fd396eb179b5d2015",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "managed-runtime-linux-x86_64.spdx.json",
+        "sha256": "38742c93f019fa70f349e08a58bae60de654594446a732c459bc66c6db465061",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "managed-runtime-macos-universal.NOTICES.txt",
+        "sha256": "3ff9a00b444fca00366ce725313cfdc856a9b6e42d50a9b9e404f4b6b5c2b710",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "managed-runtime-macos-universal.cyclonedx.json",
+        "sha256": "7edc2d901d5e28887404bbcd23e6c5c3c0716d2d811829aca4d333ad9b79eab1",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "managed-runtime-macos-universal.manifest.json",
+        "sha256": "470fd782236000a33b18a084379c8c260097cf6c5ea988963e70d4ab90b6a24b",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "managed-runtime-macos-universal.spdx.json",
+        "sha256": "65f724c15a37e0d1a499daceb398c3054f76c60bd85aa0c2f50ab862b3b01093",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "managed-runtime-windows-x86_64.NOTICES.txt",
+        "sha256": "d39eb0a019077584f57758d17f6398662dc6e40449d4aec152d6d414c37f1245",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "managed-runtime-windows-x86_64.cyclonedx.json",
+        "sha256": "978a7ef273649798fba602897f16fbbcf598101b9f5b6a4c0d60ef3e5ac4b420",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "managed-runtime-windows-x86_64.manifest.json",
+        "sha256": "b530cf8f62196dd54e6b31b815202f565b3abb32593ee79c1ec834ded662edd0",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "managed-runtime-windows-x86_64.spdx.json",
+        "sha256": "384f811c4db79a665600ede7457b3479f7c5b2339ad7cd069f7fb4590b95a9b7",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "managed-runtime-windows-x86_64.tar.gz",
+        "sha256": "1997f8b626ac117a6720dd4f0ada8988c22a3d70628e1a271cd9c7f0fa405b92",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "platform-qualification-linux-x86_64-deb.json",
+        "sha256": "e0b9b60ffe74c2d7641d24db01e0e20ba7da4965a7febb44517f920875e9d2d8",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "platform-qualification-macos-universal-dmg.json",
+        "sha256": "7775dd3bfab5b3b3c2c6422e486e8b31986e804d75c059c59de8b8d0626b8aae",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "platform-qualification-windows-x86_64-msi.json",
+        "sha256": "17867fd2aba9d48398d3a2faae78191da22b178552aed8fd5c25109447fef6df",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "platform-qualification-windows-x86_64-nsis.json",
+        "sha256": "e9bcb1300bd8ad29d25424933366065a5070a850d0fd0412715eae23c24b2506",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "release-assets.json",
+        "sha256": "f8e81ba10554d72d172b15350e1e86b1197540fb47bdea8736bd66c7c3c1e9d4",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      },
+      {
+        "name": "release-metadata.json",
+        "sha256": "d5d58e29cd8e82ea9d036051ac6482aa201c4eda37656ae30a389336e65d0bc5",
+        "statement_matches": true,
+        "signature_verified": true,
+        "invocation_id": "https://github.com/TED-H-com/ai-security-scanner/actions/runs/51905917765/attempts/1"
+      }
+    ]
+  },
+  "release_channel": "stable",
+  "stable_target": "0.9.0",
+  "offered_platforms": [
+    {
+      "platform": "linux-x86_64",
+      "availability": "offered",
+      "reason": null,
+      "installers": [
+        {
+          "installerType": "appimage",
+          "availability": "not-offered",
+          "reason": "technical-qualification-not-observed",
+          "artifact": null
+        },
+        {
+          "installerType": "deb",
+          "availability": "offered",
+          "reason": null,
+          "artifact": {
+            "file": "ai-security-scanner_0.9.0_amd64.deb",
+            "bytes": 90597686,
+            "sha256": "bc8686d8e6a8458af697e8cf5cfa50d20a57b6c24779d8ac1f1bea24ad06946b",
+            "technicalQualification": {
+              "state": "passed",
+              "evidenceFile": "platform-qualification-linux-x86_64-deb.json",
+              "reason": null
+            },
+            "humanPath": {
+              "state": "not-observed",
+              "evidenceFile": null,
+              "reason": "exact-candidate-beginner-path-not-observed"
+            },
+            "operatingSystemSigning": {
+              "state": "not-configured",
+              "evidenceFile": null,
+              "reason": "artifact-has-no-verified-operating-system-signature"
+            },
+            "notarization": {
+              "state": "not-applicable",
+              "evidenceFile": null,
+              "reason": "apple-notarization-does-not-apply"
+            },
+            "windowsLifecycle": {
+              "state": "not-applicable",
+              "evidenceFiles": [],
+              "reason": "Windows lifecycle does not apply"
+            },
+            "windowsDataPreservation": {
+              "state": "not-applicable",
+              "evidenceFiles": [],
+              "reason": "Windows data preservation does not apply"
+            },
+            "updater": {
+              "state": "not-offered",
+              "payloadFile": null,
+              "signatureFile": null,
+              "targetKeys": [],
+              "reason": "no-valid-artifact-scoped-updater"
+            },
+            "provenanceAttestation": {
+              "state": "required-before-publication",
+              "provider": "GitHub artifact attestations",
+              "evidenceFile": null
+            },
+            "knownLimitations": [
+              "beginner-human-path-not-observed",
+              "operating-system-signing-not-configured",
+              "updater-not-offered-for-this-artifact"
+            ]
+          }
+        },
+        {
+          "installerType": "rpm",
+          "availability": "not-offered",
+          "reason": "technical-qualification-not-observed",
+          "artifact": null
+        }
+      ]
+    },
+    {
+      "platform": "macos-universal",
+      "availability": "offered",
+      "reason": null,
+      "installers": [
+        {
+          "installerType": "dmg",
+          "availability": "offered",
+          "reason": null,
+          "artifact": {
+            "file": "ai-security-scanner_0.9.0_universal.dmg",
+            "bytes": 152031485,
+            "sha256": "7776b266b1fa1049f3a1193682a43d10402353a2456f88ae55147724de06ebb5",
+            "technicalQualification": {
+              "state": "installer-passed-runtime-not-observed",
+              "evidenceFile": "platform-qualification-macos-universal-dmg.json",
+              "reason": null
+            },
+            "humanPath": {
+              "state": "not-observed",
+              "evidenceFile": null,
+              "reason": "exact-candidate-beginner-path-not-observed"
+            },
+            "operatingSystemSigning": {
+              "state": "not-configured",
+              "evidenceFile": null,
+              "reason": "artifact-has-no-verified-operating-system-signature"
+            },
+            "notarization": {
+              "state": "not-configured",
+              "evidenceFile": null,
+              "reason": "artifact-has-no-verified-apple-notarization"
+            },
+            "windowsLifecycle": {
+              "state": "not-applicable",
+              "evidenceFiles": [],
+              "reason": "Windows lifecycle does not apply"
+            },
+            "windowsDataPreservation": {
+              "state": "not-applicable",
+              "evidenceFiles": [],
+              "reason": "Windows data preservation does not apply"
+            },
+            "updater": {
+              "state": "signed",
+              "payloadFile": "ai-security-scanner_0.9.0_universal.app.tar.gz",
+              "signatureFile": "ai-security-scanner_0.9.0_universal.app.tar.gz.sig",
+              "targetKeys": [
+                "darwin-x86_64",
+                "darwin-x86_64-app",
+                "darwin-aarch64",
+                "darwin-aarch64-app"
+              ],
+              "reason": null
+            },
+            "provenanceAttestation": {
+              "state": "required-before-publication",
+              "provider": "GitHub artifact attestations",
+              "evidenceFile": null
+            },
+            "knownLimitations": [
+              "beginner-human-path-not-observed",
+              "operating-system-signing-not-configured",
+              "apple-notarization-not-configured",
+              "managed-runtime-not-observed-on-qualification-host"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "platform": "windows-x86_64",
+      "availability": "offered",
+      "reason": null,
+      "installers": [
+        {
+          "installerType": "msi",
+          "availability": "offered",
+          "reason": null,
+          "artifact": {
+            "file": "ai-security-scanner_0.9.0_x64_en-US.msi",
+            "bytes": 51818496,
+            "sha256": "eed8ca45bebfee10648867687938b006ab80fdd77ee16d7743c28e1bc4bd60d4",
+            "technicalQualification": {
+              "state": "passed",
+              "evidenceFile": "platform-qualification-windows-x86_64-msi.json",
+              "reason": null
+            },
+            "humanPath": {
+              "state": "not-observed",
+              "evidenceFile": null,
+              "reason": "exact-candidate-beginner-path-not-observed"
+            },
+            "operatingSystemSigning": {
+              "state": "not-configured",
+              "evidenceFile": null,
+              "reason": "artifact-has-no-verified-operating-system-signature"
+            },
+            "notarization": {
+              "state": "not-applicable",
+              "evidenceFile": null,
+              "reason": "apple-notarization-does-not-apply"
+            },
+            "windowsLifecycle": {
+              "state": "not-observed",
+              "evidenceFiles": [],
+              "reason": "equivalent-msi-lifecycle-not-observed"
+            },
+            "windowsDataPreservation": {
+              "state": "not-observed",
+              "evidenceFiles": [],
+              "reason": "equivalent-msi-data-preservation-not-observed"
+            },
+            "updater": {
+              "state": "not-offered",
+              "payloadFile": null,
+              "signatureFile": null,
+              "targetKeys": [],
+              "reason": "no-valid-artifact-scoped-updater"
+            },
+            "provenanceAttestation": {
+              "state": "required-before-publication",
+              "provider": "GitHub artifact attestations",
+              "evidenceFile": null
+            },
+            "knownLimitations": [
+              "beginner-human-path-not-observed",
+              "operating-system-signing-not-configured",
+              "windows-lifecycle-not-observed",
+              "windows-data-preservation-not-observed",
+              "updater-not-offered-for-this-artifact"
+            ]
+          }
+        },
+        {
+          "installerType": "nsis",
+          "availability": "offered",
+          "reason": null,
+          "artifact": {
+            "file": "ai-security-scanner_0.9.0_x64-setup.exe",
+            "bytes": 37637119,
+            "sha256": "41d94a61a9065b9cce6ca17aeaba074c61850f307d03bc7f2e674d617986bb1c",
+            "technicalQualification": {
+              "state": "passed",
+              "evidenceFile": "platform-qualification-windows-x86_64-nsis.json",
+              "reason": null
+            },
+            "humanPath": {
+              "state": "not-observed",
+              "evidenceFile": null,
+              "reason": "exact-candidate-beginner-path-not-observed"
+            },
+            "operatingSystemSigning": {
+              "state": "not-configured",
+              "evidenceFile": null,
+              "reason": "artifact-has-no-verified-operating-system-signature"
+            },
+            "notarization": {
+              "state": "not-applicable",
+              "evidenceFile": null,
+              "reason": "apple-notarization-does-not-apply"
+            },
+            "windowsLifecycle": {
+              "state": "not-observed",
+              "evidenceFiles": [],
+              "reason": "real-installed-app-localhost-lifecycle-not-observed"
+            },
+            "windowsDataPreservation": {
+              "state": "not-observed",
+              "evidenceFiles": [],
+              "reason": "exact-current-candidate-nsis-data-preservation-not-observed"
+            },
+            "updater": {
+              "state": "signed",
+              "payloadFile": "ai-security-scanner_0.9.0_x64-setup.exe",
+              "signatureFile": "ai-security-scanner_0.9.0_x64-setup.exe.sig",
+              "targetKeys": [
+                "windows-x86_64",
+                "windows-x86_64-nsis"
+              ],
+              "reason": null
+            },
+            "provenanceAttestation": {
+              "state": "required-before-publication",
+              "provider": "GitHub artifact attestations",
+              "evidenceFile": null
+            },
+            "knownLimitations": [
+              "beginner-human-path-not-observed",
+              "operating-system-signing-not-configured",
+              "windows-lifecycle-not-observed",
+              "windows-data-preservation-not-observed"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "installed_artifact_observations": [
+    {
+      "qualification_id": "linux-x86_64-deb",
+      "state": "passed",
+      "runner": {
+        "provider": "github-actions",
+        "environment": "github-hosted",
+        "runnerLabel": "ubuntu-24.04",
+        "os": "Linux",
+        "arch": "X64",
+        "imageOs": "ubuntu24",
+        "imageVersion": "20261129.29.1",
+        "workflow": "Release desktop installers",
+        "job": "qualification",
+        "runId": "51897251663",
+        "runAttempt": "1",
+        "freshJob": true,
+        "artifactOnlyFromBuild": true
+      },
+      "installer": {
+        "bundleType": "deb",
+        "file": "ai-security-scanner_0.9.0_amd64.deb",
+        "bytes": 90597686,
+        "sha256": "bc8686d8e6a8458af697e8cf5cfa50d20a57b6c24779d8ac1f1bea24ad06946b"
+      },
+      "desktop_startup": "passed",
+      "managed_runtime_operations": {
+        "initial_status": "passed",
+        "install": "passed",
+        "installed_status": "passed",
+        "start": "passed",
+        "running_status": "passed",
+        "stop": "passed",
+        "stopped_status": "passed",
+        "uninstall_purge": "passed",
+        "final_status": "passed"
+      },
+      "gateway_readiness": "passed",
+      "container_execution": "passed",
+      "controlled_engine": "gitleaks",
+      "controlled_finding_count": 0,
+      "cleanup": {
+        "managedRuntimePurged": true,
+        "machineImageCachePurged": true,
+        "installerRemoved": true,
+        "privateDataRemoved": true
+      }
+    },
+    {
+      "qualification_id": "macos-universal-dmg",
+      "state": "installer_passed_runtime_not_observed",
+      "runner": {
+        "provider": "github-actions",
+        "environment": "github-hosted",
+        "runnerLabel": "macos-15-intel",
+        "os": "macOS",
+        "arch": "X64",
+        "imageOs": "macos15",
+        "imageVersion": "20261215.0925.1",
+        "workflow": "Release desktop installers",
+        "job": "qualification",
+        "runId": "51897251663",
+        "runAttempt": "1",
+        "freshJob": true,
+        "artifactOnlyFromBuild": true
+      },
+      "installer": {
+        "bundleType": "dmg",
+        "file": "ai-security-scanner_0.9.0_universal.dmg",
+        "bytes": 152031485,
+        "sha256": "7776b266b1fa1049f3a1193682a43d10402353a2456f88ae55147724de06ebb5"
+      },
+      "desktop_startup": "passed",
+      "managed_runtime_operations": {
+        "initial_status": "not_observed",
+        "install": "not_observed",
+        "installed_status": "not_observed",
+        "start": "not_observed",
+        "running_status": "not_observed",
+        "stop": "not_observed",
+        "stopped_status": "not_observed",
+        "uninstall_purge": "not_observed",
+        "final_status": "not_observed"
+      },
+      "gateway_readiness": "not_observed",
+      "container_execution": "not_observed",
+      "controlled_engine": null,
+      "controlled_finding_count": null,
+      "cleanup": {
+        "diskImageDetached": true,
+        "installedApplicationRemoved": true,
+        "privateDataRemoved": true,
+        "managedRuntimeState": "not_created",
+        "machineImageCacheState": "not_created"
+      }
+    },
+    {
+      "qualification_id": "windows-x86_64-msi",
+      "state": "passed",
+      "runner": {
+        "provider": "github-actions",
+        "environment": "github-hosted",
+        "runnerLabel": "windows-2025",
+        "os": "Windows",
+        "arch": "X64",
+        "imageOs": "win25-vs2026",
+        "imageVersion": "20261213.340.1",
+        "workflow": "Release desktop installers",
+        "job": "qualification",
+        "runId": "51897251663",
+        "runAttempt": "1",
+        "freshJob": true,
+        "artifactOnlyFromBuild": true
+      },
+      "installer": {
+        "bundleType": "msi",
+        "file": "ai-security-scanner_0.9.0_x64_en-US.msi",
+        "bytes": 51818496,
+        "sha256": "eed8ca45bebfee10648867687938b006ab80fdd77ee16d7743c28e1bc4bd60d4"
+      },
+      "desktop_startup": "passed",
+      "managed_runtime_operations": {
+        "initial_status": "passed",
+        "install": "passed",
+        "installed_status": "passed",
+        "start": "passed",
+        "running_status": "passed",
+        "stop": "passed",
+        "stopped_status": "passed",
+        "uninstall_purge": "passed",
+        "final_status": "passed"
+      },
+      "gateway_readiness": "passed",
+      "container_execution": "passed",
+      "controlled_engine": "gitleaks",
+      "controlled_finding_count": 0,
+      "cleanup": {
+        "managedRuntimePurged": true,
+        "machineImageCachePurged": true,
+        "installerRemoved": true,
+        "privateDataRemoved": true
+      }
+    },
+    {
+      "qualification_id": "windows-x86_64-nsis",
+      "state": "passed",
+      "runner": {
+        "provider": "github-actions",
+        "environment": "github-hosted",
+        "runnerLabel": "windows-2025",
+        "os": "Windows",
+        "arch": "X64",
+        "imageOs": "win25-vs2026",
+        "imageVersion": "20261213.340.1",
+        "workflow": "Release desktop installers",
+        "job": "qualification",
+        "runId": "51897251663",
+        "runAttempt": "1",
+        "freshJob": true,
+        "artifactOnlyFromBuild": true
+      },
+      "installer": {
+        "bundleType": "nsis",
+        "file": "ai-security-scanner_0.9.0_x64-setup.exe",
+        "bytes": 37637119,
+        "sha256": "41d94a61a9065b9cce6ca17aeaba074c61850f307d03bc7f2e674d617986bb1c"
+      },
+      "desktop_startup": "passed",
+      "managed_runtime_operations": {
+        "initial_status": "passed",
+        "install": "passed",
+        "installed_status": "passed",
+        "start": "passed",
+        "running_status": "passed",
+        "stop": "passed",
+        "stopped_status": "passed",
+        "uninstall_purge": "passed",
+        "final_status": "passed"
+      },
+      "gateway_readiness": "passed",
+      "container_execution": "passed",
+      "controlled_engine": "gitleaks",
+      "controlled_finding_count": 0,
+      "cleanup": {
+        "managedRuntimePurged": true,
+        "machineImageCachePurged": true,
+        "installerRemoved": true,
+        "privateDataRemoved": true
+      }
+    }
+  ],
+  "verification": {
+    "all_public_bytes_match_published_checksums": true,
+    "files_outside_the_checksum_list": [],
+    "per_platform_checksum_lists_match": true,
+    "all_public_bytes_match_frozen_artifact": true,
+    "frozen_artifact_comparison_note": "The finalized workflow artifact (digest checked against the Actions API) was downloaded and extracted; each of the 50 public files is byte-identical (SHA-256) to a file in it.",
+    "all_public_asset_provenance_statements_match": true,
+    "all_public_asset_provenance_signatures_verified": true,
+    "legacy_updater_redirects_verified": true,
+    "finalized_metadata_and_updater_signatures_verified": true,
+    "three_desktop_platforms_offered": true,
+    "release_verifier": {
+      "script": "scripts/release/verify-finalized-release.mjs",
+      "result": "Verified 49 finalized files, 48 indexed release inputs, and 4 independently offered artifact(s) for v0.9.0."
+    }
+  }
+}

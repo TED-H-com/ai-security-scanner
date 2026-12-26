@@ -6,11 +6,39 @@
 
 コード、ウェブサイト、社内システムのセキュリティ問題を見つけ、対応が必要な項目、その理由、次にすることを確認できます。
 
-**初めてのスキャンには Windows・macOS・Linux 向けのデスクトップ安定版 v0.8.1 をお使いください。** アプリが対象に合ったツールを選び、結果をまとめます。1 つのフォルダーやサイトから始めることも、IT 環境の複数の資産をまとめて調べることもできます。
+**初めてのスキャンにはアシスタントのスキルをお使いください。** Claude Code または Codex で `ai-security-scanner` スキルにスキャンを依頼します。固定されたセットアップスクリプトを通じて、公開済みの v0.9.0 コアをお使いのコンピューターで実行するため、デスクトップのインストーラーは不要です。[デスクトップ版 v0.9.0 のインストーラー](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.0)は、Windows・macOS・Linux 向けの副次的な入口として引き続き利用できます。
 
-## デスクトップアプリで最初のスキャン
+## アシスタントのスキルで最初のスキャン
 
-1. Windows・macOS・Linux 向けの [v0.8.1 をダウンロード](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.1)し、[インストール手順（英語）](docs/getting-started.md#install)に従います。Windows のインストーラーは未署名、macOS アプリは未公証です。開き方はインストール手順に記載しています。スキャンツールはアプリが準備するため、Docker は不要です。
+1. Node.js 24 と Git を用意します。検査対象のプロジェクトとは別の場所にスキャナーをクローンし、[スキル](skills/ai-security-scanner/SKILL.md)に記載された固定コミットをチェックアウトして、`git rev-parse HEAD` が一致することを確認します。
+
+```sh
+git clone --no-checkout https://github.com/TED-H-com/ai-security-scanner.git scanner-skill
+cd scanner-skill
+git rev-parse HEAD
+```
+
+2. 準備状況を確認します。`FULL_COMMIT` をそのコミットに、`PRIVATE_CACHE` を両方のプロジェクトの外にある非公開ディレクトリに置き換えます。
+
+```sh
+node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMIT --cache-dir PRIVATE_CACHE
+```
+
+3. Claude Code または Codex で `scanner-skill` を開き、次のように依頼します。
+
+> ai-security-scanner スキルを使って、私が選ぶプロジェクトをスキャンして。承認する範囲を先に見せて、完了後に機密情報を隠した HTML レポートを保存して。
+
+4. 正確な範囲はご自身で承認してください。承認できるのは利用者本人だけです。アシスタントがチェックを実行し、デスクトップアプリと同じ形式でレポートを保存し、検査されなかった項目を伝えます。
+
+[ブートストラップ（英語）](docs/skill-bootstrap.md)は公開済みの v0.9.0 コアをダウンロードして検証するため、Rust やコンパイラーは不要です。`--require-prebuilt` を付けると、対応するビルド済みコアがない場合はローカルでビルドせずに停止します。Docker、Podman、デスクトップ版の実行環境がない場合は、管理された実行環境バンドルをダウンロードして検証します。同じ依頼で Cloudflare ソース監査を追加することもできます。これには、独立したサブエージェントに作業を委任できるアシスタントが必要です。詳しくは[はじめに（英語）](docs/getting-started.md#use-with-an-agent-skill)をご覧ください。
+
+[Claude Code 用スキル](.claude/skills/ai-security-scanner/SKILL.md)・[Codex 用スキル](.codex/skills/ai-security-scanner/SKILL.md)を利用できます。別の場所で動くアシスタントは手順とリンクを案内できますが、お使いのコンピューターでスキャンを実行することはできません。
+
+## デスクトップアプリ（副次的な入口）
+
+デスクトップ画面を使いたい場合は、デスクトップ版 v0.9.0 をお使いください。アプリが対象に合ったツールを選び、結果をまとめます。
+
+1. Windows・macOS・Linux 向けの [v0.9.0 をダウンロード](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.0)し、[インストール手順（英語）](docs/getting-started.md#install)に従います。Windows のインストーラーは未署名、macOS アプリは未公証です。開き方はインストール手順に記載しています。スキャンツールはアプリが準備するため、Docker は不要です。
 2. **Settings → 日本語** で日本語に切り替えます。**自分の環境をスキャン**、**ウェブサイトをチェック**、**コード・AI プロジェクトをチェック**のいずれかを選び、チェックしたいフォルダー、URL、社内システムを追加します。
 3. 表示された対象とチェックを確認します。ネットワーク対象をスキャンする権限があることを確認し、アプリ画面でスキャンを開始します。
 4. 終了後に**結果**を開き、**レポートを保存・共有**を選びます。形式を **HTML レポート**にして保存すると、ブラウザーで開けます。
@@ -47,34 +75,9 @@
 
 実際のスキャンについては、[プロジェクトを修正して再確認した例](https://ted-h-com.github.io/ai-security-scanner/check-fixes-demo.html?lang=ja)をご覧ください。修正前 13 件、修正後 8 件の問題と、その変化を確認できます。
 
-## スキルのプレビュー版を試す
+## 以前のスキルのプレビュー版
 
-Linux x86_64 または Windows x64 では、Codex または Claude Code から[スキルのプレビュー版 2（英語）](docs/release/skill-v0.8.0-preview.2.md)を使い、承認したローカルフォルダー内のシークレットを Gitleaks で検査できます。macOS やその他の検査にはデスクトップ版 v0.8.1 をお使いください。
-
-Node.js 24 と Git を用意し、検査対象とは別の場所にスキャナーを取得します。HEAD が[リリースノート](https://github.com/TED-H-com/ai-security-scanner/releases/tag/skill-v0.8.0-preview.2)のコミットと一致することを確認し、その完全な値で `FULL_COMMIT` を置き換えます。`PRIVATE_CACHE` には両方のプロジェクトの外にある非公開ディレクトリを指定します。
-
-```sh
-git clone --branch skill-v0.8.0-preview.2 --depth 1 https://github.com/TED-H-com/ai-security-scanner.git scanner-preview
-cd scanner-preview
-git rev-parse HEAD
-node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMIT --cache-dir PRIVATE_CACHE
-```
-
-アシスタントで `scanner-preview` を開き、次のように依頼します。
-
-> ai-security-scanner のプレビュー版を使って、私が選ぶフォルダーのシークレットを検査して。承認する範囲を先に見せて、完了後に機密情報を隠した HTML レポートを保存して。
-
-[ブートストラップ（英語）](docs/skill-bootstrap.md)は v0.8.0 コアを検証して Gitleaks を準備します。スキャン範囲を承認できるのは利用者本人だけです。結果はデスクトップ版と同じ形式のレポートにまとめられます。`--require-prebuilt` を付けると、対応するビルド済みコアがない場合はローカルでビルドせずに停止します。
-
-## Claude Code・Codex に手伝ってもらう
-
-自分のコンピューター上で動くアシスタントは、インストール、準備の確認、結果の説明、レポートの保存を手伝えます。対象の選択、スキャンの開始・一時停止・再開はデスクトップアプリで行います。
-
-このリポジトリをアシスタントで開き、次のように依頼してください。
-
-> ai-security-scanner スキルを使ってアプリをインストールし、最初のスキャンの手順を案内して、完了後の HTML レポートを保存してください。
-
-[Claude Code 用スキル](.claude/skills/ai-security-scanner/SKILL.md)・[Codex 用スキル](.codex/skills/ai-security-scanner/SKILL.md)を利用できます。別の場所で動くアシスタントは手順とリンクを案内できますが、お使いのコンピューターに直接インストールはできません。[アシスタントの設定（英語）](docs/getting-started.md#use-with-an-agent-skill)。
+[スキルのプレビュー版 2（英語）](docs/release/skill-v0.8.0-preview.2.md)は、Linux x86_64 または Windows x64 で任意に使う機能で、固定された v0.8.0 コアを使い、承認したローカルフォルダー内のシークレットを Gitleaks で検査するものでした。過去のプレビュー版として引き続き利用できます。新しいスキャンは上記のアシスタントのスキルから始めてください。
 
 ## データとアクセス
 
@@ -162,9 +165,9 @@ node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMI
 
 </details>
 
-## v0.8.1 の更新
+## v0.9.0 の更新
 
-Windows では、コマンドの起動中にスキャンやセットアップをキャンセルすると、アプリはコマンドの実行直前にもう一度確認し、そこでコマンドを止めます。デスクトップアプリと CLI のヘルプで[プレビュー機能（英語）](docs/release-model.md#preview-features)がはっきり分かるようになりました。[v0.8.1 のリリースノート（英語）](docs/release/v0.8.1.md)と[v0.8.0 のリリースノート（英語）](docs/release/v0.8.0.md)をご覧ください。
+アシスタントのスキルが既定の入口になりました。1 回の依頼で、既存のスキャンと予算付きの Cloudflare ソース監査を実行し、確定した監査をケースに追加して、共通の統合レポートを受け取れます。Windows では実行環境のコマンドがプロセスジョブの中で作成されるようになり、デスクトップとコマンドラインから公開済みの NSIS インストールを検証して復元できます。[v0.9.0 のリリースノート（英語）](docs/release/v0.9.0.md)と[v0.8.1 のリリースノート（英語）](docs/release/v0.8.1.md)をご覧ください。
 
 以前のバージョンの変更点は[リリース記録（英語）](docs/release/README.md)をご覧ください。
 
@@ -195,7 +198,7 @@ npm run tauri dev
 
 `npm run upstream:refresh -- --engine <id>` は、オフラインのアダプター更新提案を作成します。`npm run upstream:propose -- --bundle <path>` で再検証できます。既定は決定的な `mechanical` 方式で、AI を使う場合は `--provider cli --ai-cli <executable>` を明示します。`--open-pr`・`--no-open-pr` はリポジトリに変更を提案するかを記録します。これらは手動実行用のコマンドを表示するだけで、実行しません。[エンジンの保守（英語）](docs/engine-maintenance.md)に手順があります。
 
-v0.8.0 のコアには、スキル主体の利用フローを構成する機能（固定ソースの bootstrap、フォアグラウンドスキャンと復旧、Cloudflare ソース監査、レポート保存、完全な非公開案件アーカイブ）が含まれています。完全な利用フローは引き続き開発中です。[開発中の新機能（英語）](docs/README.md#new-in-development)、[ブートストラップ（英語）](docs/skill-bootstrap.md)、[開発状況（英語）](docs/development-status.md)をご覧ください。[ホスト環境の検証](.github/workflows/host-acceptance.yml)では毎週 Linux と Windows で実際にスキャンしています。Mac 実機でのスキャンは未検証です。
+v0.9.0 のコアには、スキル主体の入口（固定ソースの bootstrap、フォアグラウンドスキャンと復旧、Cloudflare ソース監査、レポート保存、完全な非公開案件アーカイブ）が含まれています。[ブートストラップ（英語）](docs/skill-bootstrap.md)と[開発状況（英語）](docs/development-status.md)をご覧ください。[ホスト環境の検証](.github/workflows/host-acceptance.yml)では毎週 Linux と Windows で実際にスキャンしています。
 
 開発版からコアをビルドする場合は、[ビルド要件（英語）](docs/skill-bootstrap.md#check-and-prepare)を満たす環境と専用の非公開キャッシュを用意し、確認済みの完全なコミット ID を `DEV_REV` に指定します。エンジンを準備する前に、オフラインでコアの識別情報を確認してください。
 

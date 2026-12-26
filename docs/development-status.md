@@ -2,17 +2,17 @@
 
 [繁體中文](development-status.zh-TW.md) · [Documentation](README.md)
 
-_Updated 2026-12-24._
+_Updated 2026-12-26._
 
-**Start with desktop v0.8.1, the stable release for Linux, macOS and Windows.** On Linux x86_64 or Windows x64, you can also use [skill preview 2](release/skill-v0.8.0-preview.2.md) with a supported local coding assistant to check a local folder you approve for secrets with Gitleaks. Windows x64 is an early preview; a scan with the downloaded core is not verified yet. Use desktop for macOS and all other checks.
+**Start with the assistant skill, the default entry.** It runs the published v0.9.0 core through the pinned bootstrap, without a desktop installer. Desktop v0.9.0, the stable release for Linux, macOS and Windows, remains available as a secondary entry. The earlier [skill preview 2](release/skill-v0.8.0-preview.2.md) stays available as a historical Gitleaks-only preview.
 
-## What the v0.8.0 core supports
+## What the v0.9.0 core supports
 
-These capabilities are included in the v0.8.0 core. The complete skill-first entry remains in development:
+These capabilities are included in the v0.9.0 core, and the skill entry uses them:
 
 - [Skill-first execution](skill-bootstrap.md): pinned source bootstrap and preparation of selected scanner engines.
 - [Installed desktop runtime reuse](skill-bootstrap.md): prepare scans without Docker or Podman using a recognized desktop runtime on Linux x86_64, macOS and Windows x64.
-- [Prebuilt core](skill-bootstrap.md#prebuilt-core-from-a-pinned-release): `prepare` downloads and verifies the pinned v0.8.0 CLI on Linux x86_64, macOS and Windows x64 when the clean checkout has matching build inputs.
+- [Prebuilt core](skill-bootstrap.md#prebuilt-core-from-a-pinned-release): `prepare` downloads and verifies the pinned v0.9.0 CLI on Linux x86_64, macOS and Windows x64 when the clean checkout has matching build inputs.
 - [Foreground scans and recovery](foreground-scans.md): run approved checks, read saved status and recover captured results.
 - [Cloudflare source audits](cloudflare-provider.md): host-led preparation, recorded assignments and outputs, checkpoints, validation, sealing, case admission and shared reporting, with explicit termination when an audit will not continue.
 - [Unfinished audit checks](results-and-exports.md#source-audits-that-did-not-finish): blocked preparation and terminated audits appear as not-started or failed check rows in the case, desktop Results and shared report.
@@ -21,10 +21,11 @@ These capabilities are included in the v0.8.0 core. The complete skill-first ent
 
 **Earlier development checks and remaining gaps**
 
-- Real-host acceptance has covered two independent Linux hosts on a synthetic repository, each from an empty pinned-bootstrap cache through Gitleaks scanning, Cloudflare source audit, combined reporting, complete archive creation and offline restore verification (78 of 78 checks passed on both). Cross-OS foreground CLI tests (`cli_foreground_scan`) also verify multi-asset isolation (repository, IaC, declared website and internal endpoint) through shared reports, archive and offline replay. GitHub's hosted runners now repeat real scans every week from a source-built core ([workflow](../.github/workflows/host-acceptance.yml)). On Linux, one case with two owned assets, one holding a test secret and one clean, goes through the Gitleaks scan, report, archive and restore, and the report shows one asset with problems and one clean. The same case then adds a third asset with known-insecure Python and runs a real Semgrep scan, whose findings land only on that asset. On Windows, the runtime downloaded from the pinned archive starts, runs the Gitleaks scan and saves a report that replays identically. GitHub's macOS runners cannot start the managed runtime (`vfkit exited unexpectedly`; they lack nested virtualization), so a real Mac remains untested, as do other asset kinds and the remaining scanners.
-- The default assistant skill still works through the released desktop app; running scans directly from the skill is limited to the Gitleaks preview.
+- Real-host acceptance has covered two independent Linux hosts on a synthetic repository, each from an empty pinned-bootstrap cache through Gitleaks scanning, Cloudflare source audit, combined reporting, complete archive creation and offline restore verification (78 of 78 checks passed on both). Cross-OS foreground CLI tests (`cli_foreground_scan`) also verify multi-asset isolation (repository, IaC, declared website and internal endpoint) through shared reports, archive and offline replay. GitHub's hosted runners now repeat real scans every week from a source-built core ([workflow](../.github/workflows/host-acceptance.yml)). On Linux, one case with two owned assets, one holding a test secret and one clean, goes through the Gitleaks scan, report, archive and restore, and the report shows one asset with problems and one clean. The same case then adds a third asset with known-insecure Python and runs a real Semgrep scan, whose findings land only on that asset. On Windows, the runtime downloaded from the pinned archive starts, runs the Gitleaks scan and saves a report that replays identically. GitHub's macOS runners cannot start the managed runtime (`vfkit exited unexpectedly`; they lack nested virtualization), so GitHub macOS runners do not provide that host check. A physical Apple silicon Mac has since completed a real scan, recorded below. Other asset kinds and the remaining scanners on that hosted macOS path were not part of that check.
+- The assistant skill is now the default entry and runs scans directly through the pinned bootstrap; the desktop app is a secondary entry.
+- A physical Apple silicon Mac completed a real scan with the automatically downloaded managed runtime, including report replay and archive restore. A hosted Windows run completed a real scan with the downloaded prebuilt core, including report replay and archive restore. A real scan with the newly pinned v0.9.0 prebuilt core is checked after this change.
 - Full scanner-runtime preparation on macOS still needs host acceptance; on Windows it passed on GitHub's hosted runner. Public core downloads, offline report replay and runtime-bundle verification have passed on all four native CI configurations.
-- On Linux x86_64 and macOS, the scan runtime downloads from the published desktop package when no other runtime is available; on one Linux host this started the managed runtime and prepared the Gitleaks image. Windows x64 now has a pinned standalone runtime archive. On GitHub's Windows runner, the Windows archive started the managed runtime and the Gitleaks scan completed; starting from the macOS download still needs host acceptance. CI on macOS and Windows now also runs the library tests and the foreground-scan and engine-preparation fixture suites. Real scanner execution has been verified on GitHub's Windows runner, not yet on a Mac.
+- On Linux x86_64 and macOS, the scan runtime downloads from the published desktop package when no other runtime is available; on one Linux host this started the managed runtime and prepared the Gitleaks image. Windows x64 now has a pinned standalone runtime archive. On GitHub's Windows runner, the Windows archive started the managed runtime and the Gitleaks scan completed; starting from the macOS download still needs host acceptance. CI on macOS and Windows now also runs the library tests and the foreground-scan and engine-preparation fixture suites. Real scanner execution has been verified on GitHub's Windows runner and on a physical Apple silicon Mac.
 - The bootstrap checks the source snapshot and cached files before use; a failed download or partial cache write can be retried. Progress, reports and exports share the same check states, and saved historical reports remain readable.
 - On Linux x64, Chromium loaded 1,014,369 bytes of JavaScript on the first page, down from 1,793,191 bytes (43.4% less). Extracting a synthetic 32 MiB runtime payload took 76.42 ms instead of 126.65 ms, and peak process memory fell from 87,924 to 69,620 KiB. These extraction figures are medians of seven runs per version on a memory-backed filesystem, excluding network and scan time.
 
@@ -1105,7 +1106,9 @@ cargo test --locked -p ai-security-scanner --no-default-features --features cli 
 
 ## At a glance
 
-- [v0.8.1 more reliable cancel on Windows and clear Preview labels](release/v0.8.1.md) is the current stable/latest desktop release for Windows, macOS and Linux.
+- [v0.9.0 skill workflow with Cloudflare audits, safer Windows process start and NSIS recovery](release/v0.9.0.md) is the current stable/latest desktop release for Windows, macOS and Linux.
+
+- [v0.8.1 more reliable cancel on Windows and clear Preview labels](release/v0.8.1.md) is an earlier stable release.
 
 - [v0.8.0 faster startup and consistent scan outcomes](release/v0.8.0.md) is an earlier stable release. Reports, archives and exports show the same final outcome for a scan. On Windows, cancelling a container runtime command or reaching its timeout stops the whole process tree.
 

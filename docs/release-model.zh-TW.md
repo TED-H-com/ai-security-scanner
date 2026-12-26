@@ -2,29 +2,30 @@
 
 [English](release-model.md) · [文件](README.zh-TW.md)
 
-**第一次掃描請使用 v0.8.1 桌面正式版**，支援 Linux、macOS 和 Windows。若只想用 Gitleaks 檢查你核准的本機資料夾是否含有密鑰，可在 Codex 或 Claude Code 選用[技能預覽版 2](release/skill-v0.8.0-preview.2.md)。適用平台為 Linux x86_64 和 Windows x64，Windows 仍屬早期預覽版。macOS 和其他檢查請使用桌面版。
+**第一次掃描請使用 AI 助手 skill**，這是預設入口。在 Codex 或 Claude Code 中，`ai-security-scanner` skill 會透過固定來源 bootstrap 執行已發布的 v0.9.0 核心，不需要桌面安裝檔。Linux、macOS 和 Windows 的桌面正式版 v0.9.0 仍可作為次要入口。先前的[技能預覽版 2](release/skill-v0.8.0-preview.2.md)仍保留為歷史預覽版。
 
 ## 目前可取得的內容
 
 | 交付項目 | 發布狀態 | 使用者得到什麼 |
 | --- | --- | --- |
-| 桌面版 | [v0.8.1 正式版](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.1)，自 2026 年 12 月 24 日 00:52 UTC 起為 GitHub 最新正式版 | Windows x64 的 MSI 與 NSIS 安裝檔、macOS 通用版 DMG、Linux x86_64 的 `.deb`。 |
-| 儲存庫操作技能 | [指引已公開](https://github.com/TED-H-com/ai-security-scanner/blob/main/.codex/skills/ai-security-scanner/SKILL.md)，另有相同的 Claude Code 版本 | 協助安裝及操作桌面版、解讀結果、匯出報告。可以稱為「已公開的儲存庫技能」。 |
-| 技能預覽版 | [v0.8.0 預覽版 2](release/skill-v0.8.0-preview.2.md)，2026 年 12 月 23 日在 GitHub 發布的預覽版（prerelease） | 使用已固定的 v0.8.0 核心，在已核准的資料夾執行 Gitleaks 並匯出共用報告。 |
+| AI 助手 skill（預設入口） | `main` 上的儲存庫技能，固定在釘選 v0.9.0 核心的發布後提交 | 在 Codex 或 Claude Code 中執行掃描與可選的 Cloudflare 原始碼稽核、交付共用報告並保存完整封存，不需要桌面安裝檔。 |
+| 桌面版（次要入口） | [v0.9.0 正式版](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.0)，自 2026 年 12 月 26 日 06:10 UTC 起為 GitHub 最新正式版 | Windows x64 的 MSI 與 NSIS 安裝檔、macOS 通用版 DMG、Linux x86_64 的 `.deb`。 |
+| 桌面操作路徑 | 同一個儲存庫技能的[次要桌面路徑](https://github.com/TED-H-com/ai-security-scanner/blob/main/.codex/skills/ai-security-scanner/SKILL.md#desktop-route)，另有相同的 Claude Code 版本 | 協助安裝及操作桌面版、解讀結果、匯出報告。 |
+| 先前的技能預覽版 | [v0.8.0 預覽版 2](release/skill-v0.8.0-preview.2.md)，2026 年 12 月 23 日在 GitHub 發布的預覽版（prerelease） | 使用已固定的 v0.8.0 核心，在已核准的資料夾執行 Gitleaks 並匯出共用報告。作為入口已被預設 skill 取代。 |
 | Plugin 目錄上架 | 儲存庫公開並不能證明已上架 | 屬於另一個分發管道；沒有實際 listing，就不能宣稱已上架或通過平台審核。 |
 
-確切的原始碼版本、檔案和驗證結果請見 [v0.8.1 交付紀錄](release/v0.8.1.md#繁體中文)。Windows 安裝檔未經程式碼簽章，macOS 應用程式未經公證。未提供 AppImage 或 RPM。新舊更新清單都指向 v0.8.1。macOS 和 Windows NSIS 版有經過簽章的更新檔。
+確切的原始碼版本、檔案和驗證結果請見 [v0.9.0 交付紀錄](release/v0.9.0.md#繁體中文)。Windows 安裝檔未經程式碼簽章，macOS 應用程式未經公證。未提供 AppImage 或 RPM。新舊更新清單都指向 v0.9.0。macOS 和 Windows NSIS 版有經過簽章的更新檔。
 
-預覽版 2 已取代[預覽版 1](release/skill-v0.8.0-preview.1.md)。預覽版 1 於 2026 年 12 月 22 日發布，使用 v0.7.1 核心。部分檢查尚未驗證，包括使用下載的核心在 Windows 上掃描（GitHub 代管的 Windows 掃描使用從原始碼建置的核心），以及在實體 Mac 上掃描。所有待驗證項目列在 [v0.8.0 交付紀錄](release/v0.8.0.md#繁體中文)與[預覽版 2 紀錄](release/skill-v0.8.0-preview.2.md#verification-scope)（英文）。能下載原始碼和核心，並不代表完整的新手操作流程已受支援。
+預覽版 2 已取代[預覽版 1](release/skill-v0.8.0-preview.1.md)。預覽版 1 於 2026 年 12 月 22 日發布，使用 v0.7.1 核心。之後已驗證使用下載的預建核心在 Windows 上掃描，以及在實體 Mac 上實際掃描。[v0.8.0 交付紀錄](release/v0.8.0.md#繁體中文)與[預覽版 2 紀錄](release/skill-v0.8.0-preview.2.md#verification-scope)（英文）保留當時的觀察。
 
 ## 預覽功能
 
-v0.8.1 桌面版是正式產品。預覽（試演模式）功能需自行選用，在桌面版之外執行，並在 CLI 說明中標示「預覽」。
+v0.9.0 桌面版是桌面正式版。預覽（試演模式）功能在桌面版之外執行，並在 CLI 說明中標示「預覽」。
 
 | 預覽功能 | 執行位置 | 如何與桌面版分開 |
 | --- | --- | --- |
 | [技能預覽版 2](release/skill-v0.8.0-preview.2.md)：以 Gitleaks 檢查已核准的本機資料夾 | 在 Codex 或 Claude Code 中，透過另一份掃描器 checkout 執行 CLI [前景掃描](foreground-scans.md) | 使用自己的資料目錄。`scan run` 只接受案件 ID 與檢查項目，沒有目標、範圍或憑證選項，只使用案件已核准的範圍。 |
-| [Cloudflare 原始碼稽核](cloudflare-provider.md) | 由助手在開發用 checkout 中主導執行 `provider cloudflare` 指令 | 桌面版沒有準備、執行或入案稽核的指令。稽核只能透過明確執行 `provider cloudflare admit` 入案。 |
+| [Cloudflare 原始碼稽核](cloudflare-provider.md) | 由助手透過固定的 skill 核心主導執行 `provider cloudflare` 指令 | 桌面版沒有準備、執行或入案稽核的指令。稽核只能透過明確執行 `provider cloudflare admit` 入案。 |
 | 其他 CLI 前景掃描，例如 Semgrep 與事件檢查（incident campaign） | 在開發用 checkout 中執行 `scan run` 與 `scan recover` | 範圍與憑證規則同技能預覽版 2。 |
 
 桌面版開啟某個資料目錄時，對同一目錄執行的 CLI 掃描與入案會因目錄忙碌而被拒絕。
@@ -57,7 +58,7 @@ v0.8.0 核心可準備指定的掃描工具映像檔、在前景執行檢查，�
 3. 測試混合資產掃描及部分檢查失敗的情況。確認共用報告、離線取回、還原到新工作區和桌面版資料相容性。
 4. 公開已驗證的原始碼版本、操作方式、支援範圍與變更說明。同步更新技能原稿、兩份助手指引、文件和網站後，再切換預設入口。
 
-是否準備就緒取決於上述成果，沒有規定測試數量。支援範圍較小的預覽版可以先行發布。產品負責人決定發布範圍、版本號和日期。目前 **v0.8.1 桌面版為正式版**，**完整的技能操作流程仍在開發中**。舊版標籤與更新檔仍對應原來的版本。
+是否準備就緒取決於上述成果，沒有規定測試數量。支援範圍較小的預覽版可以先行發布。產品負責人決定發布範圍、版本號和日期。目前 **v0.9.0 桌面版為正式版**，**AI 助手 skill 是預設入口**。舊版標籤與更新檔仍對應原來的版本。
 
 ## 下次交付記錄什麼
 

@@ -143,18 +143,23 @@ test('guide search, categories, hash links and language changes work together', 
   dom.window.close();
 });
 
-test('desktop, assistant preview and current samples show their published versions in every language', async () => {
+test('assistant skill, secondary desktop, earlier preview and current samples show their published versions in every language', async () => {
   const home = await page('index.html');
   const samples = await page('sample-reports.html');
   const doc = home.window.document;
-  const downloads = doc.querySelectorAll<HTMLAnchorElement>('.hero a.button-primary, .cta-panel a.button-primary');
+  const starts = doc.querySelectorAll<HTMLAnchorElement>('.hero a.button-primary, .cta-panel a.button-primary');
+  const desktop = doc.querySelector<HTMLAnchorElement>('.hero a.button-secondary')!;
   const preview = doc.querySelector<HTMLAnchorElement>('#skill-development a.button-primary')!;
-  assert.equal(downloads.length, 2);
-  for (const desktop of downloads) {
-    assert.ok(desktop.href.endsWith('/releases/tag/v0.8.1'));
+  assert.equal(starts.length, 2);
+  for (const start of starts) {
+    assert.equal(start.getAttribute('href'), '#agent-skills');
     for (const locale of ['en', 'zh', 'ja']) {
-      assert.ok(desktop.querySelector('.lang-' + locale)!.textContent.includes('v0.8.1'));
+      assert.match(start.querySelector('.lang-' + locale)!.textContent!, /assistant skill|AI 助手 skill|アシスタントのスキル/u);
     }
+  }
+  assert.ok(desktop.href.endsWith('/releases/tag/v0.9.0'));
+  for (const locale of ['en', 'zh', 'ja']) {
+    assert.ok(desktop.querySelector('.lang-' + locale)!.textContent.includes('v0.9.0'));
   }
   assert.ok(preview.href.endsWith('/releases/tag/skill-v0.8.0-preview.2'));
   for (const locale of ['en', 'zh', 'ja']) {

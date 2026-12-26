@@ -2,17 +2,16 @@
 
 [English](README.md) · [文件](../README.zh-TW.md)
 
-目前的桌面正式版是 [v0.8.1](v0.8.1.md#繁體中文)，2026 年 12 月 24 日發布，支援 Windows、macOS 與 Linux，也是初學者的預設入口。目前的 AI 助手預覽版是[技能預覽版 2](skill-v0.8.0-preview.2.md)：在 Linux x86_64 與 Windows x64 上透過 Codex 或 Claude Code，以已發布的 v0.8.0 核心執行 Gitleaks，檢查你核准的本機資料夾。[預覽版 1](skill-v0.8.0-preview.1.md) 已被取代。
-
-完整 skill 主入口仍在開發中，見[公開內容與發布版本定義](../release-model.zh-TW.md)。
+目前的桌面正式版是 [v0.9.0](v0.9.0.md#繁體中文)，2026 年 12 月 26 日發布，支援 Windows、macOS 與 Linux。初學者的預設入口是 AI 助手 skill，它透過固定來源 bootstrap 執行已發布的 v0.9.0 核心；桌面安裝檔是次要入口。先前的 AI 助手預覽版[技能預覽版 2](skill-v0.8.0-preview.2.md)（在 Linux x86_64 與 Windows x64 上透過 Codex 或 Claude Code，以已發布的 v0.8.0 核心執行 Gitleaks，檢查你核准的本機資料夾）仍保留為歷史預覽版。[預覽版 1](skill-v0.8.0-preview.1.md) 已被取代。見[公開內容與發布版本定義](../release-model.zh-TW.md)。
 
 本目錄收錄歷史發布紀錄、實際交付觀察、產物參照與 schema，不是產品路線圖，也不代表後續原始碼變更已經出貨。
 
 ## 版本紀錄
 
-- [v0.8.1 Windows 取消更可靠，清楚標示預覽功能](v0.8.1.md#繁體中文)：目前的桌面正式版，2026-12-24（[發布紀錄 JSON](v0.8.1-publication.json)）
+- [v0.9.0 skill 工作流程與 Cloudflare 稽核、更安全的 Windows 程序啟動與 NSIS 復原](v0.9.0.md#繁體中文)：目前的桌面正式版，2026-12-26（[發布紀錄 JSON](v0.9.0-publication.json)）
+- [v0.8.1 Windows 取消更可靠，清楚標示預覽功能](v0.8.1.md#繁體中文)：2026-12-24（[發布紀錄 JSON](v0.8.1-publication.json)）
 - [v0.8.0 更快啟動、每次掃描只有一個最終結果、更安全的 Windows 程序處理](v0.8.0.md#繁體中文)：2026-12-23（[發布紀錄 JSON](v0.8.0-publication.json)）
-- [技能預覽版 2（skill-v0.8.0-preview.2）](skill-v0.8.0-preview.2.md)：目前的 AI 助手預覽版，2026-12-23；以固定的 v0.8.0 核心在 Linux x86_64 與 Windows x64 上用 Gitleaks 檢查核准的本機資料夾（英文）
+- [技能預覽版 2（skill-v0.8.0-preview.2）](skill-v0.8.0-preview.2.md)：先前的 AI 助手預覽版，2026-12-23；以固定的 v0.8.0 核心在 Linux x86_64 與 Windows x64 上用 Gitleaks 檢查核准的本機資料夾（英文）
 - [技能預覽版 1（skill-v0.8.0-preview.1）](skill-v0.8.0-preview.1.md)：已被取代，2026-12-22；相同的 Gitleaks 預覽，使用 v0.7.1 核心（英文）
 - [v0.7.1 更安全的掃描目標與 Windows 掃描修正](v0.7.1.md#繁體中文)：2026-12-18
 - [v0.7.0 報告保存與案件移轉](v0.7.0.md#繁體中文)：報告快照、完整私人案件封存與核心的前景執行支援
