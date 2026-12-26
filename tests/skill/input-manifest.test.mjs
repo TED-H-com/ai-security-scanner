@@ -18,7 +18,7 @@ async function fixture(t) {
   const temporary = await realpath(await mkdtemp(path.join(os.tmpdir(), "scanner-build-inputs-")));
   t.after(() => rm(temporary, { recursive: true, force: true }));
   const source = path.join(temporary, "source");
-  for (const name of ["Cargo.toml", "Cargo.lock", "src-tauri/Cargo.toml", "README.md", "vendor/glib-0.18.5/Cargo.toml", ...CORE_RESOURCE_PATHS]) {
+  for (const name of ["Cargo.toml", "Cargo.lock", "src-tauri/Cargo.toml", "src-tauri/tauri.conf.json", "README.md", "vendor/glib-0.18.5/Cargo.toml", ...CORE_RESOURCE_PATHS]) {
     await put(source, name);
   }
   await put(source, "src-tauri/build.rs", "fn main() {}\n");
@@ -30,7 +30,7 @@ async function fixture(t) {
 test("repository manifest covers current production embeds and omits unrelated source", async () => {
   const manifest = await collectInputManifest(repository);
   const names = new Set(manifest.files.map((file) => file.path));
-  for (const required of [...CORE_RESOURCE_PATHS, "src-tauri/src/publication_origins.rs", "vendor/glib-0.18.5/src/lib.rs", "vendor/glib-0.18.5/README.md"]) {
+  for (const required of ["src-tauri/tauri.conf.json", ...CORE_RESOURCE_PATHS, "src-tauri/src/publication_origins.rs", "vendor/glib-0.18.5/src/lib.rs", "vendor/glib-0.18.5/README.md"]) {
     assert.ok(names.has(required), required);
   }
   assert.ok(!names.has("README.md"));
@@ -43,7 +43,7 @@ test("repository manifest covers current production embeds and omits unrelated s
 test("every embedded resource, Rust source, new source file, lock, and vendored source invalidates the core", async (t) => {
   const { source } = await fixture(t);
   let previous = await collectInputManifest(source);
-  for (const file of [...CORE_RESOURCE_PATHS, "Cargo.lock", "src-tauri/build.rs", "src-tauri/src/lib.rs", "vendor/glib-0.18.5/src/lib.rs", "src-tauri/src/new_module.rs"]) {
+  for (const file of [...CORE_RESOURCE_PATHS, "Cargo.lock", "src-tauri/build.rs", "src-tauri/tauri.conf.json", "src-tauri/src/lib.rs", "vendor/glib-0.18.5/src/lib.rs", "src-tauri/src/new_module.rs"]) {
     await put(source, file, file.endsWith(".rs") ? "// new reviewed native input\n" : "updated input\n");
     const next = await collectInputManifest(source);
     assert.notEqual(next.inputDigest, previous.inputDigest, file);

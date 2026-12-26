@@ -186,7 +186,7 @@ a second agent host and the complete mixed-asset skill journey were still unveri
 
 Pin a release after its files are public, in a commit that changes none of the
 build inputs listed in `scripts/skill/input-manifest.mjs` (the Cargo manifests
-and lock file, `src-tauri/build.rs`, `src-tauri/src`, the vendored crate and the
+and lock file, `src-tauri/build.rs`, `src-tauri/tauri.conf.json`, `src-tauri/src`, the vendored crate and the
 embedded resource files). The checkout's build-input digest then still equals
 the one the release CLI reports.
 
