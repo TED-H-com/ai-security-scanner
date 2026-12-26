@@ -25,7 +25,8 @@ export const CORE_RESOURCE_PATHS = Object.freeze([
   "runtime/managed-egress-gateway.json",
 ]);
 
-const CORE_FILES = ["Cargo.toml", "Cargo.lock", "src-tauri/Cargo.toml", "src-tauri/build.rs", ...CORE_RESOURCE_PATHS];
+// build.rs reads src-tauri/tauri.conf.json to embed the updater public key used by NSIS recovery.
+const CORE_FILES = ["Cargo.toml", "Cargo.lock", "src-tauri/Cargo.toml", "src-tauri/build.rs", "src-tauri/tauri.conf.json", ...CORE_RESOURCE_PATHS];
 const CORE_TREES = ["src-tauri/src", "vendor/glib-0.18.5"];
 // Cargo package metadata is copied, but README prose does not change the core.
 const METADATA_FILES = ["README.md"];

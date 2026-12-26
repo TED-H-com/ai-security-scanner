@@ -1244,7 +1244,7 @@ enum RuntimeCommand {
         /// Directory containing the Windows x64 NSIS installer and its adjacent .exe.sig updater signature
         #[arg(long)]
         source_dir: PathBuf,
-        /// Optional path to a trusted release publication record JSON (defaults to the embedded record for this exact build version)
+        /// Optional path to a trusted release publication record JSON (defaults to the embedded record for this exact build version, or, when none is embedded, to verification with the embedded updater public key and its signed trusted comment)
         #[arg(long)]
         release_record: Option<PathBuf>,
         /// Execute bounded out-of-process NSIS replacement from a private verified copy on Windows (default verifies only)
@@ -1254,7 +1254,7 @@ enum RuntimeCommand {
         #[arg(long, default_value_t = 300)]
         timeout_secs: u64,
     },
-    /// Inspect the latest Windows NSIS automatic recovery journal entry without mutating state.
+    /// Report whether this build can verify Windows NSIS recovery sources, which trust anchor it uses, and the latest recovery journal entry, without mutating state.
     NsisRecoveryStatus,
 }
 
@@ -4477,9 +4477,8 @@ async fn execute_runtime(
             print_value(&outcome, json_output)?;
         }
         RuntimeCommand::NsisRecoveryStatus => {
-            let journal =
-                ai_security_scanner_lib::nsis_recovery::read_nsis_recovery_journal(data_dir)?;
-            print_value(&journal, json_output)?;
+            let status = ai_security_scanner_lib::nsis_recovery::nsis_recovery_status(data_dir)?;
+            print_value(&status, json_output)?;
         }
         RuntimeCommand::CleanupPlan { case_id, run_id } => {
             let summaries = service.list_cases()?;

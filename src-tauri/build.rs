@@ -189,7 +189,26 @@ fn embed_release_publication_record() {
     let version = std::env::var("CARGO_PKG_VERSION").expect("Cargo package version");
     let relative = format!("../docs/release/v{version}-publication.json");
     println!("cargo:rerun-if-changed={relative}");
-    let publication_bytes = std::fs::read(manifest_dir.join(&relative)).unwrap_or_default();
+    // A publication record is written only after the release is published, so a
+    // freshly built release normally has none. Absence is expected and leaves
+    // NSIS recovery anchored by the embedded updater public key. Any other read
+    // error, or an empty record, fails the build instead of embedding nothing.
+    let publication_path = manifest_dir.join(&relative);
+    let publication_bytes = match std::fs::read(&publication_path) {
+        Ok(bytes) => {
+            assert!(
+                !bytes.iter().all(u8::is_ascii_whitespace),
+                "release publication record {} is empty",
+                publication_path.display()
+            );
+            bytes
+        }
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => Vec::new(),
+        Err(error) => panic!(
+            "release publication record {} is unreadable: {error}",
+            publication_path.display()
+        ),
+    };
     let publication_hex: String = publication_bytes
         .iter()
         .map(|byte| format!("{byte:02x}"))
@@ -197,9 +216,12 @@ fn embed_release_publication_record() {
     println!("cargo:rustc-env=AI_SECURITY_SCANNER_RELEASE_PUBLICATION_HEX={publication_hex}");
 
     println!("cargo:rerun-if-changed=tauri.conf.json");
-    let tauri_conf =
-        std::fs::read_to_string(manifest_dir.join("tauri.conf.json")).unwrap_or_default();
-    let pubkey = extract_updater_pubkey_from_tauri_conf(&tauri_conf).unwrap_or_default();
+    let tauri_conf = std::fs::read_to_string(manifest_dir.join("tauri.conf.json"))
+        .expect("src-tauri/tauri.conf.json must be readable to embed the updater public key");
+    let pubkey = extract_updater_pubkey_from_tauri_conf(&tauri_conf)
+        .map(|value| value.trim().to_owned())
+        .filter(|value| !value.is_empty())
+        .expect("src-tauri/tauri.conf.json must contain a non-empty plugins.updater.pubkey");
     println!("cargo:rustc-env=AI_SECURITY_SCANNER_UPDATER_PUBKEY={pubkey}");
 }
 

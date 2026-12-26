@@ -552,6 +552,8 @@ Linux 通過 2,153 項 Rust 測試：1,611 項核心單元、74 項 CLI 單元�
 
 - [v0.9.0 skill 工作流程與 Cloudflare 稽核、更安全的 Windows 程序啟動與 NSIS 復原](release/v0.9.0.md#繁體中文)為目前 Windows、macOS 與 Linux 的桌面正式版。
 
+- [v0.9.1 開箱即可使用的 NSIS 復原，並如實說明 Windows 程序啟動範圍](release/v0.9.1.md#繁體中文)是準備紀錄，尚未發布。
+
 - [v0.8.1 Windows 取消更可靠，清楚標示預覽功能](release/v0.8.1.md#繁體中文)為較早的正式版。
 
 - [v0.8.0 更快啟動與一致的掃描結果](release/v0.8.0.md#繁體中文)為較早的正式版。報告、封存與匯出檔會顯示一致的掃描最終結果。Windows 上的容器執行環境指令逾時或取消時會停止整個程序樹。

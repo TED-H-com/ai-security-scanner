@@ -167,7 +167,7 @@ Tools still under evaluation are tracked separately and are not available for sc
 
 ## What's new in v0.9.0
 
-The assistant skill is now the default entry. One request can run the existing scans and a budgeted Cloudflare source audit, add the sealed audit to the case and deliver the shared combined report. On Windows, runtime commands are created inside their process job, and the desktop and command line can verify and restore the published NSIS installation. See the [v0.9.0 release notes](docs/release/v0.9.0.md) and the [v0.8.1 notes](docs/release/v0.8.1.md).
+The assistant skill is now the default entry. One request can run the existing scans and a budgeted Cloudflare source audit, add the sealed audit to the case and deliver the shared combined report. On Windows, bounded container commands are created inside their process job, while managed runtime lifecycle commands are created suspended and attached to the job before they resume. The desktop and command line can verify and restore the published NSIS installation. The [v0.9.1 preparation record](docs/release/v0.9.1.md) describes the NSIS recovery fix prepared for the next release, which is not yet published. See the [v0.9.0 release notes](docs/release/v0.9.0.md) and the [v0.8.1 notes](docs/release/v0.8.1.md).
 
 Changes in earlier versions are in the [release records](docs/release/README.md).
 

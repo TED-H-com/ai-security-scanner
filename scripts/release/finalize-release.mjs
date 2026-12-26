@@ -612,6 +612,30 @@ const RELEASE_COPY = new Map([
     },
   ],
   [
+    "0.9.1",
+    {
+      updaterNotes: "Out-of-the-box verified NSIS installer recovery and an accurate Windows process-start scope. 開箱即可使用的經驗證 NSIS 安裝檔復原，並如實說明 Windows 程序啟動的範圍。",
+      releaseNotes: [
+        "A damaged Windows installation can be repaired from the verified NSIS installer without supplying a publication record, and the Windows process-start scope is stated exactly.",
+        "",
+        "- Windows NSIS recovery: v0.9.0 was built before its publication record existed, so it embedded no record and refused automatic recovery unless a record file was supplied. v0.9.1 verifies the exact Windows x64 NSIS installer file name for this version and its updater signature with the embedded updater public key, and requires the signed trusted comment to name that file and version. A supplied or embedded publication record is still enforced exactly. MSI packages remain ineligible.",
+        "- Windows process start: bounded container commands are created inside their process job with CreateProcessW and PROC_THREAD_ATTRIBUTE_JOB_LIST. Managed runtime lifecycle commands are created suspended with Command::spawn and attached with AssignProcessToJobObject before they resume, as in v0.8.1, to keep the Podman WSL keepalive alive across idle periods.",
+        "",
+        "The assistant skill remains the default entry and keeps running the published v0.9.0 core until a post-publication pin for this version lands. Existing cases, reports and archives stay compatible. As in v0.9.0, the Windows installers are unsigned and the macOS app is not notarized.",
+        "",
+        "### 繁體中文",
+        "",
+        "損壞的 Windows 安裝可以不必提供發布紀錄，直接用經驗證的 NSIS 安裝檔修復；Windows 程序啟動的範圍也如實說明。",
+        "",
+        "Windows NSIS 復原：v0.9.0 在發布紀錄產生前就已建置，因此沒有內嵌紀錄，除非另外提供紀錄檔，否則會拒絕自動復原。v0.9.1 以內嵌的更新公鑰驗證本版確切檔名的 Windows x64 NSIS 安裝檔及其更新簽章，並要求經簽署的 trusted comment 寫明該檔名與版本。另外提供或已內嵌的發布紀錄仍會嚴格核對。MSI 安裝檔仍不適用。",
+        "",
+        "Windows 程序啟動：有時間限制的容器指令使用 CreateProcessW 與 PROC_THREAD_ATTRIBUTE_JOB_LIST 直接在程序工作內建立。受管理執行環境的生命週期指令沿用 v0.8.1 的方式，以 Command::spawn 暫停建立，並在恢復執行前以 AssignProcessToJobObject 加入程序工作，以維持 Podman WSL 在閒置期間的存活。",
+        "",
+        "AI 助手 skill 仍是預設入口，在本版的發布後釘選完成前，繼續執行已發布的 v0.9.0 核心。既有案件、報告與封存都相容。與 v0.9.0 相同，Windows 安裝檔未簽章、macOS 應用程式未公證。",
+      ],
+    },
+  ],
+  [
     "1.0.0",
     {
       updaterNotes:
