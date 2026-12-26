@@ -74,14 +74,9 @@ test("the skill and both hosts lead with the assistant skill and preserve the pi
     const repo = "https://github.com/TED-H-com/ai-security-scanner";
     assert.ok(skill.includes(`git clone --no-checkout ${repo}.git scanner-skill`));
     assert.ok(skill.includes("docs/release/skill-v0.8.0-preview.2.md"));
-    const checkout = skill.match(/^git checkout --detach (REV|[a-f0-9]{40})\ngit status --porcelain$/mu);
-    assert.ok(checkout, directory);
-    if (checkout[1] !== "REV") {
-      assert.match(checkout[1], /^[a-f0-9]{40}$/);
-      assert.ok(skill.includes(checkout[1]));
-    } else {
-      assert.match(skill, /post-publication pin named in the/u);
-    }
+    const checkout = skill.match(/^git checkout --detach ([a-f0-9]{40})\ngit status --porcelain$/mu);
+    assert.equal(checkout?.[1], "8159ab1d29bf51e9a3d5c10194d4560f05cb0f83");
+    assert.ok(skill.includes("Stop unless the output of " + String.fromCharCode(96) + "git rev-parse HEAD" + String.fromCharCode(96) + " equals REV, " + String.fromCharCode(96) + checkout[1] + String.fromCharCode(96) + "."));
     assert.match(skill, /^git rev-parse HEAD$/mu);
     assert.ok(skill.indexOf("git rev-parse HEAD") < skill.indexOf(checkout[0]));
     assert.ok(skill.indexOf(checkout[0]) < skill.indexOf("node scripts/skill/bootstrap.mjs doctor"));
