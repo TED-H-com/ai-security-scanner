@@ -5,7 +5,7 @@
 The v0.8.0 core automatically preserves snapshots after terminal scans and when
 exporting single-run or selected-run combined HTML/JSON reports. It also supports manual snapshots, inspection,
 original-file retrieval, exact-compatible replay, and read-only scan status.
-Start with the desktop for your first scan.
+Start with the assistant skill, the default entry, for your first scan.
 
 Prefer the [pinned bootstrap](skill-bootstrap.md) and pass these CLI arguments after its `run ... --` separator. The direct-binary examples use `./target/debug/ai-security-scanner-cli` from a contributor build with the existing `cli` feature; see [source prerequisites](getting-started.md#build-from-source). See [delivery status](release-model.md) for the distinction from the public operator skill. On Windows, use the corresponding `.exe` path.
 The commands below operate on saved results; they do not start a scan.

@@ -2,28 +2,30 @@
 
 [Project website](https://ted-h-com.github.io/ai-security-scanner/) · [繁體中文](README.zh-TW.md)
 
-**Start with desktop v0.8.1, the stable release for Linux, macOS and Windows.** On Linux x86_64 or Windows x64, you can also use [skill preview 2](release/skill-v0.8.0-preview.2.md) in Codex or Claude Code to check a local folder you approve for secrets with Gitleaks. Use desktop for macOS and all other checks.
+**Start with the assistant skill, the default entry.** In Codex or Claude Code, the `ai-security-scanner` skill runs the published v0.9.0 core through the pinned bootstrap, without a desktop installer. Desktop v0.9.0 for Linux, macOS and Windows remains available as a secondary entry.
 
 ## Start here
 
-- [Download desktop v0.8.1](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.1): the release page with the Windows, macOS and Linux installers.
-- [Getting started](getting-started.md): install the v0.8.1 desktop app for Linux, macOS, or Windows and complete the first scan.
-- [v0.8.1 release notes](release/v0.8.1.md): desktop changes and platform limits.
+- [Assistant skill](getting-started.md#use-with-an-agent-skill): the default entry. Ask Claude Code or Codex on the same computer to scan, and save the final HTML report.
+- [Getting started](getting-started.md): run the first scan with the skill, or install the v0.9.0 desktop app for Linux, macOS or Windows.
+- [v0.9.0 release notes](release/v0.9.0.md): changes, publication evidence and platform limits.
+- [Download desktop v0.9.0](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.0): the secondary entry, with the Windows, macOS and Linux installers.
 
 ## Use the product
 
 - [Scanning scope](scanning-scope.md): exact target boundaries, profiles, and scanner behavior.
 - [Results and exports](results-and-exports.md): interpret priorities, coverage, evidence, and saved reports.
-- [Agent Skills](getting-started.md#use-with-an-agent-skill): use Claude Code or Codex on the same computer to check readiness, guide a scan in the app, and save the final report.
+- [Agent Skills](getting-started.md#use-with-an-agent-skill): use Claude Code or Codex on the same computer to run scans through the skill, or to operate the desktop app, and save the final report.
 - [Standard report examples](samples/v0.8.1/README.md): redacted and fully disclosed, in both languages; 25 adapters, real formats, simulated data.
 - [Fix and check again](demos/check-fixes/README.md): two real scans of a small demo project, before and after a fix, in both languages.
 - [All-scanner guide](scanner-guide.md): detailed SWOT, selection rationale, use cases, enabled features and the 2026-10-04 version snapshot.
 
-## Assistant preview
+## Skill entry and earlier preview
 
-- [Skill preview 2](release/skill-v0.8.0-preview.2.md): check an approved local folder for secrets with Gitleaks from Codex or Claude Code on Linux x86_64, or on Windows x64 as an early preview, using the pinned v0.8.0 core.
-- [Pinned source bootstrap](skill-bootstrap.md): the preview's `--require-prebuilt` commands, prerequisites and cache rules.
-- [Publication and release definitions](release-model.md): stable desktop, optional skill preview and work in development.
+- [Pinned source bootstrap](skill-bootstrap.md): the skill's `--require-prebuilt` commands, prerequisites and cache rules.
+- [Foreground scans](foreground-scans.md): run approved checks from the command line, read saved status and recover captured results.
+- [Skill preview 2](release/skill-v0.8.0-preview.2.md): the earlier Gitleaks-only preview for an approved local folder on Linux x86_64 and Windows x64, using the pinned v0.8.0 core.
+- [Publication and release definitions](release-model.md): the skill entry, the desktop release and earlier previews.
 
 ## Understand the product
 
@@ -49,7 +51,7 @@
 
 ## New in development
 
-The v0.8.0 core includes the following capabilities. The complete skill-first workflow remains in development.
+The v0.9.0 core includes the following capabilities, which the skill entry uses.
 
 - [Skill-first execution](skill-bootstrap.md): pinned source bootstrap and preparation of selected scanner engines.
 - [Foreground scans and recovery](foreground-scans.md): run approved checks, read saved status and recover captured results.

@@ -65,17 +65,18 @@ test("sync refuses redirected destination directories", { skip: process.platform
   await assert.rejects(syncSkills({ repositoryRoot: root, check: false }), /Refusing a skill symlink/);
 });
 
-test("the skill and both hosts lead with stable desktop and preserve the pinned preview and user authorization", async () => {
+test("the skill and both hosts lead with the assistant skill and preserve the pinned checkout and user authorization", async () => {
   for (const directory of [CANONICAL_SKILL, ...HOST_SKILLS]) {
     const skill = await readFile(new URL(`../../${directory}/SKILL.md`, import.meta.url), "utf8");
-    assert.ok(skill.includes("Start beginners with [stable desktop v0.8.1](#desktop-route)"), directory);
-    const tag = "skill-v0.8.0-preview.2";
+    assert.ok(skill.includes("## Default entry: the assistant skill"), directory);
+    assert.ok(skill.includes("Start with this skill."), directory);
+    assert.ok(skill.indexOf("## Default entry: the assistant skill") < skill.indexOf("## Desktop route"), directory);
     const repo = "https://github.com/TED-H-com/ai-security-scanner";
-    assert.ok(skill.includes(`${repo}/releases/tag/${tag}`));
-    assert.ok(skill.includes(`git clone --no-checkout --depth 1 --single-branch --branch ${tag} ${repo}.git`));
+    assert.ok(skill.includes(`git clone --no-checkout ${repo}.git scanner-skill`));
+    assert.ok(skill.includes("docs/release/skill-v0.8.0-preview.2.md"));
     const checkout = skill.match(/^git checkout --detach ([a-f0-9]{40})\ngit status --porcelain$/mu);
-    assert.equal(checkout?.[1], "ebe7dd0b11012f76bf15ead17de727c172b6f02e");
-    assert.ok(skill.includes(`Stop unless the output equals REV, \`${checkout[1]}\`.`));
+    assert.equal(checkout?.[1], "8159ab1d29bf51e9a3d5c10194d4560f05cb0f83");
+    assert.ok(skill.includes("Stop unless the output of " + String.fromCharCode(96) + "git rev-parse HEAD" + String.fromCharCode(96) + " equals REV, " + String.fromCharCode(96) + checkout[1] + String.fromCharCode(96) + "."));
     assert.match(skill, /^git rev-parse HEAD$/mu);
     assert.ok(skill.indexOf("git rev-parse HEAD") < skill.indexOf(checkout[0]));
     assert.ok(skill.indexOf(checkout[0]) < skill.indexOf("node scripts/skill/bootstrap.mjs doctor"));
@@ -87,7 +88,7 @@ test("the skill and both hosts lead with stable desktop and preserve the pinned 
       assert.doesNotMatch(line, /--allow-dirty|--build-from-source/);
     }
     assert.match(skill, /Only the user can approve/i);
-    assert.match(skill, /scan run --case-id CASE_ID --engine gitleaks --wait/);
+    assert.match(skill, /scan run --case-id CASE_ID --wait/);
     assert.match(skill, /export create --case-id CASE_ID --run-id RUN_ID --format html --redaction standard/);
   }
 });

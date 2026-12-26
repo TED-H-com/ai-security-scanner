@@ -4,7 +4,7 @@
 
 The v0.8.0 companion CLI can preserve a saved case and restore it into a new
 workspace without the original machine, a scanner runtime, or a model service.
-Start with the desktop for your first scan.
+Start with the assistant skill, the default entry, for your first scan.
 
 Prefer the CLI from the [pinned bootstrap](skill-bootstrap.md), forwarding arguments after `run ... --`. Direct contributor builds use the existing `cli` feature; see [source prerequisites](getting-started.md#build-from-source) and [delivery status](release-model.md). Examples use
 `./target/debug/ai-security-scanner-cli` (`.exe` on Windows). These operations

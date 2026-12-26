@@ -6,11 +6,39 @@
 
 Find security problems in your code, websites and company systems. Get one report that explains what needs attention, why it matters and what to do next.
 
-**Start with desktop v0.8.1, the stable release for Windows, macOS and Linux.** The app selects suitable security tools and combines their results. Start with one folder or website, or check several parts of your IT environment at once.
+**Start with the assistant skill.** In Claude Code or Codex, ask the `ai-security-scanner` skill to scan. It runs the published v0.9.0 core on your computer through a pinned setup script, without a desktop installer. The [desktop v0.9.0 installers](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.0) remain available as a secondary entry for Windows, macOS and Linux.
 
-## Run your first scan in the desktop app
+## Run your first scan with the assistant skill
 
-1. [Download v0.8.1](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.1) for Windows, macOS or Linux and [follow the install steps](docs/getting-started.md#install). The Windows installer is unsigned and the macOS app is not notarized; the install steps show how to open them. The app prepares its scanning tools; you do not need to install Docker.
+1. Install Node.js 24 and Git. Clone the scanner outside the project you want to check, then check out the pinned commit named in the [skill](skills/ai-security-scanner/SKILL.md) and confirm that `git rev-parse HEAD` matches it.
+
+```sh
+git clone --no-checkout https://github.com/TED-H-com/ai-security-scanner.git scanner-skill
+cd scanner-skill
+git rev-parse HEAD
+```
+
+2. Check the setup. Replace `FULL_COMMIT` with that commit and `PRIVATE_CACHE` with a private directory outside both projects.
+
+```sh
+node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMIT --cache-dir PRIVATE_CACHE
+```
+
+3. Open `scanner-skill` in Claude Code or Codex and ask:
+
+> Use the ai-security-scanner skill to scan the project I select. Show me the exact scope for my approval. After the scan, save a redacted HTML report.
+
+4. Approve the exact scope yourself. Only you can approve it. The assistant runs the checks, saves the report in the same format the desktop app uses, and tells you what was not tested.
+
+The [bootstrap](docs/skill-bootstrap.md) downloads and verifies the published v0.9.0 core, so Rust and a compiler are not needed. With `--require-prebuilt`, the command stops instead of building the core on your computer when no matching prebuilt core is available. When no Docker, Podman or desktop runtime is available, it downloads and verifies the managed runtime bundle. You can also ask for a Cloudflare source audit in the same request; it needs an assistant that can delegate to independent sub-agents. See [getting started](docs/getting-started.md#use-with-an-agent-skill).
+
+Use the [Claude Code skill](.claude/skills/ai-security-scanner/SKILL.md) or the [Codex skill](.codex/skills/ai-security-scanner/SKILL.md). An assistant running elsewhere can provide instructions and download links. It cannot run the scan on your computer.
+
+## Desktop app (secondary entry)
+
+If you prefer a desktop window, use desktop v0.9.0. The app selects suitable security tools and combines their results.
+
+1. [Download v0.9.0](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.0) for Windows, macOS or Linux and [follow the install steps](docs/getting-started.md#install). The Windows installer is unsigned and the macOS app is not notarized; the install steps show how to open them. The app prepares its scanning tools; you do not need to install Docker.
 2. Open the app and choose **Scan my environment**, **Check a website**, or **Check code or an AI project**. Add the folders, URLs or internal systems you want to check.
 3. Review the listed targets and checks. Confirm that you may scan any network targets, then start the scan in the app window.
 4. When the scan ends, open **Results**. Choose **Save or share report**, then **Save HTML report** to save a report you can open in a browser.
@@ -47,34 +75,9 @@ These examples use simulated data: 62 findings and 42 inventory observations acr
 
 For a real scan, see [a project fixed and checked again](https://ted-h-com.github.io/ai-security-scanner/check-fixes-demo.html): 13 problems before the fix, 8 after, and what changed between them.
 
-## Try the assistant preview
+## Earlier assistant preview
 
-With Codex or Claude Code, use [skill preview 2](docs/release/skill-v0.8.0-preview.2.md) to check an approved local folder for secrets with Gitleaks on Linux x86_64 or Windows x64. Use desktop v0.8.1 for macOS and all other checks.
-
-With Node.js 24 and Git, clone the scanner separately from the project you want to check. Compare HEAD with the full commit in the [release notes](https://github.com/TED-H-com/ai-security-scanner/releases/tag/skill-v0.8.0-preview.2). Use that value for `FULL_COMMIT` and a private directory outside both projects for `PRIVATE_CACHE`.
-
-```sh
-git clone --branch skill-v0.8.0-preview.2 --depth 1 https://github.com/TED-H-com/ai-security-scanner.git scanner-preview
-cd scanner-preview
-git rev-parse HEAD
-node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMIT --cache-dir PRIVATE_CACHE
-```
-
-Open `scanner-preview` in your assistant and ask:
-
-> Use the ai-security-scanner preview to check the folder I select for secrets. Show me the exact scope for my approval. After the scan, save a redacted HTML report.
-
-The [bootstrap](docs/skill-bootstrap.md) verifies the v0.8.0 core and prepares Gitleaks. Only you can approve the scope. The scan results go into the same report format the desktop app uses. With `--require-prebuilt`, the command stops instead of building the core on your computer when no matching prebuilt core is available.
-
-## Get help from Claude Code or Codex
-
-An assistant running on your computer can help install the app, check setup, explain findings and save the report. You select the targets and start, pause or resume scans in the desktop app.
-
-Open this repository in your assistant and ask:
-
-> Use the ai-security-scanner skill to install the app, guide me through my first scan and save the final HTML report.
-
-Use the [Claude Code skill](.claude/skills/ai-security-scanner/SKILL.md) or the [Codex skill](.codex/skills/ai-security-scanner/SKILL.md). An assistant running elsewhere can provide instructions and download links. It cannot install the app on your computer. [Assistant setup](docs/getting-started.md#use-with-an-agent-skill).
+[Skill preview 2](docs/release/skill-v0.8.0-preview.2.md) was an opt-in Gitleaks check of an approved local folder on Linux x86_64 or Windows x64, using the pinned v0.8.0 core. It remains available as a historical preview; new scans start with the assistant skill above.
 
 ## Your data and access
 
@@ -162,9 +165,9 @@ Tools still under evaluation are tracked separately and are not available for sc
 
 </details>
 
-## What's new in v0.8.1
+## What's new in v0.9.0
 
-On Windows, if you cancel a scan or setup step while a command is starting, the app now checks once more right before the command runs and stops it there. The desktop app and CLI help now clearly mark [Preview features](docs/release-model.md#preview-features). See the [v0.8.1 release notes](docs/release/v0.8.1.md) and the [v0.8.0 notes](docs/release/v0.8.0.md).
+The assistant skill is now the default entry. One request can run the existing scans and a budgeted Cloudflare source audit, add the sealed audit to the case and deliver the shared combined report. On Windows, runtime commands are created inside their process job, and the desktop and command line can verify and restore the published NSIS installation. See the [v0.9.0 release notes](docs/release/v0.9.0.md) and the [v0.8.1 notes](docs/release/v0.8.1.md).
 
 Changes in earlier versions are in the [release records](docs/release/README.md).
 
@@ -195,7 +198,7 @@ npm run tauri dev
 
 `npm run upstream:refresh -- --engine <id>` produces an offline adapter refresh proposal bundle, and `npm run upstream:propose -- --bundle <path>` re-validates it. `mechanical` is the default deterministic path; the optional AI path is selected explicitly with `--provider cli --ai-cli <executable>`. `--open-pr` or `--no-open-pr` records whether the change should be sent back to this repository. These commands print commands for a human to run and never execute them. The full procedure is in [Engine maintenance](docs/engine-maintenance.md).
 
-The v0.8.0 core already includes the parts of the skill-first entry: pinned source bootstrap, foreground scans and recovery, Cloudflare source audits, saved reports and complete case archives. The complete skill-first entry is still in development. See [what is new in development](docs/README.md#new-in-development), the [bootstrap guide](docs/skill-bootstrap.md) and [development status](docs/development-status.md). [Hosted checks](.github/workflows/host-acceptance.yml) run real scans on Linux and Windows every week; a real Mac scan remains unverified.
+The v0.9.0 core includes the skill-first entry: pinned source bootstrap, foreground scans and recovery, Cloudflare source audits, saved reports and complete case archives. See the [bootstrap guide](docs/skill-bootstrap.md) and [development status](docs/development-status.md). [Hosted checks](.github/workflows/host-acceptance.yml) run real scans on Linux and Windows every week.
 
 To build the core from a development checkout, use a separate private cache, the [build prerequisites](docs/skill-bootstrap.md#check-and-prepare) and the full commit you verified as `DEV_REV`. Check the core identity offline before preparing any engines.
 

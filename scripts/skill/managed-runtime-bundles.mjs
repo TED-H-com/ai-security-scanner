@@ -4,14 +4,14 @@
 // environment variable and fixed path components (per-user installer, then MSI).
 export const RECOGNIZED_MANAGED_RUNTIME_BUNDLES = Object.freeze([
   Object.freeze({
-    platform: 'linux', arch: Object.freeze(['x64']), product_version: '0.8.0',
+    platform: 'linux', arch: Object.freeze(['x64']), product_version: '0.9.0',
     manifest_sha256: '14df7a1f09405d5b6381d2bdf935b83e6a32fba66ecf5d2fd396eb179b5d2015',
     installed_paths: Object.freeze(['/usr/lib/ai-security-scanner/managed-runtime']),
     installed_locations: Object.freeze([]),
     release_source: Object.freeze({
       kind: 'deb',
-      url: 'https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.0/ai-security-scanner_0.8.0_amd64.deb',
-      bytes: 90446842, sha256: 'c344f8f131638701ba52ad729bd6da15bf367f74d8670d24173171486682b22e',
+      url: 'https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/ai-security-scanner_0.9.0_amd64.deb',
+      bytes: 90597686, sha256: 'bc8686d8e6a8458af697e8cf5cfa50d20a57b6c24779d8ac1f1bea24ad06946b',
       inner_path: 'usr/lib/ai-security-scanner/managed-runtime', extracted_bytes: 423333855,
     }),
   }),
@@ -28,7 +28,7 @@ export const RECOGNIZED_MANAGED_RUNTIME_BUNDLES = Object.freeze([
     }),
   }),
   Object.freeze({
-    platform: 'win32', arch: Object.freeze(['x64']), product_version: '0.8.0',
+    platform: 'win32', arch: Object.freeze(['x64']), product_version: '0.9.0',
     manifest_sha256: 'b530cf8f62196dd54e6b31b815202f565b3abb32593ee79c1ec834ded662edd0',
     installed_paths: Object.freeze([]),
     installed_locations: Object.freeze([
@@ -37,7 +37,7 @@ export const RECOGNIZED_MANAGED_RUNTIME_BUNDLES = Object.freeze([
     ]),
     release_source: Object.freeze({
       kind: 'tar.gz',
-      url: 'https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.8.0/managed-runtime-windows-x86_64.tar.gz',
+      url: 'https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/managed-runtime-windows-x86_64.tar.gz',
       bytes: 20027651, sha256: '1997f8b626ac117a6720dd4f0ada8988c22a3d70628e1a271cd9c7f0fa405b92',
       inner_path: 'managed-runtime', extracted_bytes: 51750290,
     }),

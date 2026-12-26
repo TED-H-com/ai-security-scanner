@@ -8,13 +8,13 @@
 
 ## 目前發布版本
 
-[v0.8.1](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.8.1) 是目前 **Linux、macOS、Windows** 的 **stable／latest** 桌面版。在 Windows 上，若在指令啟動過程中取消，程式現在會在指令開始執行前再檢查一次，並在那裡停止它；桌面版與命令列說明也會清楚標示預覽功能。精確來源、發布檔案與驗證結果見[交付紀錄](release/v0.8.1.md#繁體中文)。
+[v0.9.0](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.0) 是目前 **Linux、macOS、Windows** 的 **stable／latest** 桌面版。本版加入 skill 工作流程與 Cloudflare 原始碼稽核，以及 Windows NSIS 復原。精確來源、發布檔案與驗證結果見[交付紀錄](release/v0.9.0.md#繁體中文)。
 
-初學者請先使用桌面版。Windows x64 提供 MSI 和 NSIS 安裝檔，兩者都未經程式碼簽章。macOS 通用版 DMG 內的應用程式未經公證。Linux x86_64 只提供 `.deb`，沒有 AppImage 或 RPM。新舊更新清單都指向 v0.8.1。macOS 和 Windows NSIS 版有經過簽章的更新檔。MSI 和 `.deb` 沒有對應的自動更新檔。
+初學者請先使用 AI 助手 skill；桌面安裝檔是次要入口。Windows x64 提供 MSI 和 NSIS 安裝檔，兩者都未經程式碼簽章。macOS 通用版 DMG 內的應用程式未經公證。Linux x86_64 只提供 `.deb`，沒有 AppImage 或 RPM。新舊更新清單都指向 v0.9.0。macOS 和 Windows NSIS 版有經過簽章的更新檔。MSI 和 `.deb` 沒有對應的自動更新檔。
 
-安裝檔驗證未涵蓋初學者實際操作的首次使用流程，也未另行驗證 Windows 的生命週期與資料保留。代管的 Mac 無法啟動受管理的執行環境，實體 Mac 上的掃描仍待驗證。
+安裝檔驗證未涵蓋初學者實際操作的首次使用流程，也未另行驗證 Windows 的生命週期與資料保留。代管的 Mac 無法啟動受管理的執行環境；之後已在實體 Mac 上驗證實際掃描。
 
-[技能預覽版 2](release/skill-v0.8.0-preview.2.md) 僅供 Linux x86_64 和 Windows x64 使用者透過 Gitleaks 檢查已核准的本機資料夾。Windows 仍屬早期預覽版：GitHub 代管的 Windows 掃描使用從原始碼建置的核心，尚未驗證使用下載的核心在 Windows 上掃描。歷史發布檔案與觀察紀錄維持原樣。
+先前的[技能預覽版 2](release/skill-v0.8.0-preview.2.md)僅供 Linux x86_64 和 Windows x64 使用者透過 Gitleaks 檢查已核准的本機資料夾。之後已驗證使用下載的預建核心在 Windows 上掃描。歷史發布檔案與觀察紀錄維持原樣。
 
 ## 驗證 Windows NSIS 復原來源
 

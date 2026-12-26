@@ -2,17 +2,17 @@
 
 [English](development-status.md) · [文件](README.zh-TW.md)
 
-更新：2026-12-24。
+更新：2026-12-26。
 
-**第一次掃描請使用 v0.8.1 桌面正式版。** 在 Linux x86_64 或 Windows x64 上，也可透過支援的本機程式助手使用[技能預覽版 2](release/skill-v0.8.0-preview.2.md)，由 Gitleaks 檢查你核准的本機資料夾是否含有密鑰。Windows x64 仍屬早期預覽版，尚未驗證以下載的核心執行掃描。macOS 和其他檢查請使用桌面版。
+**第一次掃描請使用 AI 助手 skill，這是預設入口。** 它透過固定來源 bootstrap 執行已發布的 v0.9.0 核心，不需要桌面安裝檔。Linux、macOS 與 Windows 的桌面正式版 v0.9.0 仍可作為次要入口。先前的[技能預覽版 2](release/skill-v0.8.0-preview.2.md)仍保留為僅用 Gitleaks 的歷史預覽版。
 
-## v0.8.0 核心支援的功能
+## v0.9.0 核心支援的功能
 
-以下能力已包含於 v0.8.0 核心，完整 skill 主入口仍在開發中：
+以下能力已包含於 v0.9.0 核心，skill 入口會使用這些能力：
 
 - [Skill 主流程](skill-bootstrap.md)：固定來源 bootstrap 與所選掃描引擎的準備。
 - [重用已安裝的桌面執行環境](skill-bootstrap.md)：在 Linux x86_64、macOS 與 Windows x64 重用可辨識的桌面執行環境，不需 Docker 或 Podman 即可準備掃描。
-- [預建核心](skill-bootstrap.md#prebuilt-core-from-a-pinned-release)：乾淨的 checkout 與建置輸入相符時，`prepare` 可在 Linux x86_64、macOS 與 Windows x64 下載並驗證已固定的 v0.8.0 CLI。
+- [預建核心](skill-bootstrap.md#prebuilt-core-from-a-pinned-release)：乾淨的 checkout 與建置輸入相符時，`prepare` 可在 Linux x86_64、macOS 與 Windows x64 下載並驗證已固定的 v0.9.0 CLI。
 - [前景掃描與復原](foreground-scans.md)：執行已核准的檢查、讀取保存狀態並復原已擷取的結果。
 - [Cloudflare 原始碼稽核](cloudflare-provider.md)：由宿主執行準備、記錄派工與輸出、檢查點、驗證、定稿、案件入案及共用報告整合；不再繼續的稽核可明示終止。
 - [未完成稽核檢查](results-and-exports.zh-TW.md#未開始或未完成的原始碼稽核)：準備受阻與已終止稽核，會在案件、桌面結果與共用報告中列為未開始或失敗的檢查。
@@ -21,10 +21,11 @@
 
 **先前開發版本的驗收與待驗證項目**
 
-- 真實宿主驗收已在兩個獨立的 Linux 宿主以合成專案完成，皆從空的固定版本 bootstrap 快取完成 Gitleaks 掃描、Cloudflare 原始碼稽核、整合報告、完整封存與離線還原驗證（兩者皆 78 項全數通過）。跨 OS 前景 CLI 測試（`cli_foreground_scan`）亦涵蓋多資產隔離（repo、IaC、已宣告網站與內部端點）至共用報告、封存與離線重播。GitHub 代管的執行機現在每週以從原始碼建置的核心重跑實際掃描（[工作流程](../.github/workflows/host-acceptance.yml)）。在 Linux 上，同一案件含兩個自有資產（一個放有測試用秘密、一個乾淨），完成 Gitleaks 掃描、報告、封存與還原，報告顯示一個資產有問題、一個資產乾淨。同一案件接著加入第三個含已知不安全 Python 程式碼的資產並執行實際 Semgrep 掃描，結果只落在該資產。在 Windows 上，從固定封存下載的執行環境可以啟動、完成 Gitleaks 掃描，並保存可一致重播的報告。GitHub 的 macOS 執行機無法啟動受管理執行環境（`vfkit exited unexpectedly`，缺少巢狀虛擬化），因此實體 Mac、其他資產類型與其餘掃描工具仍待驗證。
-- 預設的 AI 助手 skill 仍透過已發布的桌面版運作；由 skill 直接執行掃描目前只限 Gitleaks 預覽版。
-- macOS 的完整掃描執行環境準備仍需實機驗收，Windows 已在 GitHub 代管執行機上通過；公開核心下載、離線報告重播與 runtime 套件驗證已在四種原生 CI 配置通過。
-- 在 Linux x86_64 與 macOS 上，沒有其他執行環境時會從已發布的桌面套件下載掃描執行環境；已在一台 Linux 主機上用它啟動受管理環境並備妥 Gitleaks 映像。Windows x64 現在已固定獨立執行環境封存的下載來源；在 GitHub 的 Windows 執行機上，Windows 封存已啟動受管理環境並完成 Gitleaks 掃描；macOS 下載後的實際啟動仍待實機驗收。macOS 與 Windows 的 CI 現在也會執行程式庫測試，以及使用測試替身的前景掃描與引擎準備測試。實際掃描工具已在 GitHub 的 Windows 執行機上驗證，Mac 上仍未驗證。
+- 真實宿主驗收已在兩個獨立的 Linux 宿主以合成專案完成，皆從空的固定版本 bootstrap 快取完成 Gitleaks 掃描、Cloudflare 原始碼稽核、整合報告、完整封存與離線還原驗證（兩者皆 78 項全數通過）。跨 OS 前景 CLI 測試（`cli_foreground_scan`）亦涵蓋多資產隔離（repo、IaC、已宣告網站與內部端點）至共用報告、封存與離線重播。GitHub 代管的執行機現在每週以從原始碼建置的核心重跑實際掃描（[工作流程](../.github/workflows/host-acceptance.yml)）。在 Linux 上，同一案件含兩個自有資產（一個放有測試用秘密、一個乾淨），完成 Gitleaks 掃描、報告、封存與還原，報告顯示一個資產有問題、一個資產乾淨。同一案件接著加入第三個含已知不安全 Python 程式碼的資產並執行實際 Semgrep 掃描，結果只落在該資產。在 Windows 上，從固定封存下載的執行環境可以啟動、完成 Gitleaks 掃描，並保存可一致重播的報告。GitHub 的 macOS 執行機無法啟動受管理執行環境（`vfkit exited unexpectedly`，缺少巢狀虛擬化），因此 GitHub 的 macOS 執行機無法提供這項宿主檢查。之後一台實體 Apple silicon Mac 已完成實際掃描，見下文。該代管 macOS 路徑上的其他資產類型與其餘掃描工具不在那次檢查範圍內。
+- AI 助手 skill 現在是預設入口，會透過固定來源 bootstrap 直接執行掃描；桌面版是次要入口。
+- 一台實體 Apple silicon Mac 已用自動下載的受管理執行環境完成實際掃描，包含報告重播與封存還原。一次 GitHub 代管的 Windows 執行已用下載的預建核心完成實際掃描，包含報告重播與封存還原。以新釘選的 v0.9.0 預建核心進行的實際掃描，會在這次變更之後檢查。
+- macOS 的完整掃描執行環境準備已在一台實體 Apple silicon Mac 上完成實際掃描；Windows 已在 GitHub 代管執行機上通過；公開核心下載、離線報告重播與 runtime 套件驗證已在四種原生 CI 配置通過。
+- 在 Linux x86_64 與 macOS 上，沒有其他執行環境時會從已發布的桌面套件下載掃描執行環境；已在一台 Linux 主機上用它啟動受管理環境並備妥 Gitleaks 映像。Windows x64 現在已固定獨立執行環境封存的下載來源；在 GitHub 的 Windows 執行機上，Windows 封存已啟動受管理環境並完成 Gitleaks 掃描；macOS 下載後的實際啟動仍待實機驗收。macOS 與 Windows 的 CI 現在也會執行程式庫測試，以及使用測試替身的前景掃描與引擎準備測試。實際掃描工具已在 GitHub 的 Windows 執行機與一台實體 Apple silicon Mac 上驗證。
 - 啟動程式會核對來源快照和快取檔案；下載或寫入快取中斷後可以重試。進度、報告和匯出共用檢查狀態，既有的歷史報告仍可讀取。
 - Linux x64 上，Chromium 首頁載入的 JavaScript 從 1,793,191 降到 1,014,369 位元組，減少 43.4%。解壓 32 MiB 的模擬執行環境檔案從 126.65 降到 76.42 毫秒，程序峰值記憶體從 87,924 降到 69,620 KiB。解壓數據取自記憶體檔案系統，兩版各執行七次取中位數，不含網路和掃描時間。
 
@@ -549,7 +550,9 @@ Linux 通過 2,153 項 Rust 測試：1,611 項核心單元、74 項 CLI 單元�
 
 ## 現況
 
-- [v0.8.1 Windows 取消更可靠，清楚標示預覽功能](release/v0.8.1.md#繁體中文)為目前 Windows、macOS 與 Linux 的桌面正式版。
+- [v0.9.0 skill 工作流程與 Cloudflare 稽核、更安全的 Windows 程序啟動與 NSIS 復原](release/v0.9.0.md#繁體中文)為目前 Windows、macOS 與 Linux 的桌面正式版。
+
+- [v0.8.1 Windows 取消更可靠，清楚標示預覽功能](release/v0.8.1.md#繁體中文)為較早的正式版。
 
 - [v0.8.0 更快啟動與一致的掃描結果](release/v0.8.0.md#繁體中文)為較早的正式版。報告、封存與匯出檔會顯示一致的掃描最終結果。Windows 上的容器執行環境指令逾時或取消時會停止整個程序樹。
 
