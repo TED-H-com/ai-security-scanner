@@ -265,11 +265,11 @@ test("beginner documentation leads with the three scan paths and one report", as
   const chinese = await load("README.zh-TW.md");
   for (const readme of [english, chinese, await load("README.ja.md")]) {
     const skill = readme.search(/assistant skill|AI 助手 skill|アシスタントのスキル/u);
-    const desktop = readme.indexOf("https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.0)");
+    const desktop = readme.indexOf("https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.1)");
     const preview = readme.indexOf("docs/release/skill-v0.8.0-preview.2.md");
     assert.ok(skill >= 0 && desktop > skill && preview > desktop, "Lead with the assistant skill, then the secondary desktop download");
     assert.ok(readme.includes("skills/ai-security-scanner/SKILL.md"));
-    assert.ok(readme.includes("](docs/release/v0.9.0.md"));
+    assert.ok(readme.includes("](docs/release/v0.9.1.md"));
     assert.ok(preview >= 0, "Keep the historical preview record linked");
   }
   const website = await load("docs/index.html");

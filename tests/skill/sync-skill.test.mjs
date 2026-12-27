@@ -75,7 +75,7 @@ test("the skill and both hosts lead with the assistant skill and preserve the pi
     assert.ok(skill.includes(`git clone --no-checkout ${repo}.git scanner-skill`));
     assert.ok(skill.includes("docs/release/skill-v0.8.0-preview.2.md"));
     const checkout = skill.match(/^git checkout --detach ([a-f0-9]{40})\ngit status --porcelain$/mu);
-    assert.equal(checkout?.[1], "8159ab1d29bf51e9a3d5c10194d4560f05cb0f83");
+    assert.equal(checkout?.[1], "aaea61f427e2a94ec07b17f30b3db0e00c070627");
     assert.ok(skill.includes("Stop unless the output of " + String.fromCharCode(96) + "git rev-parse HEAD" + String.fromCharCode(96) + " equals REV, " + String.fromCharCode(96) + checkout[1] + String.fromCharCode(96) + "."));
     assert.match(skill, /^git rev-parse HEAD$/mu);
     assert.ok(skill.indexOf("git rev-parse HEAD") < skill.indexOf(checkout[0]));

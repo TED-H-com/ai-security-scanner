@@ -6,7 +6,7 @@
 
 檢查你的程式碼、網站與公司系統，把需要注意的安全問題整理成一份報告。你會知道哪裡有問題、為什麼重要，以及接下來可以怎麼做。
 
-**第一次掃描請使用 AI 助手 skill。** 在 Claude Code 或 Codex 中，請 `ai-security-scanner` skill 執行掃描。它會透過固定版本的啟動程式，在你的電腦上執行已發布的 v0.9.0 核心，不需要桌面安裝檔。[桌面版 v0.9.0 安裝檔](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.0)仍提供 Windows、macOS 和 Linux 使用，作為次要入口。
+**第一次掃描請使用 AI 助手 skill。** 在 Claude Code 或 Codex 中，請 `ai-security-scanner` skill 執行掃描。它會透過固定版本的啟動程式，在你的電腦上執行已發布的 v0.9.1 核心，不需要桌面安裝檔。[桌面版 v0.9.1 安裝檔](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.1)仍提供 Windows、macOS 和 Linux 使用，作為次要入口。
 
 ## 用 AI 助手 skill 完成第一次掃描
 
@@ -30,15 +30,15 @@ node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMI
 
 4. 親自核准確切範圍，只有你能核准。助手會執行檢查，以桌面版相同的格式儲存報告，並說明哪些項目沒有檢查。
 
-[啟動程式](docs/skill-bootstrap.md)會下載並驗證已發布的 v0.9.0 核心，因此不需要 Rust 或編譯器。加上 `--require-prebuilt` 時，若沒有相符的預建核心，指令會直接停止，不會改在你的電腦上建置。沒有 Docker、Podman 或桌面版執行環境時，它會下載並驗證受管理執行環境套件。你也可以在同一個要求中加入 Cloudflare 原始碼稽核；這需要助手能把工作委派給獨立的子代理。詳見[開始使用](docs/getting-started.zh-TW.md#透過-agent-skill-使用)。
+[啟動程式](docs/skill-bootstrap.md)會下載並驗證已發布的 v0.9.1 核心，因此不需要 Rust 或編譯器。加上 `--require-prebuilt` 時，若沒有相符的預建核心，指令會直接停止，不會改在你的電腦上建置。沒有 Docker、Podman 或桌面版執行環境時，它會下載並驗證受管理執行環境套件。你也可以在同一個要求中加入 Cloudflare 原始碼稽核；這需要助手能把工作委派給獨立的子代理。詳見[開始使用](docs/getting-started.zh-TW.md#透過-agent-skill-使用)。
 
 請使用 [Claude Code 技能](.claude/skills/ai-security-scanner/SKILL.md)或 [Codex 技能](.codex/skills/ai-security-scanner/SKILL.md)。如果助手在另一台機器上，它可以提供操作說明與下載連結，無法直接在你的電腦上執行掃描。
 
 ## 桌面版（次要入口）
 
-如果你偏好桌面視窗，可以使用桌面版 v0.9.0。程式會依選定項目使用合適的安全工具並彙整結果。
+如果你偏好桌面視窗，可以使用桌面版 v0.9.1。程式會依選定項目使用合適的安全工具並彙整結果。
 
-1. [下載 v0.9.0](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.0)，依你的 Windows、macOS 或 Linux 電腦[完成安裝](docs/getting-started.zh-TW.md#安裝)。Windows 安裝檔未簽章，macOS 應用程式未經 Apple 公證，開啟方式見安裝步驟。程式會準備掃描工具，不需要另外安裝 Docker。
+1. [下載 v0.9.1](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.1)，依你的 Windows、macOS 或 Linux 電腦[完成安裝](docs/getting-started.zh-TW.md#安裝)。Windows 安裝檔未簽章，macOS 應用程式未經 Apple 公證，開啟方式見安裝步驟。程式會準備掃描工具，不需要另外安裝 Docker。
 2. 開啟程式，選擇**掃描公司環境**、**檢查網站**或**檢查程式碼或 AI 專案**，加入想檢查的資料夾、網址或內部系統。
 3. 確認畫面列出的目標與檢查內容。確認你有權掃描其中的網站與內部系統，再從應用程式視窗開始掃描。
 4. 掃描結束後，打開**掃描結果**。按**保存或分享報告**，再儲存 **HTML 報告**，就能用瀏覽器閱讀。
@@ -165,9 +165,13 @@ node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMI
 
 </details>
 
+## v0.9.1 更新
+
+損壞的 Windows 安裝可以不必提供發布紀錄，直接用經驗證的 NSIS 安裝檔修復：沒有提供或內嵌紀錄時，桌面版與命令列會以內嵌的更新公鑰，驗證本版確切檔名的 Windows x64 NSIS 安裝檔及其更新簽章。Windows 程序啟動的範圍也如實說明。詳見 [v0.9.1 發布說明](docs/release/v0.9.1.md#繁體中文)。
+
 ## v0.9.0 更新
 
-AI 助手 skill 現在是預設入口。一個請求可以執行既有掃描與有預算限制的 Cloudflare 原始碼稽核，將定稿的稽核結果加入案件，並交付共用的整合報告。在 Windows 上，有時間限制的容器指令會直接在程序工作內建立；受管理執行環境的生命週期指令則先以暫停狀態建立，加入程序工作後再恢復執行。桌面版與命令列可以驗證並復原已發布的 NSIS 安裝。[v0.9.1 準備紀錄](docs/release/v0.9.1.md#繁體中文)說明為下一版準備、尚未發布的 NSIS 復原修正。詳見 [v0.9.0 發布說明](docs/release/v0.9.0.md#繁體中文)與[前一版 v0.8.1 的說明](docs/release/v0.8.1.md#繁體中文)。
+AI 助手 skill 現在是預設入口。一個請求可以執行既有掃描與有預算限制的 Cloudflare 原始碼稽核，將定稿的稽核結果加入案件，並交付共用的整合報告。在 Windows 上，有時間限制的容器指令會直接在程序工作內建立；受管理執行環境的生命週期指令則先以暫停狀態建立，加入程序工作後再恢復執行。桌面版與命令列可以驗證並復原已發布的 NSIS 安裝。詳見 [v0.9.0 發布說明](docs/release/v0.9.0.md#繁體中文)與[前一版 v0.8.1 的說明](docs/release/v0.8.1.md#繁體中文)。
 
 更早版本的變更請見[發布紀錄](docs/release/README.zh-TW.md)。
 

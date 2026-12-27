@@ -2,7 +2,7 @@
 
 [English](getting-started.md) · [文件](README.zh-TW.md)
 
-**第一次掃描請使用 AI 助手 skill**，這是預設入口。在 Codex 或 Claude Code 中，`ai-security-scanner` skill 會在你的電腦上執行已發布的 v0.9.0 核心，不需要桌面安裝檔；見[透過 Agent Skill 使用](#透過-agent-skill-使用)。如果你偏好桌面視窗，Linux、macOS 和 Windows 的桌面版 v0.9.0 仍可作為次要入口。先前的[技能預覽版 2](release/skill-v0.8.0-preview.2.md)仍保留為僅用 Gitleaks 的歷史預覽版。
+**第一次掃描請使用 AI 助手 skill**，這是預設入口。在 Codex 或 Claude Code 中，`ai-security-scanner` skill 會在你的電腦上執行已發布的 v0.9.1 核心，不需要桌面安裝檔；見[透過 Agent Skill 使用](#透過-agent-skill-使用)。如果你偏好桌面視窗，Linux、macOS 和 Windows 的桌面版 v0.9.1 仍可作為次要入口。先前的[技能預覽版 2](release/skill-v0.8.0-preview.2.md)仍保留為僅用 Gitleaks 的歷史預覽版。
 
 ## 從開始新掃描到 HTML 報告
 
@@ -34,21 +34,21 @@ AWS 或 Microsoft 365 的唯讀連線過期時，掃描結果會提供**重新�
 
 ## 安裝
 
-桌面版是次要入口。從[發布頁](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.0)下載適合你電腦的 **v0.9.0 正式版**：
+桌面版是次要入口。從[發布頁](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.1)下載適合你電腦的 **v0.9.1 正式版**：
 
 | 電腦 | 安裝檔 | 第一次開啟前 |
 | --- | --- | --- |
-| macOS（Apple 晶片或 Intel） | [ai-security-scanner_0.9.0_universal.dmg](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/ai-security-scanner_0.9.0_universal.dmg) | 把應用程式拖進**應用程式**資料夾。此版本未經 Apple 公證，開啟前先在「終端機」執行一次 `xattr -dr com.apple.quarantine /Applications/ai-security-scanner.app`。 |
-| Windows x86-64 | [MSI](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/ai-security-scanner_0.9.0_x64_en-US.msi) 或 [NSIS](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/ai-security-scanner_0.9.0_x64-setup.exe) | 兩種安裝檔都未經程式碼簽章。SmartScreen 警告時，選**其他資訊 → 仍要執行**。Windows 要求安裝或更新 Windows Subsystem for Linux（WSL） 時請允許。 |
-| Debian 或 Ubuntu x86-64 | [ai-security-scanner_0.9.0_amd64.deb](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.0/ai-security-scanner_0.9.0_amd64.deb) | 以 `sudo apt install ./ai-security-scanner_0.9.0_amd64.deb` 安裝。 |
+| macOS（Apple 晶片或 Intel） | [ai-security-scanner_0.9.1_universal.dmg](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.1/ai-security-scanner_0.9.1_universal.dmg) | 把應用程式拖進**應用程式**資料夾。此版本未經 Apple 公證，開啟前先在「終端機」執行一次 `xattr -dr com.apple.quarantine /Applications/ai-security-scanner.app`。 |
+| Windows x86-64 | [MSI](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.1/ai-security-scanner_0.9.1_x64_en-US.msi) 或 [NSIS](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.1/ai-security-scanner_0.9.1_x64-setup.exe) | 兩種安裝檔都未經程式碼簽章。SmartScreen 警告時，選**其他資訊 → 仍要執行**。Windows 要求安裝或更新 Windows Subsystem for Linux（WSL） 時請允許。 |
+| Debian 或 Ubuntu x86-64 | [ai-security-scanner_0.9.1_amd64.deb](https://github.com/TED-H-com/ai-security-scanner/releases/download/v0.9.1/ai-security-scanner_0.9.1_amd64.deb) | 以 `sudo apt install ./ai-security-scanner_0.9.1_amd64.deb` 安裝。 |
 
 安裝完成後啟動 **ai-security-scanner**。第一次需要掃描時，應用程式會自行準備掃描環境，不需要另外安裝 Docker。
 
-各平台的驗證範圍見 [v0.9.0 交付紀錄](release/v0.9.0.md#繁體中文)。
+各平台的驗證範圍見 [v0.9.1 交付紀錄](release/v0.9.1.md#繁體中文)。
 
 ## 透過 Agent Skill 使用
 
-AI 助手 skill 是預設入口。它透過固定來源 bootstrap 與已發布的 v0.9.0 核心，在你自己的電腦上執行掃描，不必安裝桌面版。助手會與你確認選定的資產和範圍、執行已核准的檢查、解讀結果，並儲存 HTML 報告。如果你偏好桌面版，同一個 skill 也能安裝上方的正式版、確認電腦是否已準備好，並引導你操作。
+AI 助手 skill 是預設入口。它透過固定來源 bootstrap 與已發布的 v0.9.1 核心，在你自己的電腦上執行掃描，不必安裝桌面版。助手會與你確認選定的資產和範圍、執行已核准的檢查、解讀結果，並儲存 HTML 報告。如果你偏好桌面版，同一個 skill 也能安裝上方的正式版、確認電腦是否已準備好，並引導你操作。
 
 在 **Claude Code** 或 **Codex** 開啟本機的儲存庫，使用其中的 `ai-security-scanner` skill：[Claude Code 指引](../.claude/skills/ai-security-scanner/SKILL.md) · [Codex 指引](../.codex/skills/ai-security-scanner/SKILL.md)。兩份皆由[單一 skill 來源](../skills/ai-security-scanner/SKILL.md)產生。如果助手找不到技能，請直接開啟對應的指引。請保留本機的儲存庫，方便技能讀取產品文件。
 
@@ -106,7 +106,7 @@ npm run tauri dev
 
 應用程式只掃描核准範圍內的唯讀副本（快照），不會改動原始資料夾。
 
-### v0.9.0 的可選檢查
+### v0.9.1 的可選檢查
 
 本版提供以下明確選項：
 

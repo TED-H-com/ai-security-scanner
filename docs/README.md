@@ -2,14 +2,14 @@
 
 [Project website](https://ted-h-com.github.io/ai-security-scanner/) · [繁體中文](README.zh-TW.md)
 
-**Start with the assistant skill, the default entry.** In Codex or Claude Code, the `ai-security-scanner` skill runs the published v0.9.0 core through the pinned bootstrap, without a desktop installer. Desktop v0.9.0 for Linux, macOS and Windows remains available as a secondary entry.
+**Start with the assistant skill, the default entry.** In Codex or Claude Code, the `ai-security-scanner` skill runs the published v0.9.1 core through the pinned bootstrap, without a desktop installer. Desktop v0.9.1 for Linux, macOS and Windows remains available as a secondary entry.
 
 ## Start here
 
 - [Assistant skill](getting-started.md#use-with-an-agent-skill): the default entry. Ask Claude Code or Codex on the same computer to scan, and save the final HTML report.
-- [Getting started](getting-started.md): run the first scan with the skill, or install the v0.9.0 desktop app for Linux, macOS or Windows.
-- [v0.9.0 release notes](release/v0.9.0.md): changes, publication evidence and platform limits.
-- [Download desktop v0.9.0](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.0): the secondary entry, with the Windows, macOS and Linux installers.
+- [Getting started](getting-started.md): run the first scan with the skill, or install the v0.9.1 desktop app for Linux, macOS or Windows.
+- [v0.9.1 release notes](release/v0.9.1.md): changes, publication evidence and platform limits.
+- [Download desktop v0.9.1](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.1): the secondary entry, with the Windows, macOS and Linux installers.
 
 ## Use the product
 
@@ -51,7 +51,7 @@
 
 ## New in development
 
-The v0.9.0 core includes the following capabilities, which the skill entry uses.
+The v0.9.1 core includes the following capabilities, which the skill entry uses.
 
 - [Skill-first execution](skill-bootstrap.md): pinned source bootstrap and preparation of selected scanner engines.
 - [Foreground scans and recovery](foreground-scans.md): run approved checks, read saved status and recover captured results.

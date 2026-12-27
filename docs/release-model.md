@@ -2,25 +2,25 @@
 
 [繁體中文](release-model.zh-TW.md) · [Documentation](README.md)
 
-**Start with the assistant skill**, the default entry. In Codex or Claude Code, the `ai-security-scanner` skill runs the published v0.9.0 core through the pinned bootstrap, without a desktop installer. Desktop v0.9.0, the stable release for Linux, macOS and Windows, remains available as a secondary entry. The earlier [skill preview 2](release/skill-v0.8.0-preview.2.md) stays available as a historical preview.
+**Start with the assistant skill**, the default entry. In Codex or Claude Code, the `ai-security-scanner` skill runs the published v0.9.1 core through the pinned bootstrap, without a desktop installer. Desktop v0.9.1, the stable release for Linux, macOS and Windows, remains available as a secondary entry. The earlier [skill preview 2](release/skill-v0.8.0-preview.2.md) stays available as a historical preview.
 
 ## Available today
 
 | Delivery | Availability | What users get |
 | --- | --- | --- |
-| Assistant skill (default entry) | Repository skill on `main`, pinned to the post-publication commit that pins the v0.9.0 core | Run scans and optional Cloudflare source audits from Codex or Claude Code, deliver the shared report and keep complete archives, without a desktop installer. |
-| Desktop (secondary entry) | [v0.9.0 stable](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.0), GitHub Latest since December 26, 2026 at 06:10 UTC | Windows x64 MSI and NSIS installers, universal macOS DMG and Linux x86_64 `.deb`. |
+| Assistant skill (default entry) | Repository skill on `main`, pinned to the post-publication commit that pins the v0.9.1 core | Run scans and optional Cloudflare source audits from Codex or Claude Code, deliver the shared report and keep complete archives, without a desktop installer. |
+| Desktop (secondary entry) | [v0.9.1 stable](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.1), GitHub Latest since December 27, 2026 at 01:40 UTC | Windows x64 MSI and NSIS installers, universal macOS DMG and Linux x86_64 `.deb`. |
 | Desktop operator route | The same repository skill, [secondary desktop route](https://github.com/TED-H-com/ai-security-scanner/blob/main/.codex/skills/ai-security-scanner/SKILL.md#desktop-route), with a matching Claude Code copy | Helps install and operate the desktop, inspect results and export reports. |
 | Earlier skill preview | [v0.8.0 preview 2](release/skill-v0.8.0-preview.2.md), GitHub prerelease, December 23, 2026 | Run Gitleaks on an approved folder using the pinned v0.8.0 core and export the shared report. Superseded as an entry by the default skill. |
 | Plugin directory listing | Not established by the repository publication | A separate distribution channel; do not describe the repository skill as a listed or reviewed plugin without a listing. |
 
-See the [v0.9.0 delivery record](release/v0.9.0.md) for the exact source, files and verification. Windows installers are not code-signed. The macOS app is not notarized. AppImage and RPM are unavailable. The current and legacy update manifests both point to v0.9.0. Signed update files are available for macOS and Windows NSIS.
+See the [v0.9.1 delivery record](release/v0.9.1.md) for the exact source, files and verification. Windows installers are not code-signed. The macOS app is not notarized. AppImage and RPM are unavailable. The current and legacy update manifests both point to v0.9.1. Signed update files are available for macOS and Windows NSIS.
 
 Preview 2 supersedes [preview 1](release/skill-v0.8.0-preview.1.md), released December 22, 2026 with the v0.7.1 core. Since then, a Windows scan with the downloaded prebuilt core and a real scan on a physical Mac have been verified. The [v0.8.0 delivery record](release/v0.8.0.md) and the [preview 2 record](release/skill-v0.8.0-preview.2.md#verification-scope) keep their original observations.
 
 ## Preview features
 
-Desktop v0.9.0 is the stable desktop release. Preview routes run outside the desktop app and are labeled Preview in CLI help.
+Desktop v0.9.1 is the stable desktop release. Preview routes run outside the desktop app and are labeled Preview in CLI help.
 
 | Preview route | Where it runs | How it stays separate from the desktop |
 | --- | --- | --- |
@@ -66,7 +66,7 @@ Before calling the complete new skill path stable:
    and change notes, then synchronize the canonical skill, both host copies,
    documentation and website before changing the default.
 
-These outcomes guide readiness. There is no target test count. A narrower preview can ship before all platforms are ready. The owner selects the release scope, version and date. **Desktop v0.9.0 is stable, and the assistant skill is the default entry.** Older release tags and updater files retain their original identities.
+These outcomes guide readiness. There is no target test count. A narrower preview can ship before all platforms are ready. The owner selects the release scope, version and date. **Desktop v0.9.1 is stable, and the assistant skill is the default entry.** Older release tags and updater files retain their original identities.
 
 ## Recording the next delivery
 
