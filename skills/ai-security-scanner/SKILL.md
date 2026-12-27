@@ -21,10 +21,10 @@ cd scanner-skill
 git rev-parse HEAD
 ```
 
-Set REV to the full 40-character commit of the post-publication pin named in the [v0.9.1 delivery record](../../docs/release/v0.9.1.md). Stop if the commit is missing or the output of `git rev-parse HEAD` differs from REV. Replace REV in every command with that exact commit. Require a clean status before running product code. Stop on any failed command.
+Set REV to `aaea61f427e2a94ec07b17f30b3db0e00c070627`, the post-publication pin recorded in the [v0.9.1 delivery record](../../docs/release/v0.9.1.md). Stop unless the output of `git rev-parse HEAD` equals REV, `aaea61f427e2a94ec07b17f30b3db0e00c070627`. Replace REV in every command with that exact commit. Require a clean status before running product code. Stop on any failed command.
 
 ```sh
-git checkout --detach REV
+git checkout --detach aaea61f427e2a94ec07b17f30b3db0e00c070627
 git status --porcelain
 ```
 
