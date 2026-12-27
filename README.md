@@ -6,7 +6,7 @@
 
 Find security problems in your code, websites and company systems. Get one report that explains what needs attention, why it matters and what to do next.
 
-**Start with the assistant skill.** In Claude Code or Codex, ask the `ai-security-scanner` skill to scan. It runs the published v0.9.0 core on your computer through a pinned setup script, without a desktop installer. The [desktop v0.9.0 installers](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.0) remain available as a secondary entry for Windows, macOS and Linux.
+**Start with the assistant skill.** In Claude Code or Codex, ask the `ai-security-scanner` skill to scan. It runs the published v0.9.1 core on your computer through a pinned setup script, without a desktop installer. The [desktop v0.9.1 installers](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.1) remain available as a secondary entry for Windows, macOS and Linux.
 
 ## Run your first scan with the assistant skill
 
@@ -30,15 +30,15 @@ node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMI
 
 4. Approve the exact scope yourself. Only you can approve it. The assistant runs the checks, saves the report in the same format the desktop app uses, and tells you what was not tested.
 
-The [bootstrap](docs/skill-bootstrap.md) downloads and verifies the published v0.9.0 core, so Rust and a compiler are not needed. With `--require-prebuilt`, the command stops instead of building the core on your computer when no matching prebuilt core is available. When no Docker, Podman or desktop runtime is available, it downloads and verifies the managed runtime bundle. You can also ask for a Cloudflare source audit in the same request; it needs an assistant that can delegate to independent sub-agents. See [getting started](docs/getting-started.md#use-with-an-agent-skill).
+The [bootstrap](docs/skill-bootstrap.md) downloads and verifies the published v0.9.1 core, so Rust and a compiler are not needed. With `--require-prebuilt`, the command stops instead of building the core on your computer when no matching prebuilt core is available. When no Docker, Podman or desktop runtime is available, it downloads and verifies the managed runtime bundle. You can also ask for a Cloudflare source audit in the same request; it needs an assistant that can delegate to independent sub-agents. See [getting started](docs/getting-started.md#use-with-an-agent-skill).
 
 Use the [Claude Code skill](.claude/skills/ai-security-scanner/SKILL.md) or the [Codex skill](.codex/skills/ai-security-scanner/SKILL.md). An assistant running elsewhere can provide instructions and download links. It cannot run the scan on your computer.
 
 ## Desktop app (secondary entry)
 
-If you prefer a desktop window, use desktop v0.9.0. The app selects suitable security tools and combines their results.
+If you prefer a desktop window, use desktop v0.9.1. The app selects suitable security tools and combines their results.
 
-1. [Download v0.9.0](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.0) for Windows, macOS or Linux and [follow the install steps](docs/getting-started.md#install). The Windows installer is unsigned and the macOS app is not notarized; the install steps show how to open them. The app prepares its scanning tools; you do not need to install Docker.
+1. [Download v0.9.1](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.1) for Windows, macOS or Linux and [follow the install steps](docs/getting-started.md#install). The Windows installer is unsigned and the macOS app is not notarized; the install steps show how to open them. The app prepares its scanning tools; you do not need to install Docker.
 2. Open the app and choose **Scan my environment**, **Check a website**, or **Check code or an AI project**. Add the folders, URLs or internal systems you want to check.
 3. Review the listed targets and checks. Confirm that you may scan any network targets, then start the scan in the app window.
 4. When the scan ends, open **Results**. Choose **Save or share report**, then **Save HTML report** to save a report you can open in a browser.
@@ -165,9 +165,13 @@ Tools still under evaluation are tracked separately and are not available for sc
 
 </details>
 
+## What's new in v0.9.1
+
+A damaged Windows installation can be repaired from the verified NSIS installer without supplying a publication record: when no record is supplied or embedded, the desktop and the command line verify this version's exact Windows x64 NSIS installer file name and its updater signature with the embedded updater public key. The Windows process-start scope is stated exactly. See the [v0.9.1 release notes](docs/release/v0.9.1.md).
+
 ## What's new in v0.9.0
 
-The assistant skill is now the default entry. One request can run the existing scans and a budgeted Cloudflare source audit, add the sealed audit to the case and deliver the shared combined report. On Windows, bounded container commands are created inside their process job, while managed runtime lifecycle commands are created suspended and attached to the job before they resume. The desktop and command line can verify and restore the published NSIS installation. The [v0.9.1 preparation record](docs/release/v0.9.1.md) describes the NSIS recovery fix prepared for the next release, which is not yet published. See the [v0.9.0 release notes](docs/release/v0.9.0.md) and the [v0.8.1 notes](docs/release/v0.8.1.md).
+The assistant skill is now the default entry. One request can run the existing scans and a budgeted Cloudflare source audit, add the sealed audit to the case and deliver the shared combined report. On Windows, bounded container commands are created inside their process job, while managed runtime lifecycle commands are created suspended and attached to the job before they resume. The desktop and command line can verify and restore the published NSIS installation. See the [v0.9.0 release notes](docs/release/v0.9.0.md) and the [v0.8.1 notes](docs/release/v0.8.1.md).
 
 Changes in earlier versions are in the [release records](docs/release/README.md).
 

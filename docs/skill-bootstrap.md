@@ -1,6 +1,6 @@
 # Pinned source bootstrap
 
-Start with the **assistant skill**, the default entry. It lets Codex or Claude Code run the published v0.9.0 core through this bootstrap, without a desktop installer. The desktop app remains a secondary entry, and the earlier [skill preview 2](release/skill-v0.8.0-preview.2.md) stays available as a historical preview.
+Start with the **assistant skill**, the default entry. It lets Codex or Claude Code run the published v0.9.1 core through this bootstrap, without a desktop installer. The desktop app remains a secondary entry, and the earlier [skill preview 2](release/skill-v0.8.0-preview.2.md) stays available as a historical preview.
 
 For the skill, pass `--require-prebuilt` to `doctor`, `prepare` and `run`. This requires a clean checkout and release profile. It excludes `--allow-dirty` and `--build-from-source`. Doctor skips compiler checks. On an offline cache miss, prepare once online with the same pin. A local build cannot satisfy this option.
 
@@ -25,7 +25,7 @@ audit or import findings into a case.
 
 ## Delivery status
 
-The skill uses the [prebuilt v0.9.0 core](#prebuilt-core-from-a-pinned-release). The remaining examples describe development use. See [delivery status](release-model.md) for the differences. Keep `--allow-dirty` for explicitly selected development work. A dirty checkout receipt records actual input hashes but cannot identify a retrievable release revision.
+The skill uses the [prebuilt v0.9.1 core](#prebuilt-core-from-a-pinned-release). The remaining examples describe development use. See [delivery status](release-model.md) for the differences. Keep `--allow-dirty` for explicitly selected development work. A dirty checkout receipt records actual input hashes but cannot identify a retrievable release revision.
 
 ## Check and prepare
 
@@ -88,7 +88,7 @@ explicit development mode to test its source.
 `prepare` can use the CLI executable of a published release as the core, so a
 computer without Rust or a C compiler can prepare the core. See
 [`scripts/skill/prebuilt-cores.mjs`](../scripts/skill/prebuilt-cores.mjs) for
-the v0.9.0 CLI pins for Linux x86_64, macOS (Intel and Apple silicon) and
+the v0.9.1 CLI pins for Linux x86_64, macOS (Intel and Apple silicon) and
 Windows x64. The Linux binary requires glibc 2.39 or newer. Only development
 checkouts can use `--build-from-source` if the binary cannot run.
 

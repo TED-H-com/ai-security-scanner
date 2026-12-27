@@ -2,14 +2,14 @@
 
 [專案網站](https://ted-h-com.github.io/ai-security-scanner/?lang=zh-TW) · [English](README.md)
 
-**第一次掃描請使用 AI 助手 skill，這是預設入口。** 在 Codex 或 Claude Code 中，`ai-security-scanner` skill 會透過固定來源 bootstrap 執行已發布的 v0.9.0 核心，不需要桌面安裝檔。Linux、macOS 與 Windows 的桌面版 v0.9.0 仍可作為次要入口。
+**第一次掃描請使用 AI 助手 skill，這是預設入口。** 在 Codex 或 Claude Code 中，`ai-security-scanner` skill 會透過固定來源 bootstrap 執行已發布的 v0.9.1 核心，不需要桌面安裝檔。Linux、macOS 與 Windows 的桌面版 v0.9.1 仍可作為次要入口。
 
 ## 從這裡開始
 
 - [AI 助手 skill](getting-started.zh-TW.md#透過-agent-skill-使用)：預設入口。請同一台電腦上的 Claude Code 或 Codex 執行掃描，並保存最終 HTML 報告。
-- [開始使用](getting-started.zh-TW.md)：用 skill 完成第一次掃描，或安裝 Linux、macOS 或 Windows 的 v0.9.0 桌面版。
-- [v0.9.0 發布說明](release/v0.9.0.md#繁體中文)：更新內容、發布證據與平台限制。
-- [下載 v0.9.0 桌面版](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.0)：次要入口，提供 Windows、macOS 與 Linux 安裝檔。
+- [開始使用](getting-started.zh-TW.md)：用 skill 完成第一次掃描，或安裝 Linux、macOS 或 Windows 的 v0.9.1 桌面版。
+- [v0.9.1 發布說明](release/v0.9.1.md#繁體中文)：更新內容、發布證據與平台限制。
+- [下載 v0.9.1 桌面版](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.1)：次要入口，提供 Windows、macOS 與 Linux 安裝檔。
 
 ## 使用產品
 
@@ -51,7 +51,7 @@
 
 ## 開發中的新功能
 
-以下功能已包含於 v0.9.0 核心，skill 入口會使用這些功能。
+以下功能已包含於 v0.9.1 核心，skill 入口會使用這些功能。
 
 - [Skill 優先的執行方式](skill-bootstrap.md)：固定來源 bootstrap 與所選掃描引擎的準備。
 - [前景掃描與復原](foreground-scans.md)：執行已核准的檢查、讀取保存狀態並復原已擷取的結果。

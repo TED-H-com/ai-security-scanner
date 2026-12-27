@@ -2,7 +2,7 @@
 
 [繁體中文](README.zh-TW.md) · [Documentation](../README.md)
 
-The current stable desktop release is [v0.9.0](v0.9.0.md), published on December 26, 2026 for Windows, macOS and Linux. The default entry for beginners is the assistant skill, which runs the published v0.9.0 core through the pinned bootstrap; the desktop installers are a secondary entry. The earlier assistant preview, [skill preview 2](skill-v0.8.0-preview.2.md) (Gitleaks on an approved local folder from Codex or Claude Code on Linux x86_64 and Windows x64, using the published v0.8.0 core), remains a historical preview. [Preview 1](skill-v0.8.0-preview.1.md) is superseded. See [publication and release definitions](../release-model.md).
+The current stable desktop release is [v0.9.1](v0.9.1.md), published on December 27, 2026 for Windows, macOS and Linux. The default entry for beginners is the assistant skill, which runs the published v0.9.1 core through the pinned bootstrap; the desktop installers are a secondary entry. The earlier assistant preview, [skill preview 2](skill-v0.8.0-preview.2.md) (Gitleaks on an approved local folder from Codex or Claude Code on Linux x86_64 and Windows x64, using the published v0.8.0 core), remains a historical preview. [Preview 1](skill-v0.8.0-preview.1.md) is superseded. See [publication and release definitions](../release-model.md).
 
 This directory contains historical release records, exact delivery observations, artifact references, and schemas. It is not the product roadmap. These records do not imply that newer source changes have shipped.
 
@@ -10,8 +10,8 @@ The product owner controls version numbers, release timing, channels, supported 
 
 ## Version records
 
-- [v0.9.1 out-of-the-box NSIS recovery and an accurate Windows process-start scope](v0.9.1.md): preparation record, not yet published
-- [v0.9.0 skill workflow with Cloudflare audits, safer Windows process start and NSIS recovery](v0.9.0.md): current stable desktop release, December 26, 2026 ([publication receipt](v0.9.0-publication.json))
+- [v0.9.1 out-of-the-box NSIS recovery and an accurate Windows process-start scope](v0.9.1.md): current stable desktop release, December 27, 2026 ([publication receipt](v0.9.1-publication.json))
+- [v0.9.0 skill workflow with Cloudflare audits, safer Windows process start and NSIS recovery](v0.9.0.md): previous stable desktop release, December 26, 2026 ([publication receipt](v0.9.0-publication.json))
 - [v0.8.1 more reliable cancel on Windows and clear Preview labels](v0.8.1.md): December 24, 2026 ([publication receipt](v0.8.1-publication.json))
 - [v0.8.0 faster start, one final outcome per scan and safer Windows process handling](v0.8.0.md): December 23, 2026 ([publication receipt](v0.8.0-publication.json))
 - [Skill preview 2 (skill-v0.8.0-preview.2)](skill-v0.8.0-preview.2.md): earlier assistant preview, December 23, 2026; Gitleaks on an approved local folder on Linux x86_64 and Windows x64 with the pinned v0.8.0 core

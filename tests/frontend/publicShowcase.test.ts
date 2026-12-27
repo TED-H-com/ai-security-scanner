@@ -157,9 +157,9 @@ test('assistant skill, secondary desktop, earlier preview and current samples sh
       assert.match(start.querySelector('.lang-' + locale)!.textContent!, /assistant skill|AI 助手 skill|アシスタントのスキル/u);
     }
   }
-  assert.ok(desktop.href.endsWith('/releases/tag/v0.9.0'));
+  assert.ok(desktop.href.endsWith('/releases/tag/v0.9.1'));
   for (const locale of ['en', 'zh', 'ja']) {
-    assert.ok(desktop.querySelector('.lang-' + locale)!.textContent.includes('v0.9.0'));
+    assert.ok(desktop.querySelector('.lang-' + locale)!.textContent.includes('v0.9.1'));
   }
   assert.ok(preview.href.endsWith('/releases/tag/skill-v0.8.0-preview.2'));
   for (const locale of ['en', 'zh', 'ja']) {

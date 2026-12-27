@@ -8,9 +8,9 @@ The product owner selects the version, channel, source commit, installers and pu
 
 ## Current release
 
-[v0.9.0](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.0) is the current **stable/latest** desktop release for **Linux, macOS and Windows**. It adds the skill workflow with Cloudflare source audits, and Windows NSIS recovery. See the [delivery record](release/v0.9.0.md) for the exact source, files and verification.
+[v0.9.1](https://github.com/TED-H-com/ai-security-scanner/releases/tag/v0.9.1) is the current **stable/latest** desktop release for **Linux, macOS and Windows**. It adds the skill workflow with Cloudflare source audits, and Windows NSIS recovery. See the [delivery record](release/v0.9.1.md) for the exact source, files and verification.
 
-Start beginners with the assistant skill; the desktop installers are a secondary entry. Windows x64 MSI and NSIS installers are not code-signed. The universal macOS DMG contains an app that is not notarized. Linux x86_64 offers a `.deb` only. There is no AppImage or RPM. The current and legacy update manifests both point to v0.9.0. Signed update files are available for macOS and Windows NSIS. The MSI and `.deb` have no updater payload.
+Start beginners with the assistant skill; the desktop installers are a secondary entry. Windows x64 MSI and NSIS installers are not code-signed. The universal macOS DMG contains an app that is not notarized. Linux x86_64 offers a `.deb` only. There is no AppImage or RPM. The current and legacy update manifests both point to v0.9.1. Signed update files are available for macOS and Windows NSIS. The MSI and `.deb` have no updater payload.
 
 Installer checks did not cover a human beginner’s first run or the separate Windows lifecycle and data preservation tests. The hosted Mac could not run the managed runtime. A real scan on a physical Mac has since been verified.
 

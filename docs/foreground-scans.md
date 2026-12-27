@@ -1,6 +1,6 @@
 # Foreground scans
 
-Start with the assistant skill for your first scan. It uses the [pinned bootstrap](skill-bootstrap.md) with `--require-prebuilt` and the published v0.9.0 core to run the foreground scans described here. The desktop app remains a secondary entry. The earlier [Gitleaks preview 2](release/skill-v0.8.0-preview.2.md) stays available as a historical preview.
+Start with the assistant skill for your first scan. It uses the [pinned bootstrap](skill-bootstrap.md) with `--require-prebuilt` and the published v0.9.1 core to run the foreground scans described here. The desktop app remains a secondary entry. The earlier [Gitleaks preview 2](release/skill-v0.8.0-preview.2.md) stays available as a historical preview.
 
 The command-line tool (CLI) runs scans in the foreground. Foreground scans run outside the desktop app; see [Preview features](release-model.md#preview-features). Keep the command open until it returns. The CLI uses the same coordinator and scanner adapters as the desktop. The bootstrap is a setup script. It can download the verified core or build it for development. When preparing selected scanner images, it can reuse a compatible runtime or automatically download a verified runtime bundle.
 
