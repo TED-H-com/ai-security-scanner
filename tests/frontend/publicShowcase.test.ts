@@ -195,6 +195,12 @@ test('every current README and guide leads to the same sample edition as the web
     }
   }
   const samples = await page('sample-reports.html');
+  const guide = await page('scanner-guide.html');
+  for (const { window } of [guide, samples]) {
+    const examples = window.document.querySelector<HTMLAnchorElement>('.site-footer a[href*="/docs/samples/"]');
+    assert.ok(examples?.href.endsWith('/docs/' + folder.slice(0, -1)));
+  }
+  guide.window.close();
   const downloads = samples.window.document.querySelectorAll<HTMLAnchorElement>('.showcase-intro a[download][href$=".html"]');
   const paths = new Set([...downloads].map(link => new URL(link.href).pathname));
   assert.deepEqual(paths, new Set(['redacted', 'full'].flatMap(mode =>

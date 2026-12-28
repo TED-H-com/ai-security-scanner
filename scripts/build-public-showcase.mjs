@@ -51,7 +51,7 @@ const marked = (id, html) => `<!-- public-sample:${id}:start -->${html}<!-- publ
 export function stripSampleAdditions(html) {
   return html.replace(/<!-- public-sample:(style|banner|sources):start -->[\s\S]*?<!-- public-sample:\1:end -->/g, '');
 }
-function shell(page, title, description, content, footer = { label: 'v0.4.0 · 2026-10-04', path: 'docs/samples/v0.4.0' }) {
+function shell(page, title, description, content, footer = { label: 'v0.4.0 · 2026-10-04', path: 'docs/samples/v' + SNAPSHOTS.at(-1).version }) {
   return addJapanese(`<!doctype html>
 <html lang="en" data-lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
