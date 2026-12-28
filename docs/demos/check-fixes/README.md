@@ -2,7 +2,7 @@
 
 [繁體中文](README.zh-TW.md) · [View on the website](https://ted-h-com.github.io/ai-security-scanner/check-fixes-demo.html)
 
-A small demo project was scanned, fixed and checked again with the desktop app. Unlike the [v0.4.0 sample reports](../../samples/v0.4.0/README.md), these are real scans: the eight tools ran on the folder in the app's local scanning runtime.
+Eight tools checked a small demo project before and after fixes in the desktop app. These reports record the two actual runs. For a fictional case using all 25 tools, see the [v0.9.1 sample reports](../../samples/v0.9.1/README.md).
 
 | Scan | Problems | English | 繁體中文 |
 | --- | --- | --- | --- |

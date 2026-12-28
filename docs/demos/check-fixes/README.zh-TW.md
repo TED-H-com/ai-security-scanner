@@ -2,7 +2,7 @@
 
 [English](README.md) · [在網站閱讀](https://ted-h-com.github.io/ai-security-scanner/check-fixes-demo.html?lang=zh-TW)
 
-我們用桌面程式掃描一個小型示範專案，修正後再檢查一次。和 [v0.4.0 範例報告](../../samples/v0.4.0/README.zh-TW.md) 不同，這兩次都是真實掃描：八個工具在程式的本機掃描環境中實際檢查了這個資料夾。
+我們用桌面程式的八個工具，在修正前後各掃描一次小型示範專案。這兩份報告記錄實際掃描結果。想看 25 個工具的模擬資料如何整合，請看 [v0.9.1 範例報告](../../samples/v0.9.1/README.zh-TW.md)。
 
 | 掃描 | 問題數 | 繁體中文 | English |
 | --- | --- | --- | --- |

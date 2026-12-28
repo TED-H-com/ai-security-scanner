@@ -2,7 +2,7 @@
 
 產品 v0.4.0 · 發布及檢視日期 2026-10-04。
 
-[互動網站](https://ted-h-com.github.io/ai-security-scanner/scanner-guide.html?lang=zh-TW) · [範例報告](samples/v0.4.0/README.zh-TW.md)
+[互動網站](https://ted-h-com.github.io/ai-security-scanner/scanner-guide.html?lang=zh-TW) · [範例報告](samples/v0.9.1/README.zh-TW.md)
 
 SWOT 為專案團隊評估。啟用功能描述本產品設定，不代表完整上游平台。來源日期為提交日期，不是發布日。機會描述可能用途，不是承諾功能。
 

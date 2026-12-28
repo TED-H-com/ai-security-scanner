@@ -1,0 +1,4 @@
+6479061a72f855d0a5fea0c8ba3d407297f87944f2ce928adb1cfd67278dfdd9  sample-report-redacted-en.html
+0635f3e66771a80555c254b173afa6c047d8fb761f2e4931cc4814868706d77f  sample-report-redacted-zh-TW.html
+54fb0406c8c7d5aa57bb38a323542c7bd0ed1c2c1554d7fd78c6df17a735cba0  sample-report-full-en.html
+18a8720e36e11a5d06710b57e549fe8dc1197e8968b8f1e75d2f97fe4acbfb92  sample-report-full-zh-TW.html

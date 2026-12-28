@@ -1,6 +1,6 @@
 # ai-security-scanner
 
-[專案網站](https://ted-h-com.github.io/ai-security-scanner/?lang=zh-TW) · [English](README.md) · [使用說明](docs/README.zh-TW.md) · [下載](https://github.com/TED-H-com/ai-security-scanner/releases) · [日本語](README.ja.md)
+[專案網站](https://ted-h-com.github.io/ai-security-scanner/?lang=zh-TW) · [範例報告](https://ted-h-com.github.io/ai-security-scanner/sample-reports.html?lang=zh-TW) · [English](README.md) · [使用說明](docs/README.zh-TW.md) · [下載](https://github.com/TED-H-com/ai-security-scanner/releases) · [日本語](README.ja.md)
 
 *本機優先的整合式資安評估工作台：選好要檢查的資產，就能拿到一份可追溯、能直接交付並照著處理的報告，不必自己管理整套掃描工具。*
 
@@ -69,9 +69,9 @@ node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMI
 
 ### 先看看報告長什麼樣
 
-[打開範例報告](https://ted-h-com.github.io/ai-security-scanner/samples/v0.8.1/sample-report-redacted-zh-TW.html)，或[選擇其他語言或揭露程度](https://ted-h-com.github.io/ai-security-scanner/sample-reports.html?lang=zh-TW)。
+[打開範例報告](https://ted-h-com.github.io/ai-security-scanner/samples/v0.9.1/sample-report-redacted-zh-TW.html)，或[選擇其他語言或揭露程度](https://ted-h-com.github.io/ai-security-scanner/sample-reports.html?lang=zh-TW)。
 
-範例使用模擬資料，包含 25 個工具的 62 筆發現與 42 筆盤點紀錄。它用來展示報告，不代表任何真實公司的安全狀況。盤點紀錄會另外列出，不算成安全問題。[範例製作方式](docs/samples/v0.8.1/README.zh-TW.md)。
+這份 v0.9.1 範例使用模擬資料。報告把 25 個工具的 62 筆原始發現整理成 54 個問題，另列 42 筆盤點紀錄。[範例製作方式](docs/samples/v0.9.1/README.zh-TW.md)。
 
 想看真實掃描，請看[修正專案後再檢查一次](https://ted-h-com.github.io/ai-security-scanner/check-fixes-demo.html?lang=zh-TW)：修正前 13 個問題、修正後 8 個，以及兩次之間的變化。
 
@@ -167,11 +167,11 @@ node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMI
 
 ## v0.9.1 更新
 
-損壞的 Windows 安裝可以不必提供發布紀錄，直接用經驗證的 NSIS 安裝檔修復：沒有提供或內嵌紀錄時，桌面版與命令列會以內嵌的更新公鑰，驗證本版確切檔名的 Windows x64 NSIS 安裝檔及其更新簽章。Windows 程序啟動的範圍也如實說明。詳見 [v0.9.1 發布說明](docs/release/v0.9.1.md#繁體中文)。
+Windows 安裝損壞時，可用經驗證的 NSIS 安裝檔修復。即使未提供或內嵌發布紀錄，[復原指令](docs/releasing.zh-TW.md#驗證-windows-nsis-復原來源)也會核對本版 Windows x64 NSIS 安裝檔的完整檔名，再用內嵌公鑰驗證更新簽章。Windows 程序啟動的範圍也如實說明。詳見 [v0.9.1 發布說明](docs/release/v0.9.1.md#繁體中文)。
 
 ## v0.9.0 更新
 
-AI 助手 skill 現在是預設入口。一個請求可以執行既有掃描與有預算限制的 Cloudflare 原始碼稽核，將定稿的稽核結果加入案件，並交付共用的整合報告。在 Windows 上，有時間限制的容器指令會直接在程序工作內建立；受管理執行環境的生命週期指令則先以暫停狀態建立，加入程序工作後再恢復執行。桌面版與命令列可以驗證並復原已發布的 NSIS 安裝。詳見 [v0.9.0 發布說明](docs/release/v0.9.0.md#繁體中文)與[前一版 v0.8.1 的說明](docs/release/v0.8.1.md#繁體中文)。
+AI 助手 skill 現在是預設入口。一個請求可以執行既有掃描與有預算限制的 Cloudflare 原始碼稽核，將定稿的稽核結果加入案件，並交付共用的整合報告。在 Windows 上，有時間限制的容器指令會直接在程序工作內建立；受管理執行環境的生命週期指令則先以暫停狀態建立，加入程序工作後再恢復執行。NSIS 復原指令可以驗證已發布的安裝檔並修復安裝。詳見 [v0.9.0 發布說明](docs/release/v0.9.0.md#繁體中文)與[前一版 v0.8.1 的說明](docs/release/v0.8.1.md#繁體中文)。
 
 更早版本的變更請見[發布紀錄](docs/release/README.zh-TW.md)。
 
@@ -202,7 +202,7 @@ npm run tauri dev
 
 `npm run upstream:refresh -- --engine <id>` 會產生離線的 adapter 更新提案套件，再用 `npm run upstream:propose -- --bundle <path>` 重新驗證。預設走確定性的 `mechanical` 路徑；若要使用 AI，需明確指定 `--provider cli --ai-cli <executable>`。`--open-pr` 或 `--no-open-pr` 記錄變更是否應送回本儲存庫。這些指令只會印出供人執行的命令，本身不會執行。完整流程見[引擎維護](docs/engine-maintenance.md)。
 
-v0.9.0 核心包含 skill 主入口：固定來源 bootstrap、前景掃描與復原、Cloudflare 原始碼稽核、報告保存與完整案件封存。詳見[啟動程式說明](docs/skill-bootstrap.md)與[開發狀態](docs/development-status.zh-TW.md)。[代管主機驗收](.github/workflows/host-acceptance.yml)每週在 Linux 與 Windows 實際掃描。
+v0.9.1 核心包含 skill 主入口：固定來源 bootstrap、前景掃描與復原、Cloudflare 原始碼稽核、報告保存與完整案件封存。詳見[啟動程式說明](docs/skill-bootstrap.md)與[開發狀態](docs/development-status.zh-TW.md)。[代管主機驗收](.github/workflows/host-acceptance.yml)每週在 Linux 與 Windows 實際掃描。
 
 若要從開發分支建置核心，請依[建置需求](docs/skill-bootstrap.md#check-and-prepare)準備環境，使用獨立的私有快取，將 `DEV_REV` 換成已核對的完整提交雜湊。準備任何引擎前，請先離線核對核心身分。
 

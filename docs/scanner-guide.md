@@ -2,7 +2,7 @@
 
 Product v0.4.0 · released and reviewed 2026-10-04.
 
-[Interactive website](https://ted-h-com.github.io/ai-security-scanner/scanner-guide.html) · [Sample reports](samples/v0.4.0/README.md)
+[Interactive website](https://ted-h-com.github.io/ai-security-scanner/scanner-guide.html) · [Sample reports](samples/v0.9.1/README.md)
 
 SWOT is the project team’s assessment. Enabled features describe this product profile, not the whole upstream platform. Source dates are commit dates, not release dates. Opportunities are possible uses, not promised functionality.
 

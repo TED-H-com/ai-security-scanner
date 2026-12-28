@@ -1,6 +1,6 @@
 # ai-security-scanner
 
-[プロジェクトサイト](https://ted-h-com.github.io/ai-security-scanner/?lang=ja) · [English](README.md) · [繁體中文](README.zh-TW.md) · [ドキュメント（英語）](docs/README.md) · [ダウンロード](https://github.com/TED-H-com/ai-security-scanner/releases)
+[プロジェクトサイト](https://ted-h-com.github.io/ai-security-scanner/?lang=ja) · [サンプルレポート](https://ted-h-com.github.io/ai-security-scanner/sample-reports.html?lang=ja) · [English](README.md) · [繁體中文](README.zh-TW.md) · [ドキュメント（英語）](docs/README.md) · [ダウンロード](https://github.com/TED-H-com/ai-security-scanner/releases)
 
 *ローカルで動くセキュリティ評価アプリ。チェックするものを選ぶと、根拠をたどれる 1 つのレポートにまとめ、次の対応や引き継ぎを助けます。ツール群を自分で管理する必要はありません。*
 
@@ -69,9 +69,9 @@ node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMI
 
 ### サンプルを見る
 
-[英語のサンプルレポートを開く](https://ted-h-com.github.io/ai-security-scanner/samples/v0.8.1/sample-report-redacted-en.html)、または[言語と開示範囲を選ぶ](https://ted-h-com.github.io/ai-security-scanner/sample-reports.html?lang=ja)。
+[英語のサンプルレポートを開く](https://ted-h-com.github.io/ai-security-scanner/samples/v0.9.1/sample-report-redacted-en.html)、または[言語と開示範囲を選ぶ](https://ted-h-com.github.io/ai-security-scanner/sample-reports.html?lang=ja)。
 
-25 個のツールの模擬データで、62 件の検出結果と 42 件の資産情報を紹介しています。実在する企業の安全性ではなくレポートの形式を示す例です。資産情報はセキュリティ問題とは分けて表示します。[サンプルの作成方法（英語）](docs/samples/v0.8.1/README.md)。
+v0.9.1 のサンプルは架空のデータを使っています。25 個のツールから得た 62 件の検出結果を 54 件の問題にまとめ、42 件の資産情報は別に表示します。[サンプルの作成方法（英語）](docs/samples/v0.9.1/README.md)。
 
 実際のスキャンについては、[プロジェクトを修正して再確認した例](https://ted-h-com.github.io/ai-security-scanner/check-fixes-demo.html?lang=ja)をご覧ください。修正前 13 件、修正後 8 件の問題と、その変化を確認できます。
 
@@ -167,11 +167,11 @@ node scripts/skill/bootstrap.mjs doctor --require-prebuilt --revision FULL_COMMI
 
 ## v0.9.1 の更新
 
-破損した Windows のインストールを、公開記録を用意しなくても検証済みの NSIS インストーラーから修復できます。記録が提供も組み込みもされていない場合、デスクトップとコマンドラインは、埋め込まれた更新用公開鍵でこのバージョンの正確なファイル名の Windows x64 NSIS インストーラーとその更新署名を検証します。Windows のプロセス起動の範囲も正確に記載しています。詳しくは[v0.9.1 のリリースノート（英語）](docs/release/v0.9.1.md)をご覧ください。
+破損した Windows のインストールを、公開記録を用意しなくても検証済みの NSIS インストーラーから修復できます。記録が提供も組み込みもされていない場合、[復旧コマンド](docs/releasing.md#check-a-windows-nsis-recovery-source)は、埋め込まれた更新用公開鍵でこのバージョンの正確なファイル名の Windows x64 NSIS インストーラーとその更新署名を検証します。Windows のプロセス起動の範囲も正確に記載しています。詳しくは[v0.9.1 のリリースノート（英語）](docs/release/v0.9.1.md)をご覧ください。
 
 ## v0.9.0 の更新
 
-アシスタントのスキルが既定の入口になりました。1 回の依頼で、既存のスキャンと予算付きの Cloudflare ソース監査を実行し、確定した監査をケースに追加して、共通の統合レポートを受け取れます。Windows では、時間制限のあるコンテナコマンドはプロセスジョブの中で作成され、管理ランタイムのライフサイクルコマンドは一時停止状態で作成されてジョブに割り当てられた後に再開されます。デスクトップとコマンドラインから公開済みの NSIS インストールを検証して復元できます。[v0.9.0 のリリースノート（英語）](docs/release/v0.9.0.md)と[v0.8.1 のリリースノート（英語）](docs/release/v0.8.1.md)をご覧ください。
+アシスタントのスキルが既定の入口になりました。1 回の依頼で、既存のスキャンと予算付きの Cloudflare ソース監査を実行し、確定した監査をケースに追加して、共通の統合レポートを受け取れます。Windows では、時間制限のあるコンテナコマンドはプロセスジョブの中で作成され、管理ランタイムのライフサイクルコマンドは一時停止状態で作成されてジョブに割り当てられた後に再開されます。NSIS 復旧コマンドで公開済みのインストーラーを検証し、インストールを修復できます。[v0.9.0 のリリースノート（英語）](docs/release/v0.9.0.md)と[v0.8.1 のリリースノート（英語）](docs/release/v0.8.1.md)をご覧ください。
 
 以前のバージョンの変更点は[リリース記録（英語）](docs/release/README.md)をご覧ください。
 
@@ -202,7 +202,7 @@ npm run tauri dev
 
 `npm run upstream:refresh -- --engine <id>` は、オフラインのアダプター更新提案を作成します。`npm run upstream:propose -- --bundle <path>` で再検証できます。既定は決定的な `mechanical` 方式で、AI を使う場合は `--provider cli --ai-cli <executable>` を明示します。`--open-pr`・`--no-open-pr` はリポジトリに変更を提案するかを記録します。これらは手動実行用のコマンドを表示するだけで、実行しません。[エンジンの保守（英語）](docs/engine-maintenance.md)に手順があります。
 
-v0.9.0 のコアには、スキル主体の入口（固定ソースの bootstrap、フォアグラウンドスキャンと復旧、Cloudflare ソース監査、レポート保存、完全な非公開案件アーカイブ）が含まれています。[ブートストラップ（英語）](docs/skill-bootstrap.md)と[開発状況（英語）](docs/development-status.md)をご覧ください。[ホスト環境の検証](.github/workflows/host-acceptance.yml)では毎週 Linux と Windows で実際にスキャンしています。
+v0.9.1 のコアには、スキル主体の入口（固定ソースの bootstrap、フォアグラウンドスキャンと復旧、Cloudflare ソース監査、レポート保存、完全な非公開案件アーカイブ）が含まれています。[ブートストラップ（英語）](docs/skill-bootstrap.md)と[開発状況（英語）](docs/development-status.md)をご覧ください。[ホスト環境の検証](.github/workflows/host-acceptance.yml)では毎週 Linux と Windows で実際にスキャンしています。
 
 開発版からコアをビルドする場合は、[ビルド要件（英語）](docs/skill-bootstrap.md#check-and-prepare)を満たす環境と専用の非公開キャッシュを用意し、確認済みの完全なコミット ID を `DEV_REV` に指定します。エンジンを準備する前に、オフラインでコアの識別情報を確認してください。
 
