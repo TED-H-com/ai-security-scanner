@@ -164,9 +164,9 @@ test('assistant skill, secondary desktop, earlier preview and current samples sh
   assert.ok(preview.href.endsWith('/releases/tag/skill-v0.8.0-preview.2'));
   for (const locale of ['en', 'zh', 'ja']) {
     assert.match(doc.querySelector('#skill-development h3 .lang-' + locale)!.textContent, /v0\.8\.0 .*2$/u);
-    assert.ok(samples.window.document.querySelector('.showcase-lead .lang-' + locale)!.textContent.includes('v0.8.1'));
+    assert.ok(samples.window.document.querySelector('.showcase-lead .lang-' + locale)!.textContent.includes('v0.9.1'));
   }
-  for (const version of ['0.4.0', '0.7.1']) {
+  for (const { version } of SNAPSHOTS.slice(0, -1)) {
     const section = samples.window.document.getElementById('sample-reports-v' + version.replaceAll('.', '-'))!;
     const links = section.querySelectorAll<HTMLAnchorElement>('a[download][href$=".html"]');
     assert.equal(links.length, 6);
@@ -181,16 +181,39 @@ test('assistant skill, secondary desktop, earlier preview and current samples sh
   samples.window.close();
 });
 
+test('every current README and guide leads to the same sample edition as the website', async () => {
+  const folder = 'samples/v' + SNAPSHOTS.at(-1)!.version + '/';
+  for (const [name, language] of [['README.md', 'en'], ['README.zh-TW.md', 'zh-TW'], ['README.ja.md', 'en']]) {
+    const source = await read(name);
+    assert.ok(source.includes(folder + 'sample-report-redacted-' + language + '.html'), name);
+    assert.ok(source.includes(folder + (language === 'en' ? 'README.md' : 'README.zh-TW.md')), name);
+  }
+  for (const suffix of ['', '.zh-TW']) {
+    const name = 'README' + suffix + '.md';
+    for (const path of ['docs/' + name, 'docs/engines/' + name, 'docs/demos/check-fixes/' + name, 'docs/scanner-guide' + suffix + '.md']) {
+      assert.ok((await read(path)).includes(folder + name), path);
+    }
+  }
+  const samples = await page('sample-reports.html');
+  const downloads = samples.window.document.querySelectorAll<HTMLAnchorElement>('.showcase-intro a[download][href$=".html"]');
+  const paths = new Set([...downloads].map(link => new URL(link.href).pathname));
+  assert.deepEqual(paths, new Set(['redacted', 'full'].flatMap(mode =>
+    ['en', 'zh-TW'].map(language => '/' + folder + 'sample-report-' + mode + '-' + language + '.html'))));
+  samples.window.close();
+});
+
 test('homepage language switch points both downloads at the selected report language', async () => {
   const dom = await page('index.html');
   const doc = dom.window.document;
   const downloads = [...doc.querySelectorAll<HTMLAnchorElement>('#sample-reports a[download]')];
   assert.equal(downloads.length,2);
-  assert.ok(downloads.every(a=>a.href.includes('/samples/v0.8.1/')));
+  assert.ok(downloads.every(a=>a.href.includes('/samples/v0.9.1/')));
   assert.ok(downloads.every(a=>a.href.endsWith('-en.html')));
   doc.querySelector<HTMLButtonElement>('[data-language="zh-TW"]')!.click();
   assert.ok(downloads.every(a=>a.href.endsWith('-zh-TW.html')));
   assert.equal(doc.querySelector('#sample-reports')!.closest('.section-dark'),null);
+  doc.querySelector<HTMLButtonElement>('[data-language="ja"]')!.click();
+  assert.ok(downloads.every(a=>a.href.endsWith('-en.html')));
   doc.querySelector<HTMLButtonElement>('[data-language="en"]')!.click();
   assert.ok(downloads.every(a=>a.href.endsWith('-en.html')));
   dom.window.close();

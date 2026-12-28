@@ -617,7 +617,7 @@
   "Back to the project": "プロジェクトのホームへ",
   "Examples on GitHub": "GitHub のサンプル",
   "See the report.": "レポートを見る。",
-  "Compare the redacted and full reports generated with v0.8.1.": "v0.8.1 で生成したレポートを、識別情報を隠した版と含む版で比較できます。",
+  "Compare the redacted and full reports generated with v0.9.1.": "v0.9.1 で生成したレポートを、識別情報を隠した版と含む版で比較できます。",
   "These reports show 62 findings and 42 inventory observations from all 25 tools, using simulated data. They show how the app presents results, not the security of a real company.": "25 個のツールの模擬データによる、62 件の検出結果と 42 件の資産情報です。実在する企業の安全性ではなく、アプリの表示形式を紹介します。",
   "Redacted": "識別情報を隠した版",
   "Read the findings and next steps with system names and other identifying details hidden. You can still see which tool found each problem.": "システム名などを隠した状態で、問題と次の手順を読めます。どのツールが検出したかは確認できます。",
@@ -760,6 +760,7 @@
   "Earlier snapshot": "以前のスナップショット",
   "The v0.4.0 examples remain available unchanged, with their own source manifest and file hashes. They show 62 findings and 42 inventory observations from the scanner versions recorded for that release.": "v0.4.0 のサンプルは変更せずに残しており、出典一覧とファイルハッシュもそのまま確認できます。そのリリースで記録したスキャナーのバージョンによる 62 件の検出結果と 42 件の資産情報です。",
   "The v0.7.1 examples remain available unchanged, with their own source manifest and file hashes. They show 62 findings and 42 inventory observations from the scanner versions recorded for that release.": "v0.7.1 のサンプルは変更せずに残しており、出典一覧とファイルハッシュもそのまま確認できます。そのリリースで記録したスキャナーのバージョンによる 62 件の検出結果と 42 件の資産情報です。",
+  "The v0.8.1 examples remain available unchanged, with their own source manifest and file hashes. They show 62 findings and 42 inventory observations from the scanner versions recorded for that release.": "v0.8.1 のサンプルは変更せずに残しており、出典一覧とファイルハッシュもそのまま確認できます。そのリリースで記録したスキャナーのバージョンによる 62 件の検出結果と 42 件の資産情報です。",
   "prepared, not yet released": "準備中・未リリース",
   "See the preview": "プレビューを見る",
   "Try the agent preview": "スキルのプレビュー版を試す",
@@ -790,5 +791,7 @@
   "Use the assistant skill": "アシスタントのスキルを使う",
   "Earlier preview: skill v0.8.0 preview 2": "以前のプレビュー：スキル v0.8.0 プレビュー 2",
   "The preview was limited to local folders on Linux x86_64 and Windows x64. New scans start with the assistant skill above.": "プレビュー版の対象は Linux x86_64 と Windows x64 のローカルフォルダーのみでした。新しいスキャンは上記のアシスタントのスキルから始めます。",
-  "Ask Claude Code or Codex to run the assistant skill, the default entry. The Linux, macOS and Windows desktop release remains available. Review the exact scan scope, start once, and read the final report.": "Claude Code または Codex に、既定の入口であるアシスタントのスキルの実行を依頼してください。Linux、macOS、Windows のデスクトップ版も引き続き利用できます。正確なスキャン範囲を確認し、一度開始して、完了後のレポートを読みます。"
+  "Ask Claude Code or Codex to run the assistant skill, the default entry. The Linux, macOS and Windows desktop release remains available. Review the exact scan scope, start once, and read the final report.": "Claude Code または Codex に、既定の入口であるアシスタントのスキルの実行を依頼してください。Linux、macOS、Windows のデスクトップ版も引き続き利用できます。正確なスキャン範囲を確認し、一度開始して、完了後のレポートを読みます。",
+  "On Windows x64, the recovery command can verify the NSIS installer and its updater signature without a separate publication record.": "Windows x64 では、公開記録を別途用意しなくても、復旧コマンドで NSIS インストーラーと更新用署名を検証できます。",
+  "This simulated case uses all 25 tools. The report groups 62 raw findings into 54 problems and lists 42 inventory observations separately.": "このサンプルは 25 個のツールの模擬データを使っています。62 件の検出結果を 54 件の問題にまとめ、42 件の資産情報は別に表示します。"
 }

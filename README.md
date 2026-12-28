@@ -1,6 +1,6 @@
 # ai-security-scanner
 
-[Project website](https://ted-h-com.github.io/ai-security-scanner/) · [繁體中文](README.zh-TW.md) · [Documentation](docs/README.md) · [Downloads](https://github.com/TED-H-com/ai-security-scanner/releases) · [日本語](README.ja.md)
+[Project website](https://ted-h-com.github.io/ai-security-scanner/) · [Sample reports](https://ted-h-com.github.io/ai-security-scanner/sample-reports.html) · [繁體中文](README.zh-TW.md) · [Documentation](docs/README.md) · [Downloads](https://github.com/TED-H-com/ai-security-scanner/releases) · [日本語](README.ja.md)
 
 *A local-first security assessment workbench: choose what to check and get one traceable report you can act on and hand over, without managing a toolchain yourself.*
 
@@ -69,9 +69,9 @@ You can reopen reports, compare compatible scans and share an English or Traditi
 
 ### See an example
 
-[Open the example report](https://ted-h-com.github.io/ai-security-scanner/samples/v0.8.1/sample-report-redacted-en.html), or [choose another language or disclosure level](https://ted-h-com.github.io/ai-security-scanner/sample-reports.html).
+[Open the example report](https://ted-h-com.github.io/ai-security-scanner/samples/v0.9.1/sample-report-redacted-en.html), or [choose another language or disclosure level](https://ted-h-com.github.io/ai-security-scanner/sample-reports.html).
 
-These examples use simulated data: 62 findings and 42 inventory observations across all 25 tools. They show the report format, not the security of a real company. Inventory is listed separately from security problems. [How the examples were made](docs/samples/v0.8.1/README.md).
+The v0.9.1 report groups 62 raw findings from 25 tools into 54 problems. It lists 42 inventory observations separately. All data comes from a fictional case. [How the examples were made](docs/samples/v0.9.1/README.md).
 
 For a real scan, see [a project fixed and checked again](https://ted-h-com.github.io/ai-security-scanner/check-fixes-demo.html): 13 problems before the fix, 8 after, and what changed between them.
 
@@ -167,11 +167,11 @@ Tools still under evaluation are tracked separately and are not available for sc
 
 ## What's new in v0.9.1
 
-A damaged Windows installation can be repaired from the verified NSIS installer without supplying a publication record: when no record is supplied or embedded, the desktop and the command line verify this version's exact Windows x64 NSIS installer file name and its updater signature with the embedded updater public key. The Windows process-start scope is stated exactly. See the [v0.9.1 release notes](docs/release/v0.9.1.md).
+You can repair a damaged Windows installation without supplying a publication record. When no record is supplied or embedded, the [recovery command](docs/releasing.md#check-a-windows-nsis-recovery-source) checks the exact Windows x64 NSIS installer file name for this version and verifies the updater signature with the embedded public key. The Windows process-start scope is stated exactly. See the [v0.9.1 release notes](docs/release/v0.9.1.md).
 
 ## What's new in v0.9.0
 
-The assistant skill is now the default entry. One request can run the existing scans and a budgeted Cloudflare source audit, add the sealed audit to the case and deliver the shared combined report. On Windows, bounded container commands are created inside their process job, while managed runtime lifecycle commands are created suspended and attached to the job before they resume. The desktop and command line can verify and restore the published NSIS installation. See the [v0.9.0 release notes](docs/release/v0.9.0.md) and the [v0.8.1 notes](docs/release/v0.8.1.md).
+The assistant skill is now the default entry. One request can run the existing scans and a budgeted Cloudflare source audit, add the sealed audit to the case and deliver the shared combined report. On Windows, bounded container commands are created inside their process job, while managed runtime lifecycle commands are created suspended and attached to the job before they resume. The NSIS recovery command can verify the published installer and restore the installation. See the [v0.9.0 release notes](docs/release/v0.9.0.md) and the [v0.8.1 notes](docs/release/v0.8.1.md).
 
 Changes in earlier versions are in the [release records](docs/release/README.md).
 
@@ -202,7 +202,7 @@ npm run tauri dev
 
 `npm run upstream:refresh -- --engine <id>` produces an offline adapter refresh proposal bundle, and `npm run upstream:propose -- --bundle <path>` re-validates it. `mechanical` is the default deterministic path; the optional AI path is selected explicitly with `--provider cli --ai-cli <executable>`. `--open-pr` or `--no-open-pr` records whether the change should be sent back to this repository. These commands print commands for a human to run and never execute them. The full procedure is in [Engine maintenance](docs/engine-maintenance.md).
 
-The v0.9.0 core includes the skill-first entry: pinned source bootstrap, foreground scans and recovery, Cloudflare source audits, saved reports and complete case archives. See the [bootstrap guide](docs/skill-bootstrap.md) and [development status](docs/development-status.md). [Hosted checks](.github/workflows/host-acceptance.yml) run real scans on Linux and Windows every week.
+The v0.9.1 core includes the skill-first entry: pinned source bootstrap, foreground scans and recovery, Cloudflare source audits, saved reports and complete case archives. See the [bootstrap guide](docs/skill-bootstrap.md) and [development status](docs/development-status.md). [Hosted checks](.github/workflows/host-acceptance.yml) run real scans on Linux and Windows every week.
 
 To build the core from a development checkout, use a separate private cache, the [build prerequisites](docs/skill-bootstrap.md#check-and-prepare) and the full commit you verified as `DEV_REV`. Check the core identity offline before preparing any engines.
 

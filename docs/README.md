@@ -16,7 +16,7 @@
 - [Scanning scope](scanning-scope.md): exact target boundaries, profiles, and scanner behavior.
 - [Results and exports](results-and-exports.md): interpret priorities, coverage, evidence, and saved reports.
 - [Agent Skills](getting-started.md#use-with-an-agent-skill): use Claude Code or Codex on the same computer to run scans through the skill, or to operate the desktop app, and save the final report.
-- [Standard report examples](samples/v0.8.1/README.md): redacted and fully disclosed, in both languages; 25 adapters, real formats, simulated data.
+- [v0.9.1 sample reports](samples/v0.9.1/README.md) use simulated data from 25 tools. Compare the redacted and full reports in English or Traditional Chinese.
 - [Fix and check again](demos/check-fixes/README.md): two real scans of a small demo project, before and after a fix, in both languages.
 - [All-scanner guide](scanner-guide.md): detailed SWOT, selection rationale, use cases, enabled features and the 2026-10-04 version snapshot.
 
