@@ -58,8 +58,8 @@ jobs:
       - name: Install locked release tooling
         run: npm ci --ignore-scripts
 
-      - name: Verify the vendored glib security backport
-        run: npm run verify:vendored-glib
+      - name: Check locked Linux glib dependencies
+        run: npm run verify:glib
 
       - name: Resolve source identity
         id: identity

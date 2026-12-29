@@ -27,7 +27,7 @@ export const CORE_RESOURCE_PATHS = Object.freeze([
 
 // build.rs reads src-tauri/tauri.conf.json to embed the updater public key used by NSIS recovery.
 const CORE_FILES = ["Cargo.toml", "Cargo.lock", "src-tauri/Cargo.toml", "src-tauri/build.rs", "src-tauri/tauri.conf.json", ...CORE_RESOURCE_PATHS];
-const CORE_TREES = ["src-tauri/src", "vendor/glib-0.18.5"];
+const CORE_TREES = ["src-tauri/src"];
 // Cargo package metadata is copied, but README prose does not change the core.
 const METADATA_FILES = ["README.md"];
 const compare = (left, right) => left < right ? -1 : left > right ? 1 : 0;

@@ -18,19 +18,18 @@ async function fixture(t) {
   const temporary = await realpath(await mkdtemp(path.join(os.tmpdir(), "scanner-build-inputs-")));
   t.after(() => rm(temporary, { recursive: true, force: true }));
   const source = path.join(temporary, "source");
-  for (const name of ["Cargo.toml", "Cargo.lock", "src-tauri/Cargo.toml", "src-tauri/tauri.conf.json", "README.md", "vendor/glib-0.18.5/Cargo.toml", ...CORE_RESOURCE_PATHS]) {
+  for (const name of ["Cargo.toml", "Cargo.lock", "src-tauri/Cargo.toml", "src-tauri/tauri.conf.json", "README.md", ...CORE_RESOURCE_PATHS]) {
     await put(source, name);
   }
   await put(source, "src-tauri/build.rs", "fn main() {}\n");
   await put(source, "src-tauri/src/lib.rs", 'const CATALOG: &str = include_str!("../../engines/catalog.json");\n');
-  await put(source, "vendor/glib-0.18.5/src/lib.rs", "pub fn patched() {}\n");
   return { source, temporary };
 }
 
 test("repository manifest covers current production embeds and omits unrelated source", async () => {
   const manifest = await collectInputManifest(repository);
   const names = new Set(manifest.files.map((file) => file.path));
-  for (const required of ["src-tauri/tauri.conf.json", ...CORE_RESOURCE_PATHS, "src-tauri/src/publication_origins.rs", "vendor/glib-0.18.5/src/lib.rs", "vendor/glib-0.18.5/README.md"]) {
+  for (const required of ["src-tauri/tauri.conf.json", ...CORE_RESOURCE_PATHS, "src-tauri/src/publication_origins.rs", "Cargo.lock"]) {
     assert.ok(names.has(required), required);
   }
   assert.ok(!names.has("README.md"));
@@ -40,10 +39,10 @@ test("repository manifest covers current production embeds and omits unrelated s
   assert.ok(manifest.files.every((file) => Number.isSafeInteger(file.size) && /^[a-f0-9]{64}$/.test(file.sha256)));
 });
 
-test("every embedded resource, Rust source, new source file, lock, and vendored source invalidates the core", async (t) => {
+test("every embedded resource, Rust source, new source file, and lock invalidates the core", async (t) => {
   const { source } = await fixture(t);
   let previous = await collectInputManifest(source);
-  for (const file of [...CORE_RESOURCE_PATHS, "Cargo.lock", "src-tauri/build.rs", "src-tauri/tauri.conf.json", "src-tauri/src/lib.rs", "vendor/glib-0.18.5/src/lib.rs", "src-tauri/src/new_module.rs"]) {
+  for (const file of [...CORE_RESOURCE_PATHS, "Cargo.lock", "src-tauri/build.rs", "src-tauri/tauri.conf.json", "src-tauri/src/lib.rs", "src-tauri/src/new_module.rs"]) {
     await put(source, file, file.endsWith(".rs") ? "// new reviewed native input\n" : "updated input\n");
     const next = await collectInputManifest(source);
     assert.notEqual(next.inputDigest, previous.inputDigest, file);
@@ -106,10 +105,10 @@ test("unreviewed and dynamic Rust embeds and escaping module paths fail closed",
 
 test("Cargo path dependencies must remain in the controlled snapshot", async (t) => {
   const { source } = await fixture(t);
-  await put(source, "Cargo.toml", '[patch.crates-io]\nglib = { path = "vendor/glib-0.18.5" }\n');
+  await put(source, "Cargo.toml", '[dependencies]\napp = { path = "src-tauri" }\n');
   await put(source, "src-tauri/Cargo.toml", '[package]\nreadme = "../README.md"\n');
   await collectInputManifest(source);
-  for (const value of ['"../outside"', '"new-unmanifested-vendor"', "'''../outside'''", '"/absolute"']) {
+  for (const value of ['"vendor/glib-0.18.5"', '"../outside"', '"new-unmanifested-vendor"', "'''../outside'''", '"/absolute"']) {
     await put(source, "Cargo.toml", `[dependencies]\nunknown = { path = ${value} }\n`);
     await assert.rejects(collectInputManifest(source), /unmanifested Cargo path|invalid build input|manifest review|escapes/);
   }
@@ -161,7 +160,7 @@ test("source Cargo configuration and toolchain overrides require explicit recipe
     [".cargo/config.toml", ".cargo"],
     ["src-tauri/.cargo/config", "src-tauri/.cargo"],
     ["rust-toolchain.toml", "rust-toolchain.toml"],
-    ["vendor/glib-0.18.5/.cargo/config", "vendor/glib-0.18.5/.cargo"],
+    ["src-tauri/src/nested/.cargo/config", "src-tauri/src/nested/.cargo"],
   ]) {
     await put(source, name);
     await assert.rejects(collectInputManifest(source), /configuration requires recipe review/);
