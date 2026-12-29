@@ -35,7 +35,7 @@
     "validate:engine-input-hashes": "git ls-files -z -- engines/images | node scripts/validate-engine-input-hashes.mjs",
     "validate:engines": "node scripts/validate-engine-line-endings.mjs && node scripts/validate-engine-catalog.mjs && node --test tests/engines/*.test.mjs && npm run validate:engine-input-hashes",
     "validate:usability-evidence": "node scripts/validate-usability-evidence.mjs",
-    "verify:vendored-glib": "bash scripts/verify-vendored-glib.sh",
+    "verify:glib": "python3 scripts/verify-glib.py",
     "desktop:prepare-sidecar": "node scripts/release/build-sidecar.mjs",
     "desktop:check": "node scripts/release/check-desktop.mjs",
     "release:validate": "node scripts/release/validate-release.mjs",
@@ -43,8 +43,8 @@
     "release:self-test": "node scripts/release/self-test.mjs"
   },
   "dependencies": {
-    "@tauri-apps/api": "^2.12.5",
-    "@tauri-apps/plugin-dialog": "2.8.4",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-dialog": "2.9.0",
     "@tauri-apps/plugin-opener": "2.7.3",
     "@tauri-apps/plugin-process": "2.4.0",
     "@tauri-apps/plugin-updater": "2.14.1",

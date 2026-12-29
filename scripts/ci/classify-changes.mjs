@@ -101,8 +101,7 @@ const RUST_PATHS = [
   /^providers\/cloudflare\/(?:validate-document\.cjs$|upstream\/(?:LICENSE$|skills\/security-audit\/(?:report-schema\.json|validate-(?:findings|coverage-ledger)\.cjs)$))/,
   /^tests\/fixtures\/cloudflare\//,
   /^Cargo\.(?:toml|lock)$/,
-  /^vendor\/glib-0\.18\.5\//,
-  /^scripts\/verify-vendored-glib\.sh$/,
+  /^scripts\/verify-glib\.py$/,
   /^src-tauri\/(?:Cargo\.toml|build\.rs|src\/|tests\/|examples\/)/,
   // `external_scope.rs` includes the shared target corpus in its parity test.
   /^tests\/fixtures\/external-target-corpus\.json$/,
@@ -127,8 +126,7 @@ const RUST_PATHS = [
 const DESKTOP_PATHS = [
   /^scripts\/ci\/desktop-smoke\.py$/,
   /^Cargo\.(?:toml|lock)$/,
-  /^vendor\/glib-0\.18\.5\//,
-  /^scripts\/verify-vendored-glib\.sh$/,
+  /^scripts\/verify-glib\.py$/,
   /^src-tauri\/(?:Cargo\.toml|app-icon\.svg$|binaries\/|build\.rs|capabilities\/|icons\/|src\/|tauri\.conf\.json$)/,
   /^bootstrap\//,
   /^engines\/catalog\.json$/,
@@ -163,8 +161,7 @@ const FRAMEWORK_PATHS = [
 
 const RELEASE_CONTRACT_PATHS = [
   /^Cargo\.(?:toml|lock)$/,
-  /^vendor\/glib-0\.18\.5\//,
-  /^scripts\/verify-vendored-glib\.sh$/,
+  /^scripts\/verify-glib\.py$/,
   /^scripts\/release\//,
   // Sidecar release builds read RECIPE and collectInputManifest from these skill modules.
   /^scripts\/skill\/(?:bootstrap-core|input-manifest)\.mjs$/,

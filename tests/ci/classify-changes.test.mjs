@@ -606,11 +606,11 @@ test("platform startup, installer and managed-runtime inputs schedule their focu
   });
 });
 
-test("the vendored Linux desktop security patch runs its provenance and build gates", () => {
+test("the Linux desktop dependency check runs alongside the build and smoke gates", () => {
   assert.equal(classifyChangedPaths(["scripts/ci/desktop-smoke.py"]).desktop, true);
   assert.ok(ciJobSteps("desktop-linux").some((step) =>
     step.includes("xvfb-run") && step.includes("dbus-run-session") && step.includes("scripts/ci/desktop-smoke.py")));
-  const result = classifyChangedPaths(["vendor/glib-0.18.5/src/variant_iter.rs"]);
+  const result = classifyChangedPaths(["scripts/verify-glib.py"]);
   assert.equal(result.rust_core, true);
   assert.equal(result.desktop, true);
   assert.equal(result.release_contract, true);
@@ -619,8 +619,8 @@ test("the vendored Linux desktop security patch runs its provenance and build ga
   assert.equal(result.docs_only, false);
 
   assert.ok(
-    ciJobSteps("rust-core").some((step) => step.includes("bash scripts/verify-vendored-glib.sh")),
-    "rust-core must verify the checksum-pinned glib backport",
+    ciJobSteps("rust-core").some((step) => step.includes("python3 scripts/verify-glib.py")),
+    "rust-core must check the locked glib versions and sources",
   );
 });
 

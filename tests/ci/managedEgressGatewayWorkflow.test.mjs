@@ -61,14 +61,14 @@ test("the startup smoke expects the status schema the gateway writes", () => {
   }
 });
 
-test("managed egress gateway build includes the patched Cargo source", () => {
-  const vendoredSourceIndex = dockerfile.indexOf(
-    "COPY vendor/glib-0.18.5 vendor/glib-0.18.5",
+test("managed egress gateway build uses the workspace lockfile", () => {
+  const lockIndex = dockerfile.indexOf(
+    "COPY Cargo.toml Cargo.lock ./",
   );
   const cargoBuildIndex = dockerfile.indexOf("cargo build --locked --release");
 
-  assert.ok(vendoredSourceIndex >= 0, "the build context must include the vendored glib source");
-  assert.ok(vendoredSourceIndex < cargoBuildIndex, "the patched Cargo source must exist before cargo build");
+  assert.ok(lockIndex >= 0, "the build context must include the workspace lockfile");
+  assert.ok(lockIndex < cargoBuildIndex, "the Cargo lockfile must exist before cargo build");
 });
 
 const crateSourceRoot = new URL("../../src-tauri/src/", import.meta.url);
