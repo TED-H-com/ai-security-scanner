@@ -31,7 +31,7 @@ These capabilities are included in the v0.9.1 core, and the skill entry uses the
 
 The dated sections below preserve observations at each milestone. [The product specification](product-spec.md) defines product behavior; [the migration plan](plans/skill-first-cloudflare-migration.md) and [report and archive contract](specs/report-fidelity-and-archive.md) describe the accepted work. See [publication status](release-model.md) for availability.
 
-CI document and contract tests: 132 tests cover the current source boundaries.
+CI document and contract tests: 133 tests cover the current source boundaries.
 
 ## December 19 published v0.7.1 prebuilt core
 
